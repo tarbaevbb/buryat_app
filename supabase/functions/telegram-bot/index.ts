@@ -4,7 +4,6 @@ import {
   clock,
   due,
   milestone,
-  pages,
   type Report,
   type Settings,
   type View,
@@ -18,7 +17,11 @@ const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
 })
 const endpoint = url + '/functions/v1/telegram-bot'
 const secret = Deno.env.get('BOT_WEBHOOK_SECRET')
-const menu = { type: 'web_app', text: 'Учиться', web_app: { url: pages } }
+const menu = {
+  type: 'web_app',
+  text: 'Учиться',
+  web_app: { url: 'https://t.me/buryat_learn_bot/learn' },
+}
 const commands = [
   ['start', 'Открыть меню и начать обучение'],
   ['about', 'О курсе'],
@@ -50,14 +53,15 @@ async function configure(apply: boolean) {
   const hook = await api('getWebhookInfo')
   const conflict = me.username.toLowerCase() !== 'buryat_learn_bot' ||
     (!!hook.url && hook.url !== endpoint)
+  let accepted = false
   if (apply && !conflict) {
     await api('setMyCommands', { commands })
-    await api('setChatMenuButton', { menu_button: menu })
     await api('setWebhook', {
       url: endpoint,
       secret_token: secret,
       allowed_updates: ['message', 'callback_query'],
     })
+    accepted = await api('setChatMenuButton', { menu_button: JSON.stringify(menu) })
   }
   const state = await api('getWebhookInfo')
   const button = await api('getChatMenuButton')
@@ -67,7 +71,11 @@ async function configure(apply: boolean) {
     conflict,
     webhook: state.url === endpoint,
     pending: state.pending_update_count,
-    menu: button.web_app?.url === pages,
+    menu: button.web_app?.url === menu.web_app.url,
+    accepted,
+    menuType: button.type,
+    menuText: button.text,
+    menuTarget: button.web_app?.url?.split(/[?#]/)[0],
     commands: (await api('getMyCommands')).map((x: { command: string }) => x.command),
   }, { status: conflict && apply ? 409 : 200 })
 }
@@ -188,6 +196,18 @@ export async function handler(req: Request): Promise<Response> {
         app,
       )
       await send(chat_id, screen, callback?.message.message_id)
+      if (!callback && cmd === 'start') {
+        // Даже если ранее чат использовал индивидуальное меню команд.
+        try {
+          await api('setChatMenuButton', { chat_id, menu_button: JSON.stringify(menu) })
+          const button = await api('getChatMenuButton', { chat_id })
+          if (button.web_app?.url === menu.web_app.url) {
+            console.info('Private menu confirmed')
+          } else console.warn('Private menu not confirmed')
+        } catch {
+          console.warn('Private menu unavailable')
+        }
+      }
     })
     return new Response('ok')
   } catch (e) {

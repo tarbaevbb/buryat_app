@@ -48,11 +48,12 @@ try {
     if (status.conflict || status.username.toLowerCase() !== 'buryat_learn_bot') throw Error('Другой бот или другой webhook. Регистрация отменена.')
     const result = await request('setup')
     console.log(result)
-    if (!result.webhook || !result.menu || !result.commands.includes('start')) {
+    if (!result.webhook || !result.accepted || !result.commands.includes('start')) {
       throw Error('Telegram не подтвердил настройки')
     }
+    if (!result.menu) console.warn('Общее меню не подтверждено. Бот повторит настройку в личном чате при /start.')
     run('db', 'query', '--file', 'scripts/sql/bot-schedule.sql')
-    console.log('Меню, webhook и расписание подключены.')
+    console.log('Команды, webhook и расписание подключены.')
   }
 } finally {
   rmSync(dir, { recursive: true, force: true })
