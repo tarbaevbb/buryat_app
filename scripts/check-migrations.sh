@@ -72,6 +72,7 @@ psql_file "$SQL_DIR/20-behaviour.sql"
 
 echo "→ Проверяю защиту от накрутки"
 psql_file "$SQL_DIR/30-security.sql"
+psql_file "$SQL_DIR/40-bot.sql"
 
 echo ""
 echo "Все проверки миграций пройдены."

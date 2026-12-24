@@ -57,3 +57,13 @@ describe('App', () => {
     expect(screen.getByText('Учиться')).toBeTruthy()
   })
 })
+
+it('открывает повторение из кнопки Telegram Web App', () => {
+  window.history.replaceState(null, '', '/?startapp=review')
+  try {
+    renderAt('/')
+    expect(screen.getByText('Повторение')).toBeTruthy()
+  } finally {
+    window.history.replaceState(null, '', '/')
+  }
+})

@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/**'
+      - 'src/data/content.json'
       - '.github/workflows/deploy-supabase.yml'
   workflow_dispatch:
 
@@ -43,6 +44,13 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v7
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Проверка обработчика Telegram
+        working-directory: supabase/functions/telegram-bot
+        run: deno check index.ts
 
       - name: Заглушки схемы auth
         env:
@@ -127,6 +135,9 @@ jobs:
       - name: Задеплоить Edge Function
         run: supabase functions deploy telegram-auth --no-verify-jwt --use-api --yes
 
+      - name: Опубликовать Telegram-бота
+        run: supabase functions deploy telegram-bot --no-verify-jwt --use-api --yes
+
       - name: Итог
         run: |
           {
@@ -134,5 +145,5 @@ jobs:
             echo ""
             echo "- Проект: \`$SUPABASE_PROJECT_ID\`"
             echo "- Миграции: применены"
-            echo "- Функция: \`telegram-auth\` задеплоена"
+            echo "- Опубликованы telegram-auth и telegram-bot"
           } >> "$GITHUB_STEP_SUMMARY"

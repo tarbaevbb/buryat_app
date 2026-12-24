@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { LearnPathScreen } from './screens/LearnPathScreen'
 import { ReviewScreen } from './screens/ReviewScreen'
@@ -7,6 +7,7 @@ import { ProfileScreen } from './screens/ProfileScreen'
 import { LessonRoute } from './screens/LessonRoute'
 import { BottomNav } from './components/BottomNav'
 import { useProgress } from './store/progressStore'
+import { getLesson } from './data/course'
 import { startParam, tgUser } from './telegram/init'
 
 export default function App() {
@@ -21,11 +22,15 @@ export default function App() {
     if (!displayName && tg?.first_name) setDisplayName(tg.first_name)
   }, [displayName, setDisplayName])
 
+  const launchHandled = useRef(false)
   // Deep link: t.me/<bot>/<app>?startapp=lesson_u3l2
   useEffect(() => {
-    const param = startParam()
+    if (launchHandled.current) return
+    launchHandled.current = true
+    const param = startParam() || new URLSearchParams(window.location.search).get('startapp')
+    if (param === 'review') navigate('/review', { replace: true })
     const match = param ? /^lesson_(.+)$/.exec(param) : null
-    if (match) navigate(`/lesson/${match[1]}`)
+    if (match && getLesson(match[1])) navigate(`/lesson/${match[1]}`, { replace: true })
   }, [navigate])
 
   const inLesson = location.pathname.startsWith('/lesson/')

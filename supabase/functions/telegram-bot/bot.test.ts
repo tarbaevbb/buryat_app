@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { change, clock, due, examples, nextLesson, view, type Report, type Settings } from './bot.ts'
+import content from '../../../src/data/content.json'
+
+const settings: Settings = {
+  chat_id: 123, zone: 'Asia/Irkutsk', send_time: '19:00:00',
+  reminder: false, daily_word: false, weekly: false, achievements: false,
+}
+const report: Report = {
+  done: ['intro1','intro2','u1l1'], streak: 3, total: 45, goal: false,
+  lessons: 2, words: 7, accuracy: 86, xp: 30,
+}
+const sunday = new Date('2026-12-27T11:00:00Z')
+const bot = 'https://t.me/example_bot'
+describe('Telegram bot', () => {
+  it('ведёт к первому непройденному уроку', () => {
+    const screen = view('start', settings, report, bot, bot)
+    expect(screen.rows[0][0].url).toBe(bot+'?startapp=lesson_intro3')
+    expect(screen.rows.flat().map(b=>b.text)).toEqual(expect.arrayContaining(['Начать обучение','О курсе','Настройки']))
+    expect(view('start', settings, report,bot,'').rows[0][0].web_app?.url).toContain('?startapp=lesson_intro3')
+  })
+  it('после завершения курса предлагает повторение', () => {
+    const done = content.units.flatMap(u=>u.lessons.map(l=>l.id))
+    expect(nextLesson(done)).toBeUndefined()
+    expect(view('start',settings,{...report,done},bot,bot).rows[0][0].url).toBe(bot+'?startapp=review')
+  })
+  it('подписки добровольные и учитывают местное время', () => {
+    expect(due(settings, report, sunday)).toEqual([])
+    const all = {...settings, reminder:true, weekly:true, achievements:true, daily_word:true}
+    expect(due(all,report,sunday)).toEqual(['reminder','daily_word','weekly','achievements'])
+    expect(due({...all,zone:'Europe/Moscow'},report,sunday)).toEqual([])
+    expect(due(all,{...report,goal:true},sunday)).not.toContain('reminder')
+    expect(due(all,report,new Date(+sunday+15*60000))).toEqual([])
+    expect(due(all,report,new Date(+sunday+86400000))).not.toContain('weekly')
+    expect(due({...all,...change('stop')},report,sunday)).toEqual([])
+    expect(clock('Asia/Irkutsk',new Date('2026-12-27T16:00:00Z')).date).toBe('2026-12-28')
+  })
+  it('проверяет значения кнопок', () => {
+    expect(change('set:weekly:1')).toEqual({weekly:true})
+    expect(change('set:chat_id:1')).toBeUndefined()
+    expect(change('time:19:45')).toEqual({send_time:'19:45'})
+    expect(change('time:26:45')).toBeUndefined()
+    expect(change('zone:Europe/Moscow')).toEqual({zone:'Europe/Moscow'})
+    expect(change('zone:unknown')).toBeUndefined()
+  })
+  it('прикладывает пример из курса и кнопку урока', () => {
+    expect(examples.length).toBeGreaterThanOrEqual(7)
+    const word = view('word',settings,report,bot,bot,sunday)
+    expect(word.text).toContain(' — ')
+    expect(word.rows[0][0].url).toContain('?startapp=lesson_')
+  })
+  it('показывает прогресс и даёт выбрать получателя при публикации', () => {
+    const screen = view('report',settings,report,bot,bot)
+    expect(screen.text).toContain('86%')
+    expect(screen.text).toContain('30 XP')
+    expect(screen.rows[1][0].url).toContain('https://t.me/share/url?')
+  })
+})
