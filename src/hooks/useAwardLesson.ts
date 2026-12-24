@@ -3,8 +3,7 @@ import { awardLessonRemote, awardReviewRemote } from '../lib/cloud'
 import { isCloudEnabled } from '../lib/supabase'
 import { mergeProgress, stateSignature, type ProgressSnapshot } from '../lib/progress'
 import { progressSnapshot, useProgress } from '../store/progressStore'
-import { cloudStatus } from './useCloudAuth'
-import { flushProgress } from './useCloudAuth'
+import { cloudStatus, flushProgress, trackAward } from './useCloudAuth'
 import type { Summary } from '../features/lesson/LessonResultSheet'
 
 export interface AwardInput {
@@ -43,19 +42,11 @@ export function useAwardLesson(): (input: AwardInput) => Promise<AwardResult> {
       return { xp: summary.xp, cloud: false }
     }
 
-    const server = await awardLessonRemote(lessonId, summary.score, summary.accuracy)
+    const server = await trackAward(awardLessonRemote(lessonId, summary.score, summary.accuracy))
     if (!server) {
       return { xp: summary.xp, cloud: false }
     }
 
-    // Сервер — источник истины по XP и серии: подтягиваем его значения,
-    // чтобы клиент не «обгонял» базу.
-    useProgress.setState((state) => ({
-      xp: Math.max(state.xp, server.totalXp),
-      streak: Math.max(state.streak, server.streak),
-    }))
-
-    // Догружаем полный снимок (офлайн-накопленное, статистика слов и т. д.).
     await flushProgress()
 
     return { xp: server.xp, cloud: true }
@@ -83,17 +74,12 @@ export function useAwardReview(): (input: ReviewAwardInput) => Promise<AwardResu
       return { xp: localXp, cloud: false }
     }
 
-    const server = await awardReviewRemote(
+    const server = await trackAward(awardReviewRemote(
       correct,
       total,
       progressSnapshot(useProgress.getState()).wordStats,
-    )
+    ))
     if (!server) return { xp: localXp, cloud: false }
-
-    useProgress.setState((state) => ({
-      xp: Math.max(state.xp, server.totalXp),
-      streak: Math.max(state.streak, server.streak),
-    }))
 
     await flushProgress()
     return { xp: server.xp, cloud: true }

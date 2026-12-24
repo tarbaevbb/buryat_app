@@ -103,8 +103,7 @@ export async function fetchRemoteProgress(): Promise<ProgressSnapshot | null> {
     console.warn('[cloud] не удалось прочитать прогресс:', error.message)
     return null
   }
-  if (!data || typeof data !== 'object') return null
-  return parseSnapshot(data as Record<string, unknown>)
+  return parseSnapshot(data)
 }
 
 /** Отправляет снимок прогресса. Идемпотентно: XP не удваивается. */
@@ -119,8 +118,7 @@ export async function pushProgress(
     console.warn('[cloud] не удалось отправить прогресс:', error.message)
     return null
   }
-  if (!data || typeof data !== 'object') return null
-  return parseSnapshot(data as Record<string, unknown>)
+  return parseSnapshot(data)
 }
 
 /** Сбрасывает прогресс в облаке. */
@@ -163,7 +161,11 @@ function serializeSnapshot(snapshot: ProgressSnapshot) {
 }
 
 /** Разбор ответа `fn_fetch_progress` / `fn_push_progress`. */
-function parseSnapshot(raw: Record<string, unknown>): ProgressSnapshot {
+function parseSnapshot(data: unknown): ProgressSnapshot | null {
+  if (!data || typeof data !== 'object') return null
+  const raw = data as Record<string, unknown>
+  // Неполный ответ нельзя принимать за подтверждение нулевого баланса.
+  if (!Number.isSafeInteger(raw.xp) || Number(raw.xp) < 0 || !Array.isArray(raw.lessons)) return null
   const base = emptySnapshot()
   const lessons: ProgressSnapshot['lessons'] = {}
   const rawLessons = raw.lessons

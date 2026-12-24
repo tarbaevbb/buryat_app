@@ -10,7 +10,7 @@ import { fetchRemoteProgress, pushProgress, resetRemoteProgress } from '../lib/c
 import {
   fullSignature,
   mergeProgress,
-  stateSignature,
+  heartsNow,
   type ProgressSnapshot,
 } from '../lib/progress'
 import { progressSnapshot, useProgress } from '../store/progressStore'
@@ -83,31 +83,72 @@ async function dropForeignSession(): Promise<void> {
   await signOut()
 }
 
-/** Сливает локальный прогресс с облачным и фиксирует результат. */
+// Не загружаем новый урок как офлайн-результат, пока его начисляет отдельный RPC.
+const awards = new Set<Promise<unknown>>()
+
+export function trackAward<T>(request: Promise<T>): Promise<T> {
+  awards.add(request)
+  return request.finally(() => awards.delete(request))
+}
+
+function hasLessonChanges(local: ProgressSnapshot, remote: ProgressSnapshot): boolean {
+  return Object.values(local.lessons).some(({ lessonId, score, accuracy }) => {
+    const saved = remote.lessons[lessonId]
+    return !saved || score > saved.score || accuracy > saved.accuracy
+  })
+}
+
+function needsUpload(local: ProgressSnapshot, remote: ProgressSnapshot): boolean {
+  if (hasLessonChanges(local, remote) || heartsNow(local) > heartsNow(remote)) return true
+  return Object.entries(local.wordStats).some(([id, word]) => {
+    const saved = remote.wordStats[id]
+    return !saved || word.seen > saved.seen || word.errors > saved.errors ||
+      word.lastErrorAt > saved.lastErrorAt
+  })
+}
+
 async function reconcile(): Promise<boolean> {
-  // Если ранее был сброс, который облако не подтвердило, — сначала обнуляем сервер,
-  // иначе он вернул бы старые XP и слияние их бы «воскресило».
-  if (useProgress.getState().resetPending) {
-    const cleared = await resetRemoteProgress()
-    if (!cleared) return false
-    useProgress.getState().markResetSynced()
+  // Если во время запроса выдали награду или сбросили прогресс, читаем заново.
+  for (;;) {
+    if (awards.size) {
+      await Promise.allSettled(awards)
+      continue
+    }
+    if (useProgress.getState().resetPending) {
+      if (!(await resetRemoteProgress())) return false
+      useProgress.getState().markResetSynced()
+      continue
+    }
+
+    const local = progressSnapshot(useProgress.getState())
+    const changed = () => {
+      const state = useProgress.getState()
+      return state.resetPending || state.dailyXp !== local.dailyXp || awards.size > 0
+    }
+    const remote = await fetchRemoteProgress()
+    if (changed()) continue
+    if (!remote) return false
+
+    const confirmed = needsUpload(local, remote)
+      ? await pushProgress(mergeProgress(local, remote))
+      : remote
+    if (changed()) continue
+    if (!confirmed || hasLessonChanges(local, confirmed)) return false
+
+    // Учитываем ответы, сделанные во время запроса. XP за уроки и по дням
+    // рассчитывает сервер, локальные оценки могут быть завышены.
+    const current = progressSnapshot(useProgress.getState())
+    const merged = mergeProgress(current, confirmed)
+    const result = {
+      ...merged,
+      xp: confirmed.xp,
+      dailyXp: confirmed.dailyXp,
+      lessons: confirmed.lessons,
+    }
+    useProgress.getState().applySnapshot(result)
+    useProgress.getState().markSynced(fullSignature(result))
+    return true
   }
-
-  const remote = await fetchRemoteProgress()
-  if (!remote) return false
-
-  const local = progressSnapshot(useProgress.getState())
-  const merged = mergeProgress(local, remote)
-  useProgress.getState().applySnapshot(merged)
-
-  // Если после слияния появилось что-то, чего нет в облаке, — догружаем.
-  if (fullSignature(merged) !== fullSignature(remote)) {
-    const confirmed = await pushProgress(merged)
-    if (confirmed) useProgress.getState().applySnapshot(mergeProgress(merged, confirmed))
-  }
-
-  useProgress.getState().markSynced(fullSignature(progressSnapshot(useProgress.getState())))
-  return true
 }
 
 /** Единственный вход в облако на всё приложение. */
@@ -119,7 +160,7 @@ async function connect(): Promise<void> {
   if (inFlight) return inFlight
 
   inFlight = (async () => {
-    setSnapshot({ status: 'connecting' })
+    if (snapshot.status !== 'online') setSnapshot({ status: 'connecting' })
 
     const tg = tgUser()
     const currentTgId = tg?.id ?? null
@@ -203,41 +244,11 @@ export function cloudStatus(): CloudStatus {
   return snapshot.status
 }
 
-/**
- * Отправляет снимок прогресса, если он изменился с прошлой успешной отправки.
- * Вызывается при завершении урока, повторения и при возврате в приложение.
- * Возвращает `true`, если данные подтверждены сервером.
- */
+/** Даже без локальных изменений на другом устройстве могли пройти урок. */
 export async function flushProgress(): Promise<boolean> {
-  if (!isCloudEnabled || snapshot.status === 'disabled') return false
-
-  // Неподтверждённый сброс: сначала чистим сервер, иначе он вернёт старый прогресс.
-  if (useProgress.getState().resetPending) {
-    const cleared = await resetRemoteProgress()
-    if (!cleared) return false
-    useProgress.getState().markResetSynced()
-    useProgress.getState().markSynced(stateSignature(progressSnapshot(useProgress.getState())))
-    return true
-  }
-
-  const state = useProgress.getState()
-  const current = progressSnapshot(state)
-  const signature = stateSignature(current)
-  if (state.syncedSignature === signature) return true // отправлять нечего
-
-  if (snapshot.status === 'offline') {
-    // Пробуем восстановить соединение — возможно, сеть уже вернулась.
-    await connect()
-    if (cloudStatus() !== 'online') return false
-  }
-
-  const confirmed = await pushProgress(current)
-  if (!confirmed) return false
-
-  const merged = mergeProgress(current, confirmed)
-  useProgress.getState().applySnapshot(merged)
-  useProgress.getState().markSynced(stateSignature(progressSnapshot(useProgress.getState())))
-  return true
+  if (!isCloudEnabled) return false
+  await connect()
+  return cloudStatus() === 'online'
 }
 
 /** Сбрасывает прогресс и в облаке, чтобы он не вернулся при следующем входе. */
@@ -248,12 +259,9 @@ export async function resetProgressEverywhere(): Promise<boolean> {
 
   if (!isCloudEnabled) return true
 
-  // Пробуем сразу, независимо от статуса: если сессии ещё нет или нет сети,
-  // вызов просто не пройдёт, а флаг resetPending доведёт дело позже.
-  const cleared = await resetRemoteProgress()
-  if (cleared) useProgress.getState().markResetSynced()
-  useProgress.getState().markSynced(stateSignature(progressSnapshot(useProgress.getState())))
-  return cleared
+  // Дождаться прежних запросов, чтобы они не вернули старые уроки после сброса.
+  if (inFlight) await inFlight
+  return !useProgress.getState().resetPending || flushProgress()
 }
 
 /**
@@ -275,7 +283,9 @@ export function bootstrapCloud(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') onFocus()
   })
-  window.addEventListener('online', () => void flushProgress())
+  window.addEventListener('online', onFocus)
+  window.addEventListener('focus', onFocus)
+  window.addEventListener('pageshow', onFocus)
   window.setInterval(() => void flushProgress(), 60_000)
 }
 

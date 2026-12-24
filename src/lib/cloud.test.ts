@@ -125,12 +125,10 @@ describe('cloud: снимок прогресса', () => {
     expect((await cloud.fetchRemoteProgress())?.hearts).toBe(0)
   })
 
-  it('подставляет значения по умолчанию при пустом ответе', async () => {
+  it('отклоняет пустое подтверждение вместо обнуления XP', async () => {
     handler = () => ({ data: {}, error: null })
-    const snap = await cloud.fetchRemoteProgress()
-    expect(snap?.xp).toBe(0)
-    expect(snap?.hearts).toBe(emptySnapshot().hearts)
-    expect(snap?.lessons).toEqual({})
+    expect(await cloud.fetchRemoteProgress()).toBeNull()
+    expect(await cloud.pushProgress(emptySnapshot())).toBeNull()
   })
 
   it('возвращает null при ошибке', async () => {
@@ -187,11 +185,7 @@ describe('cloud: снимок прогресса', () => {
       data: { xp: 'abc', gems: null, hearts: 'x', streak: {}, lessons: 'нет', wordStats: 5 },
       error: null,
     })
-    const snap = await cloud.fetchRemoteProgress()
-    expect(snap?.xp).toBe(0)
-    expect(snap?.streak).toBe(0)
-    expect(snap?.lessons).toEqual({})
-    expect(snap?.wordStats).toEqual({})
+    expect(await cloud.fetchRemoteProgress()).toBeNull()
   })
 })
 
