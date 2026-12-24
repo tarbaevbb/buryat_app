@@ -229,18 +229,19 @@ describe('buildInitData', () => {
 })
 
 describe('passwordFor', () => {
-  it('детерминирован для одного аккаунта', () => {
-    expect(passwordFor(42, 'service-key-abcdefghijklmnop')).toBe(
-      passwordFor(42, 'service-key-abcdefghijklmnop'),
-    )
+  it('детерминирован для одного аккаунта', async () => {
+    expect(await passwordFor(42, 'service-key')).toBe(await passwordFor(42, 'service-key'))
   })
 
-  it('различается для разных аккаунтов', () => {
-    expect(passwordFor(1, 'key')).not.toBe(passwordFor(2, 'key'))
+  it('различается для разных аккаунтов', async () => {
+    expect(await passwordFor(1, 'key')).not.toBe(await passwordFor(2, 'key'))
   })
 
-  it('длина ограничена 24 символами ключа', () => {
-    const pwd = passwordFor(7, 'abcdefghijklmnopqrstuvwxyz0123456789')
-    expect(pwd).toBe('abcdefghijklmnopqrstuvwx.7.buryat')
+  it('использует ключ целиком и не включает его префикс в пароль', async () => {
+    const prefix = 'abcdefghijklmnopqrstuvwx'
+    const pwd = await passwordFor(7, prefix + '1')
+    expect(pwd).not.toBe(await passwordFor(7, prefix + '2'))
+    expect(pwd).not.toContain(prefix)
+    expect(pwd).toMatch(/^[a-f0-9]{64}$/)
   })
 })

@@ -53,9 +53,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
       auth: { autoRefreshToken: false, persistSession: false },
     })
 
+    // Сессия ученика не должна менять права клиента, записывающего профиль.
+    const login = createClient(supabaseUrl, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+
     // Локальная часть адреса: настоящая почта не нужна, вход идёт по паролю.
     const email = `tg${user.id}@buryat.local`
-    const password = passwordFor(user.id, serviceKey)
+    const password = await passwordFor(user.id, serviceKey)
     const profileFields = {
       tg_id: user.id,
       username: user.username ?? null,
@@ -65,68 +70,34 @@ Deno.serve(async (req: Request): Promise<Response> => {
       language_code: user.language_code ?? null,
     }
 
-    // 1) Создаём auth-пользователя. Если он уже есть — просто входим.
-    const created = await admin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { tg_id: user.id, username: user.username ?? null },
-    })
-
-    let authUserId: string | undefined = created.data?.user?.id
-
-    if (!authUserId) {
-      const first = await admin.auth.signInWithPassword({ email, password })
-
-      if (first.error) {
-        // Пароль мог устареть (например, сменился service-role ключ).
-        // Находим пользователя и переустанавливаем пароль.
-        const { data: found } = await admin.auth.admin.listUsers({
-          page: 1,
-          perPage: 1000,
-        })
-        const match = found?.users?.find((u) => u.email === email)
-        if (!match) {
-          return json({ error: 'auth_failed', detail: first.error.message }, 500)
-        }
-        await admin.auth.admin.updateUserById(match.id, { password })
-        authUserId = match.id
-      } else if (first.data.session) {
-        // Быстрый путь: профиль обновляем и сразу отдаём существующую сессию.
-        await admin
-          .from('profiles')
-          .upsert({ id: first.data.user.id, ...profileFields }, { onConflict: 'id' })
-
-        return json({
-          access_token: first.data.session.access_token,
-          refresh_token: first.data.session.refresh_token,
-          expires_at: first.data.session.expires_at,
-          user: {
-            id: first.data.user.id,
-            tgId: user.id,
-            firstName: user.first_name ?? null,
-            username: user.username ?? null,
-            photoUrl: user.photo_url ?? null,
-          },
-        })
+    const credentials = { email, password }
+    let result = await login.auth.signInWithPassword(credentials)
+    if (result.error?.code === 'invalid_credentials') {
+      const { error } = await admin.auth.admin.createUser({
+        ...credentials,
+        email_confirm: true,
+        user_metadata: { tg_id: user.id, username: user.username ?? null },
+      })
+      if (error) {
+        // При смене ключа восстанавливаем доступ только к связанному профилю.
+        const { data: profile } = await admin.from('profiles').select('id')
+          .eq('tg_id', user.id).maybeSingle()
+        if (!profile) return json({ error: 'auth_failed' }, 500)
+        const { data: account } = await admin.auth.admin.getUserById(profile.id)
+        if (account.user?.email !== email) return json({ error: 'auth_failed' }, 500)
+        const updated = await admin.auth.admin.updateUserById(profile.id, { password })
+        if (updated.error) return json({ error: 'auth_failed' }, 500)
       }
+      result = await login.auth.signInWithPassword(credentials)
     }
-
-    if (!authUserId) return json({ error: 'auth_failed' }, 500)
-
-    // 2) Профиль строго по id auth-пользователя, иначе RLS его не увидит.
-    await admin
-      .from('profiles')
+    const { data: session, error: sessionError } = result
+    if (sessionError || !session.session || !session.user) {
+      return json({ error: 'session_failed' }, 500)
+    }
+    const authUserId = session.user.id
+    const { error: profileError } = await admin.from('profiles')
       .upsert({ id: authUserId, ...profileFields }, { onConflict: 'id' })
-
-    // 3) Выдаём сессию.
-    const { data: session, error: sessionError } = await admin.auth.signInWithPassword({
-      email,
-      password,
-    })
-    if (sessionError || !session.session) {
-      return json({ error: 'session_failed', detail: sessionError?.message }, 500)
-    }
+    if (profileError) return json({ error: 'profile_failed' }, 500)
 
     return json({
       access_token: session.session.access_token,
@@ -140,7 +111,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         photoUrl: user.photo_url ?? null,
       },
     })
-  } catch (err) {
-    return json({ error: 'unexpected', detail: String(err) }, 500)
+  } catch {
+    return json({ error: 'unexpected' }, 500)
   }
 })

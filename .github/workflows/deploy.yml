@@ -43,32 +43,22 @@ jobs:
       - name: Тесты
         run: npm test
 
-      # Ключи Supabase берём из секретов репозитория.
-      # Без них приложение соберётся в локальном режиме (прогресс
-      # в localStorage) — это рабочий сценарий, а не ошибка.
-      - name: Сборка
-        run: npm run build
+      # Оба значения публичны. Ключи администратора в Vite не передаём.
+      - name: Собрать фронтенд и проверить подключение к Supabase
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || (github.repository == 'tarbaevbb/buryat_app' && 'https://hhzirdxijipjbrsimtec.supabase.co') || '' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || (github.repository == 'tarbaevbb/buryat_app' && 'sb_publishable_0F5dLGPefLhjb7aWy6EBgA_74S780ju') || '' }}
+        run: |
+          if [[ -z "$VITE_SUPABASE_URL" || "$VITE_SUPABASE_ANON_KEY" != sb_publishable_* ]]; then
+            echo "::error::Задайте URL проекта и публичный ключ sb_publishable_ для Pages."
+            exit 1
+          fi
+          npm run build
+          grep -Fq -- "$VITE_SUPABASE_URL" dist/assets/*.js
+          grep -Fq -- "$VITE_SUPABASE_ANON_KEY" dist/assets/*.js
 
       - name: Лимиты размера бандла
         run: node scripts/check-bundle-size.mjs
-
-      # Проверяем, что облако действительно включилось в сборке.
-      # Иначе легко выкатить «локальный» билд и не заметить этого.
-      - name: Проверка режима сборки
-        run: |
-          if [ -n "${{ secrets.VITE_SUPABASE_URL }}" ]; then
-            if grep -q "supabase.co" dist/assets/*.js; then
-              echo "Облачный режим включён в сборке."
-            else
-              echo "::error::Секреты заданы, но URL Supabase не попал в бандл"
-              exit 1
-            fi
-          else
-            echo "Секреты Supabase не заданы — сборка в локальном режиме."
-          fi
 
       - name: Настройка Pages
         uses: actions/configure-pages@v6

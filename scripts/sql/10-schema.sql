@@ -8,7 +8,7 @@ do $$
 declare t text;
 begin
   foreach t in array array[
-    'profiles', 'user_progress', 'daily_xp', 'word_errors', 'lessons'
+    'profiles', 'user_progress', 'daily_xp', 'word_errors', 'lessons', 'course_id_migrations'
   ] loop
     if not exists (
       select 1 from pg_tables where schemaname = 'public' and tablename = t
@@ -47,7 +47,7 @@ do $$
 declare t text;
 begin
   foreach t in array array[
-    'profiles', 'user_progress', 'daily_xp', 'word_errors', 'lessons'
+    'profiles', 'user_progress', 'daily_xp', 'word_errors', 'lessons', 'course_id_migrations'
   ] loop
     if not exists (
       select 1 from pg_class c
@@ -116,6 +116,15 @@ begin
       raise exception 'у ролей остались права на таблицу %', t;
     end if;
   end loop;
+end $$;
+
+do $$
+begin
+  if has_table_privilege('anon', 'public.course_id_migrations', 'SELECT,INSERT,UPDATE,DELETE')
+    or has_table_privilege('authenticated', 'public.course_id_migrations', 'SELECT,INSERT,UPDATE,DELETE')
+    or has_table_privilege('authenticated', 'public.lessons', 'INSERT,UPDATE,DELETE') then
+    raise exception 'лишние права на служебные таблицы курса';
+  end if;
 end $$;
 
 -- Внутренние хелперы не должны быть доступны снаружи.

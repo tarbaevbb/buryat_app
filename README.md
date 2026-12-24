@@ -108,16 +108,11 @@ npm run preview          # локальный просмотр сборки
 работает на подпути `/buryat_app/`, а `HashRouter` избавляет от нужды
 в SPA-фолбэке.
 
-Чтобы включить облако на опубликованном сайте, добавьте секреты
-в **Settings → Secrets and variables → Actions**:
-
-```
-VITE_SUPABASE_URL
-VITE_SUPABASE_ANON_KEY
-```
-
-Без них workflow соберёт приложение в локальном режиме — это рабочий
-сценарий, а не ошибка.
+Для основного репозитория workflow использует публичные URL и ключ проекта
+`buryat-app`. Для другого проекта переопределите обе переменные через
+GitHub Actions Secrets — `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`.
+Для локального запуска поместите их в `.env.local` и перезапустите Vite.
+Без переменных локальный запуск работает автономно.
 
 ### Другой хостинг
 
@@ -139,48 +134,33 @@ VITE_SUPABASE_ANON_KEY
 
 ### Пошагово для продакшена
 
-**1. Создайте проект.** [supabase.com/dashboard](https://supabase.com/dashboard)
-→ **New project**. Запишите пароль базы — он понадобится для деплоя миграций.
+**1. Выберите проект** в [Supabase](https://supabase.com/dashboard). В основном репозитории уже настроен `buryat-app`.
 
-Из **Settings → API** скопируйте:
-- `Project URL` — вида `https://abcdefgh.supabase.co`
-- `anon public` — длинный ключ, начинается с `eyJ`
+**2. Настройте GitHub Actions** в Settings → Secrets and variables → Actions.
 
-Часть `abcdefgh` в URL — это **project ref**.
+| Имя | Для чего используется |
+|---|---|
+| `SUPABASE_ACCESS_TOKEN` | [Токен доступа](https://supabase.com/dashboard/account/tokens) для автоматического деплоя базы и функции |
+| `SUPABASE_PROJECT_ID` | Для другого проекта задайте ref из его URL |
+| `SUPABASE_DB_PASSWORD` | Необязателен, если CLI может создать временную роль |
+| `VITE_SUPABASE_URL` | Публичный URL проекта для клиента |
+| `VITE_SUPABASE_ANON_KEY` | Публичный ключ `sb_publishable_…` для клиента |
 
-**2. Добавьте секреты в GitHub** (Settings → Secrets and variables → Actions):
+**3. В Supabase → Edge Functions → Secrets** добавьте `TELEGRAM_BOT_TOKEN`
+из BotFather. Не передавайте токен бота, служебный ключ или пароль базы в Vite.
 
-| Секрет | Значение | Зачем |
-|---|---|---|
-| `SUPABASE_ACCESS_TOKEN` | [Account → Access Tokens](https://supabase.com/dashboard/account/tokens) | деплой миграций и функции |
-| `SUPABASE_PROJECT_ID` | project ref из URL | к какому проекту подключаться |
-| `SUPABASE_DB_PASSWORD` | пароль базы из шага 1 | применение миграций |
-| `VITE_SUPABASE_URL` | Project URL | попадает в сборку фронтенда |
-| `VITE_SUPABASE_ANON_KEY` | anon public | попадает в сборку фронтенда |
-
-**3. Добавьте секрет в Supabase** — токен бота от [@BotFather](https://t.me/BotFather):
+**4. Для ручного деплоя** запустите из корня проекта следующие команды.
+Перед публикацией Pages убедитесь, что база и функция обновились.
 
 ```bash
-brew install supabase/tap/supabase
-supabase login
-supabase link --project-ref <ваш-ref>
-supabase secrets set TELEGRAM_BOT_TOKEN=123456789:AA...
+npx supabase@3.8.0 login
+npx supabase@3.8.0 link --project-ref <ваш-ref>
+npx supabase@3.8.0 db push --remote --dry-run
+npx supabase@3.8.0 db push --remote
+npx supabase@3.8.0 functions deploy telegram-auth --no-verify-jwt --use-api
 ```
 
-Токен бота **никогда** не попадает во фронтенд: он живёт только в секретах
-Edge Function, клиент его не видит.
-
-**4. Задеплойте** — запушьте в `main`. Workflow `deploy-supabase.yml`
-применит миграции и опубликует функцию, а `deploy.yml` пересоберёт
-фронтенд с ключами. Либо вручную:
-
-```bash
-supabase db push --linked
-supabase functions deploy telegram-auth --no-verify-jwt
-```
-
-`--no-verify-jwt` обязателен: функция вызывается до авторизации в Supabase,
-она сама проверяет подпись `initData`.
+Функция вызывается до входа и сама проверяет подпись Telegram `initData`.
 
 **5. Проверьте.** Откройте приложение в Telegram — в профиле должен
 появиться бейдж **«Облако»** вместо «Локально».
@@ -193,7 +173,7 @@ supabase functions deploy telegram-auth --no-verify-jwt
 | Ошибка `invalid_init_data` | `auth_date` старше 24 ч → перезапустите приложение. Либо неверный `TELEGRAM_BOT_TOKEN` |
 | Ошибка `server_not_configured` | В Supabase не задан `TELEGRAM_BOT_TOKEN` |
 | `unknown lesson` при прохождении урока | Каталог уроков устарел: `node scripts/sync-lessons.mjs --write`, затем задеплойте миграции |
-| `permission denied for function` | Миграция защиты не применена — выполните `supabase db push --linked` |
+| `permission denied for function` | Миграция защиты не применена — выполните `supabase db push --remote` |
 
 Логи функции:
 
@@ -227,18 +207,9 @@ XP считает только сервер, клиент не может его
 
 ### Автодеплой облака из CI
 
-`.github/workflows/deploy-supabase.yml` применяет миграции и публикует
-функцию при пуше в `main`. Нужны секреты в
-**Settings → Secrets and variables → Actions**:
-
-| Секрет | Где взять |
-|---|---|
-| `SUPABASE_ACCESS_TOKEN` | [Account → Access Tokens](https://supabase.com/dashboard/account/tokens) |
-| `SUPABASE_PROJECT_ID` | ref из URL проекта: `https://<ref>.supabase.co` |
-| `SUPABASE_DB_PASSWORD` | пароль базы, заданный при создании проекта |
-
-Без этих секретов workflow не падает — шаги деплоя просто пропускаются,
-чтобы публикация фронтенда не зависела от настройки облака.
+При изменениях в `supabase/**` в `main` workflow `deploy-supabase.yml` проверяет
+миграции и публикует изменения. Без `SUPABASE_ACCESS_TOKEN` публикация базы
+завершается ошибкой. Workflow Pages выполняется независимо.
 
 ### Проверка миграций локально
 

@@ -113,8 +113,9 @@ export async function verifyInitData(
  * тот же пароль, поэтому повторный вход работает без хранения секрета
  * на клиенте.
  */
-export function passwordFor(userId: number, serviceKey: string): string {
-  return `${serviceKey.slice(0, 24)}.${userId}.buryat`
+export async function passwordFor(userId: number, serviceKey: string): Promise<string> {
+  const digest = await hmacSha256(serviceKey, `buryat:telegram-auth:v1:${userId}`)
+  return bytesToHex(digest)
 }
 
 /**
