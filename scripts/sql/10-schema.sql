@@ -84,8 +84,8 @@ do $$
 declare n int;
 begin
   select count(*) into n from public.lessons;
-  if n < 25 then
-    raise exception 'в каталоге уроков только %, ожидалось не меньше 25', n;
+  if n < 31 then
+    raise exception 'в каталоге уроков только %, ожидалось не меньше 31', n;
   end if;
 end $$;
 

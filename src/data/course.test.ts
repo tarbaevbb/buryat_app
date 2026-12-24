@@ -5,12 +5,13 @@ import { allVocabItems } from '../data/course'
 import { normalize } from '../lib/normalize'
 
 describe('структура курса', () => {
-  it('содержит 5 разделов по 5 уроков', () => {
-    expect(course.units).toHaveLength(5)
+  it('у каждого раздела есть уроки и итоговое повторение', () => {
+    expect(course.units.length).toBeGreaterThan(0)
     for (const unit of course.units) {
-      expect(unit.lessonIds).toHaveLength(5)
+      const lessons = course.lessons.filter(l => l.unitId === unit.id)
+      expect(lessons.length).toBeGreaterThan(1)
+      expect(lessons.at(-1)?.kind).toBe('review')
     }
-    expect(course.lessons).toHaveLength(25)
   })
 
   it('у каждого урока есть слова или предложения', () => {

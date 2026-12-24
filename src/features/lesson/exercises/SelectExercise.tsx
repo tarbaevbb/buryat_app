@@ -48,16 +48,26 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect }: Pr
     onWrong()
   }
 
-  const title = exercise.sentenceId
-    ? 'Как понять эту фразу?'
-    : exercise.promptLang === 'bxr'
-      ? 'Что это значит?'
-      : 'Как сказать по-бурятски?'
+  const title = exercise.context
+    ? exercise.context.partner
+      ? 'Продолжите разговор'
+      : 'Что вы скажете?'
+    : exercise.sentenceId
+      ? 'Как понять эту фразу?'
+      : exercise.promptLang === 'bxr'
+        ? 'Что это значит?'
+        : 'Как сказать по-бурятски?'
 
   return (
     <div className="animate-pop-in">
       <h2 className="mb-4 text-xl font-black">{title}</h2>
 
+      {exercise.context?.partner && (
+        <div className="mb-3 mr-8 rounded-2xl rounded-bl-sm bg-sky/10 p-4">
+          <p className="text-xs font-bold uppercase text-sky">Собеседник</p>
+          <p className="mt-1 text-xl font-bold">{exercise.context.partner}</p>
+        </div>
+      )}
       <div className="mb-6 rounded-2xl bg-tg-secondary-bg p-5 text-center">
         <p className="text-2xl font-black leading-snug">{exercise.prompt}</p>
       </div>
@@ -66,7 +76,7 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect }: Pr
         {exercise.options.map((option, i) => {
           const isWrong = wrongPicks.includes(option)
           const state = checked
-              ? isAcceptedAnswer(option)
+            ? isAcceptedAnswer(option)
               ? 'correct'
               : isWrong
                 ? 'wrong'
@@ -94,7 +104,9 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect }: Pr
 
       {checked && (
         <p className="mt-4 rounded-xl bg-brand/10 p-3 text-sm font-semibold text-brand">
-          {exercise.prompt} — {acceptedAnswers.join(' / ')}
+          {exercise.context
+            ? exercise.answer + ' — ' + exercise.context.translation
+            : exercise.prompt + ' — ' + acceptedAnswers.join(' / ')}
         </p>
       )}
     </div>

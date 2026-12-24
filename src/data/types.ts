@@ -46,7 +46,17 @@ export interface Unit {
   lessonIds: string[]
 }
 
+export interface Scene {
+  prompt: string
+  /** Первый ID — правильная реплика, остальные — варианты ответа. */
+  choices: string[]
+  partnerId?: string
+}
+
 export interface Lesson {
+  goal?: string
+  scenes?: Scene[]
+  exerciseKinds?: ExerciseKind[]
   id: string
   unitId: string
   index: number
@@ -64,6 +74,7 @@ export interface Lesson {
 export type ExerciseKind = 'select' | 'build' | 'match'
 
 export interface SelectExercise {
+  context?: { partner?: string; translation: string }
   kind: 'select'
   id: string
   promptLang: 'ru' | 'bxr'

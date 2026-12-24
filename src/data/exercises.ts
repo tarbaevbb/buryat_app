@@ -1,7 +1,8 @@
-import { course, getSentence, getVocab } from './course'
+import { course as published } from './course'
 import { hashString, makeRng, shuffle } from '../lib/rng'
 import { normalize } from '../lib/normalize'
 import type {
+  Course,
   BuildExercise,
   Exercise,
   MatchExercise,
@@ -221,9 +222,7 @@ function buildTiles(chunks: string[], rng: () => number, extraPool: string[]): s
   const distractors: string[] = []
   const answerKeys = new Set(chunks.flatMap((chunk) => normalize(chunk).split(' ')))
   const candidates = shuffle(
-    extraPool.filter(
-      (w) => !answerKeys.has(normalize(w)) && normalize(w).split(' ').length === 1,
-    ),
+    extraPool.filter((w) => !answerKeys.has(normalize(w)) && normalize(w).split(' ').length === 1),
     rng,
   )
   for (const c of candidates) {
@@ -235,10 +234,9 @@ function buildTiles(chunks: string[], rng: () => number, extraPool: string[]): s
 
 function buildSentenceTask(
   rng: () => number,
-  sentenceId: string,
+  sentence: SentenceItem | undefined,
   knownVocab: VocabItem[],
 ): BuildExercise | null {
-  const sentence = getSentence(sentenceId)
   if (!sentence || sentence.needsReview) return null
   // Сначала строгая сегментация: вся фраза из изученных блоков.
   // Если не выходит — разрешаем одно незнакомое слово готовой плиткой:
@@ -252,9 +250,7 @@ function buildSentenceTask(
     // это тренирует порядок слов, а не догадку.
     const words = sentence.bxr.split(/\s+/).filter(Boolean)
     if (words.length < 2 || words.length > 4) return null
-    const extraPool = knownVocab
-      .filter((v) => v.pos !== 'sound' && v.pos !== 'letter')
-      .map((v) => v.bxr)
+    const extraPool = knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)
     return {
       kind: 'build',
       id: `build:${sentence.id}`,
@@ -267,9 +263,7 @@ function buildSentenceTask(
       relatedVocabIds: [],
     }
   }
-  const extraPool = knownVocab
-    .filter((v) => v.pos !== 'sound' && v.pos !== 'letter')
-    .map((v) => v.bxr)
+  const extraPool = knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)
 
   return {
     kind: 'build',
@@ -285,11 +279,10 @@ function buildSentenceTask(
 
 function buildSentenceSelect(
   rng: () => number,
-  sentenceId: string,
+  sentence: SentenceItem | undefined,
   sentencePool: SentenceItem[],
   knownVocab: VocabItem[],
 ): SelectExercise | null {
-  const sentence = getSentence(sentenceId)
   const segmentation = sentence && segmentSentence(sentence.bxr, knownVocab)
   if (!sentence || sentence.needsReview || !segmentation) return null
 
@@ -318,10 +311,10 @@ function buildSentenceSelect(
   // Меньше трёх вариантов — угадывание, такое задание не даём.
   if (wrongCount < 2) return null
 
-  const options = shuffle([
-    acceptedAnswers[0],
-    ...distractors.slice(0, wrongCount).map((item) => item.ru),
-  ], rng)
+  const options = shuffle(
+    [acceptedAnswers[0], ...distractors.slice(0, wrongCount).map((item) => item.ru)],
+    rng,
+  )
   return {
     kind: 'select',
     id: `sentence-select:${sentence.id}`,
@@ -397,6 +390,7 @@ export function generateExercises(
   lessonId: string,
   target = 10,
   options: GenerateOptions = {},
+  course: Course = published,
 ): Exercise[] {
   if (target <= 0) return []
   const lessonIndex = course.lessons.findIndex((l) => l.id === lessonId)
@@ -405,29 +399,89 @@ export function generateExercises(
 
   // Соль по попытке: без неё второй заход выдаёт ровно те же задания,
   // и слабое место можно «заучить» по порядку, а не выучить.
-  const seed = options.attempt && options.attempt > 0
-    ? `${lessonId}#${options.attempt}`
-    : lessonId
+  const seed = options.attempt && options.attempt > 0 ? `${lessonId}#${options.attempt}` : lessonId
   const rng = makeRng(hashString(seed))
   const vocab = lesson.vocabIds
-    .map((id) => getVocab(id))
+    .map((id) => course.vocab.get(id))
     .filter((v): v is VocabItem => Boolean(v && !v.needsReview))
   if (vocab.length === 0) return []
-  const learnedIds = new Set(course.lessons
-    .slice(0, lessonIndex)
-    .flatMap((previousLesson) => previousLesson.vocabIds))
+  const learnedIds = new Set(
+    course.lessons.slice(0, lessonIndex).flatMap((previousLesson) => previousLesson.vocabIds),
+  )
   const learnedVocab = [...learnedIds]
-    .map((id) => getVocab(id))
+    .map((id) => course.vocab.get(id))
     .filter((v): v is VocabItem => Boolean(v && !v.needsReview))
 
   const knownVocabById = new Map([...learnedVocab, ...vocab].map((item) => [item.id, item]))
   const knownVocab = [...knownVocabById.values()]
-  const availableSentenceIds = [...new Set(course.lessons
-    .slice(0, lessonIndex + 1)
-    .flatMap((previousLesson) => previousLesson.sentenceIds))]
+  const availableSentenceIds = [
+    ...new Set(
+      course.lessons.slice(0, lessonIndex + 1).flatMap((previousLesson) => previousLesson.sentenceIds),
+    ),
+  ]
   const sentencePool = availableSentenceIds
-    .map((id) => getSentence(id))
+    .map((id) => course.sentences.get(id))
     .filter((sentence): sentence is SentenceItem => Boolean(sentence && !sentence.needsReview))
+
+  function* phraseTasks() {
+    let count = 0
+    for (const sentenceId of lesson.sentenceIds) {
+      const task = buildSentenceTask(rng, course.sentences.get(sentenceId), knownVocab)
+      if (!task) continue
+      yield task
+      if (++count === 3) break
+    }
+  }
+
+  // Разговорные уроки заканчиваются репликами в авторском порядке.
+  // Сначала узнавание слов, затем пары и самостоятельный выбор ответа.
+  if (lesson.scenes?.length) {
+    const tasks: Exercise[] = []
+    const enabled = lesson.exerciseKinds ?? ['select', 'match', 'build']
+    if (enabled.includes('select')) {
+      const fresh = new Set(lesson.newVocabIds)
+      const pool = (fresh.size && !options.attempt ? [...vocab] : shuffle(vocab, rng)).sort(
+        (a, b) => Number(fresh.has(b.id)) - Number(fresh.has(a.id)),
+      )
+      for (const item of pool.slice(0, Math.max(fresh.size, target - lesson.scenes.length - 1))) {
+        const task = buildSelect(rng, item, vocab)
+        if (task) tasks.push(task)
+      }
+    }
+    const match = enabled.includes('match') && buildMatch(rng, vocab)
+    if (match) tasks.push(match)
+    if (enabled.includes('build')) {
+      const prompts = new Set(lesson.scenes.map((scene) => normalize(scene.prompt)))
+      for (const task of phraseTasks()) {
+        const prompt = normalize(task.prompt)
+        if (prompts.has(prompt)) continue
+        tasks.push(task)
+        prompts.add(prompt)
+      }
+    }
+    if (enabled.includes('select')) {
+      for (const [i, scene] of lesson.scenes.entries()) {
+        const choices = scene.choices.map((id) => knownVocabById.get(id))
+        const correct = choices[0]
+        const partner = scene.partnerId ? knownVocabById.get(scene.partnerId) : undefined
+        if (!correct || choices.some((v) => !v) || (scene.partnerId && !partner)) continue
+        tasks.push({
+          kind: 'select',
+          id: lesson.id + ':scene:' + i,
+          promptLang: 'ru',
+          prompt: scene.prompt,
+          answer: correct.bxr,
+          vocabId: correct.id,
+          options: shuffle(
+            choices.map((v) => v!.bxr),
+            rng,
+          ),
+          context: { partner: partner?.bxr, translation: correct.ru },
+        })
+      }
+    }
+    return tasks
+  }
 
   const exercises: Exercise[] = []
   const learning = vocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter')
@@ -437,6 +491,7 @@ export function generateExercises(
   /** Показы уже занятых формулировок — чтобы не спрашивать одно и то же дважды. */
   const usedPrompts = new Set<string>()
   const push = (exercise: Exercise) => {
+    if (lesson.exerciseKinds && !lesson.exerciseKinds.includes(exercise.kind)) return
     exercises.push(exercise)
     if (exercise.kind !== 'match') usedPrompts.add(normalize(exercise.prompt))
   }
@@ -445,7 +500,7 @@ export function generateExercises(
   const covered = () => {
     const ids = new Set<string>()
     for (const exercise of exercises) {
-      for (const id of exerciseVocabIds(exercise)) ids.add(id)
+      for (const id of exerciseVocabIds(exercise, course)) ids.add(id)
     }
     return ids
   }
@@ -468,7 +523,12 @@ export function generateExercises(
 
   // 1. Сначала — выбор перевода нескольких слов урока.
   for (const item of ordered) {
-    if (exercises.filter((exercise) => exercise.kind === 'select' && !exercise.sentenceId && exercise.promptLang === 'bxr').length >= Math.min(3, Math.ceil(goal * 0.3))) break
+    if (
+      exercises.filter(
+        (exercise) => exercise.kind === 'select' && !exercise.sentenceId && exercise.promptLang === 'bxr',
+      ).length >= Math.min(3, Math.ceil(goal * 0.3))
+    )
+      break
     const select = buildSelect(rng, item, distractorPool(vocab, item.pos, learnedVocab, item))
     if (select) push(select)
   }
@@ -489,31 +549,33 @@ export function generateExercises(
     .filter((item) => (stats[item.id]?.errors ?? 0) > 0)
     .sort((a, b) => (stats[b.id]?.errors ?? 0) - (stats[a.id]?.errors ?? 0))
   const recent = candidates.filter((item) => recentIds.has(item.id))
-  const recallItem = weak.length > 0
-    ? weak[0]
-    : shuffle(recent, rng)[0] ?? shuffle(candidates, rng)[0]
+  const recallItem = weak.length > 0 ? weak[0] : (shuffle(recent, rng)[0] ?? shuffle(candidates, rng)[0])
   if (recallItem && exercises.length < goal - 1) {
-    const recall = buildReverseSelect(rng, recallItem, distractorPool(vocab, recallItem.pos, learnedVocab, recallItem))
+    const recall = buildReverseSelect(
+      rng,
+      recallItem,
+      distractorPool(vocab, recallItem.pos, learnedVocab, recallItem),
+    )
     if (recall) push(recall)
   }
 
   // 2. Сборка фраз — единственный тип, где ученик производит ответ сам,
   // поэтому идёт раньше фразового выбора и получает до трёх заданий.
-  for (const sentenceId of lesson.sentenceIds) {
-    if (exercises.filter((exercise) => exercise.kind === 'build').length >= 3) break
-    if (exercises.length >= goal) break
-    const task = buildSentenceTask(rng, sentenceId, knownVocab)
-    if (task) push(task)
+  if (exercises.length < goal && (!lesson.exerciseKinds || lesson.exerciseKinds.includes('build'))) {
+    for (const task of phraseTasks()) {
+      push(task)
+      if (exercises.length >= goal) break
+    }
   }
 
   // 3. Понимание знакомых фраз в контексте — добираем оставшиеся фразы.
   for (const sentenceId of lesson.sentenceIds) {
     if (exercises.length >= goal - 1) break
     if (exercises.filter((exercise) => exercise.kind === 'select' && exercise.sentenceId).length >= 2) break
-    const sentence = getSentence(sentenceId)
+    const sentence = course.sentences.get(sentenceId)
     // Короткая фраза вида «Мэндээ!» уже спрашивалась как слово — не дублируем.
     if (!sentence || usedPrompts.has(normalize(sentence.bxr))) continue
-    const select = buildSentenceSelect(rng, sentenceId, sentencePool, knownVocab)
+    const select = buildSentenceSelect(rng, sentence, sentencePool, knownVocab)
     if (select) push(select)
   }
 
@@ -546,7 +608,12 @@ export function generateExercises(
   // 6. Добираем обратным переводом, не повторяя уже заданный вопрос.
   for (const item of ordered) {
     if (exercises.length >= goal) break
-    if (exercises.some((exercise) => exercise.kind === 'select' && exercise.vocabId === item.id && !exercise.sentenceId)) continue
+    if (
+      exercises.some(
+        (exercise) => exercise.kind === 'select' && exercise.vocabId === item.id && !exercise.sentenceId,
+      )
+    )
+      continue
     if (usedPrompts.has(normalize(item.ru))) continue
     const reverse = buildReverseSelect(rng, item, distractorPool(vocab, item.pos, learnedVocab, item))
     if (reverse) push(reverse)
@@ -567,14 +634,14 @@ export function exerciseCount(lessonId: string): number {
  * слова предложения, которые есть в словаре курса.
  * Пунктуация предложения («гэр.») при сопоставлении отбрасывается.
  */
-export function exerciseVocabIds(exercise: Exercise): string[] {
+export function exerciseVocabIds(exercise: Exercise, course: Course = published): string[] {
   if (exercise.kind === 'select') return exercise.relatedVocabIds ?? [exercise.vocabId]
   if (exercise.kind === 'match') return exercise.pairs.map((p) => p.vocabId)
   // Для сборки берём слова, посчитанные при генерации по изученному словарю:
   // повторная сегментация по всему курсу подхватывала слова из будущих уроков.
   if (exercise.relatedVocabIds) return exercise.relatedVocabIds
 
-  const sentence = getSentence(exercise.sentenceId)
+  const sentence = course.sentences.get(exercise.sentenceId)
   if (!sentence) return []
   return segmentSentence(sentence.bxr, [...course.vocab.values()])?.vocabIds ?? []
 }

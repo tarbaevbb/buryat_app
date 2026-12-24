@@ -7,5 +7,5 @@ export function LessonRoute() {
   const navigate = useNavigate()
   const onExit = () => navigate('/', { replace: true })
 
-  return <LessonScreen lessonId={lessonId} onExit={onExit} />
+  return <LessonScreen key={lessonId} lessonId={lessonId} onExit={onExit} />
 }

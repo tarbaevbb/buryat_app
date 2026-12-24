@@ -43,6 +43,7 @@ export function LessonResultSheet({ summary, lesson, onContinue }: Props) {
         <p className="mt-1 text-sm text-tg-hint">
           {lesson.titleBxr} · {lesson.title}
         </p>
+        {lesson.goal && <p className="mt-3 font-bold">Теперь вы можете {lesson.goal.toLowerCase()}.</p>}
       </div>
 
       <div className="flex gap-2">

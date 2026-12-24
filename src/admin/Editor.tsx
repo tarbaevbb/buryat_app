@@ -1,0 +1,527 @@
+import { ChevronDown, Settings, SlidersHorizontal, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { buildCourse, type Content } from '../data/course'
+import type { ExerciseKind, Pos } from '../data/types'
+import { generateExercises } from '../data/exercises'
+import { addUnit, newLesson, changes, ids, makeId, type Bank } from './model'
+import { validate } from './validate'
+import { Preview } from './Preview'
+import { Import } from './Import'
+
+interface Snapshot {
+  data: Content
+  revision: string
+}
+const kinds: ExerciseKind[] = ['select', 'match', 'build']
+const labels = { select: 'Выбор ответа', match: 'Пары', build: 'Сборка фразы' }
+const pos = {
+  noun: 'Существительное',
+  verb: 'Глагол',
+  adj: 'Прилагательное',
+  adv: 'Наречие',
+  phrase: 'Выражение',
+  num: 'Числительное',
+  pron: 'Местоимение',
+  letter: 'Буква',
+  sound: 'Звук',
+}
+const banks: Bank[] = ['vocab', 'sentences']
+const key = (base: Snapshot) => 'draft:' + base.revision
+
+export function Editor({ initial }: { initial: Snapshot }) {
+  const [base, setBase] = useState(initial)
+  const [draft, setDraft] = useState<Content>(
+    () => JSON.parse(localStorage.getItem(key(initial)) ?? 'null') ?? initial.data,
+  )
+  const [active, setActive] = useState(draft.units[0].lessons[0].id)
+  const [view, show] = useState('Урок')
+  const [query, search] = useState('')
+  const [notice, tell] = useState('')
+  const [busy, block] = useState(false)
+  // Обработчики меняют только копию текущего снимка.
+  const data = structuredClone(draft)
+  const unit = data.units.find((u) => u.lessons.some((l) => l.id === active))!
+  const l = unit.lessons.find((l) => l.id === active)!
+  const course = buildCourse(data)
+  const lesson = course.lessons.find((x) => x.id === active)!
+  const tasks = generateExercises(active, 10, {}, course)
+  const diff = changes(base.data, data)
+  const errors = view === 'Сохранение' ? validate(data, base.data) : []
+  function commit() {
+    setDraft(data)
+    tell('')
+    if (changes(base.data, data).length) localStorage.setItem(key(base), JSON.stringify(data))
+    else localStorage.removeItem(key(base))
+  }
+  function open(id: string) {
+    setActive(id)
+    show('Урок')
+    search('')
+  }
+  async function save() {
+    block(true)
+    try {
+      const res = await fetch('/api/course', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'x-editor': '1' },
+        body: JSON.stringify({ revision: base.revision, data }),
+      })
+      const result = await res.json()
+      if (!res.ok) throw Error(result.error)
+      localStorage.removeItem(key(base))
+      setBase({ data, revision: result.revision })
+      tell('Сохранено в проекте. ' + (result.path ?? ''))
+      show('Урок')
+    } catch (e) {
+      tell(String(e))
+    } finally {
+      block(false)
+    }
+  }
+  function field(label: string, value: string, onChange: (value: string) => void) {
+    return (
+      <label className="field">
+        {label}
+        <input
+          value={value}
+          onChange={(e) => {
+            onChange(e.target.value)
+            commit()
+          }}
+        />
+      </label>
+    )
+  }
+  function drag<T>(list: T[], i: number, group: string) {
+    return {
+      draggable: true,
+      onDragStart: (e: React.DragEvent) => e.dataTransfer.setData(group, String(i)),
+      onDragOver: (e: React.DragEvent) => e.preventDefault(),
+      onDrop: (e: React.DragEvent) => {
+        const from = e.dataTransfer.getData(group)
+        if (from === '') return
+        list.splice(i, 0, ...list.splice(Number(from), 1))
+        commit()
+      },
+    }
+  }
+  function entries(bank: Bank, inline: boolean) {
+    const list = ids(l, bank)
+    const items = inline
+      ? list.map((id) => data[bank].find((v) => v.id === id)!)
+      : data[bank].filter(
+          (v) =>
+            (view !== 'На проверке' || v.needsReview) &&
+            (v.bxr + ' ' + v.ru).toLowerCase().includes(query.toLowerCase()),
+        )
+    return (
+      <section key={bank}>
+        <div className="line">
+          <h2>
+            {bank === 'vocab' ? 'Словарь' : 'Предложения'} · {items.length}
+          </h2>
+          {inline && (
+            <button
+              onClick={() => {
+                show(bank === 'vocab' ? 'Словарь' : 'Предложения')
+                search('')
+              }}
+            >
+              Выбрать
+            </button>
+          )}
+          <button
+            onClick={() => {
+              const item = { id: makeId(), bxr: '', ru: '', tags: [] }
+              if (bank === 'vocab') data.vocab.unshift({ ...item, pos: 'phrase' })
+              else data.sentences.unshift(item)
+              list.push(item.id)
+              search('')
+              commit()
+              show('Урок')
+            }}
+          >
+            + Создать в уроке
+          </button>
+        </div>
+        <p>Отметьте «На проверке», чтобы временно скрыть запись от учеников.</p>
+        {items.map((v) => {
+          const used = data.units
+            .flatMap((u) => u.lessons)
+            .filter(
+              (x) =>
+                ids(x, bank).includes(v.id) ||
+                (bank === 'vocab' && x.scenes?.some((s) => s.partnerId === v.id || s.choices.includes(v.id))),
+            )
+          const word = bank === 'vocab' ? data.vocab.find((w) => w.id === v.id) : undefined
+          return (
+            <div className="entry" key={v.id}>
+              <div className="line">
+                {field('Бурятский', v.bxr, (x) => (v.bxr = x))}
+                {field('Русский', v.ru, (x) => (v.ru = x))}
+                <button
+                  onClick={() => {
+                    if (list.includes(v.id)) list.splice(list.indexOf(v.id), 1)
+                    else list.push(v.id)
+                    commit()
+                  }}
+                >
+                  {list.includes(v.id) ? 'Убрать из урока' : '+ В урок'}
+                </button>
+              </div>
+              <div className="line">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!v.needsReview}
+                    onChange={(e) => {
+                      v.needsReview = e.target.checked
+                      commit()
+                    }}
+                  />{' '}
+                  На проверке
+                </label>
+                <small>
+                  {used.length
+                    ? 'Используется в уроках · ' + used.map((u) => u.title).join(' · ')
+                    : 'Пока нет в уроках'}
+                </small>
+              </div>
+              {word && (
+                <details>
+                  <summary>
+                    <SlidersHorizontal size={18} aria-hidden="true" />
+                    <span>Настройки слова</span>
+                    <small>
+                      {pos[word.pos]}
+                      {word.ruAlternatives?.length ? ' · ещё переводов ' + word.ruAlternatives.length : ''}
+                    </small>
+                    <ChevronDown className="chevron" size={20} aria-hidden="true" />
+                  </summary>
+                  <div className="settings">
+                    <label className="field">
+                      Часть речи
+                      <select
+                        value={word.pos}
+                        onChange={(e) => {
+                          word.pos = e.target.value as Pos
+                          commit()
+                        }}
+                      >
+                        {Object.entries(pos).map(([id, title]) => (
+                          <option key={id} value={id}>
+                            {title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <p>Помогает подобрать варианты ответа той же части речи.</p>
+                    <h3>Допустимые переводы</h3>
+                    <p>Каждый вариант засчитывается как правильный при переводе на русский.</p>
+                    {word.ruAlternatives?.map((value, i) => (
+                      <div className="line" key={i}>
+                        <input
+                          aria-label={'Допустимый перевод ' + (i + 1)}
+                          placeholder="Введите перевод"
+                          value={value}
+                          aria-invalid={!value.trim()}
+                          onChange={(e) => {
+                            word.ruAlternatives![i] = e.target.value
+                            commit()
+                          }}
+                        />
+                        <button
+                          aria-label={'Удалить перевод ' + (i + 1)}
+                          onClick={() => {
+                            word.ruAlternatives!.splice(i, 1)
+                            if (!word.ruAlternatives!.length) delete word.ruAlternatives
+                            commit()
+                          }}
+                        >
+                          <Trash2 size={17} aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                    {word.ruAlternatives?.some((x) => !x.trim()) && (
+                      <p role="alert">Заполните или удалите пустой перевод.</p>
+                    )}
+                    <button
+                      className="addTranslation"
+                      onClick={(e) => {
+                        const container = e.currentTarget.parentElement
+                        const variants = (word.ruAlternatives ??= [])
+                        variants.push('')
+                        commit()
+                        requestAnimationFrame(() =>
+                          container
+                            ?.querySelectorAll<HTMLInputElement>('.line input')
+                            .item(variants.length - 1)?.focus(),
+                        )
+                      }}
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                      Добавить перевод
+                    </button>
+                    {field('Заметка для редактора', word.note ?? '', (x) => (word.note = x))}
+                    <p>Ученики эту заметку не видят.</p>
+                  </div>
+                </details>
+              )}
+            </div>
+          )
+        })}
+      </section>
+    )
+  }
+  if (view === 'Просмотр')
+    return <Preview tasks={tasks} course={course} lesson={lesson} close={() => show('Урок')} />
+  return (
+    <fieldset className="editor" disabled={busy}>
+      <aside>
+        <h1>Буряад хэлэн</h1>
+        <small>Редактор курса</small>
+        {data.units.map((u, i) => (
+          <div key={u.id}>
+            <button className="unit" {...drag(data.units, i, 'units')} onClick={() => open(u.lessons[0].id)}>
+              {u.emoji} {u.title}
+            </button>
+            {u === unit &&
+              u.lessons.map((x, j) => (
+                <button
+                  key={x.id}
+                  {...(x.kind === 'review' ? {} : drag(u.lessons, j, u.id))}
+                  className={x === l ? 'active' : ''}
+                  onClick={() => open(x.id)}
+                >
+                  {j + 1}. {x.title}
+                </button>
+              ))}
+            {u === unit && (
+              <button
+                onClick={() => {
+                  const added = newLesson()
+                  unit.lessons.splice(-1, 0, added)
+                  commit()
+                  open(added.id)
+                }}
+              >
+                + Урок
+              </button>
+            )}
+          </div>
+        ))}
+        <button
+          onClick={() => {
+            const u = addUnit(data)
+            commit()
+            open(u.lessons[0].id)
+          }}
+        >
+          + Раздел
+        </button>
+        <small>Перетащите раздел или урок, чтобы изменить порядок.</small>
+      </aside>
+      <main>
+        <header className="line">
+          {['Урок', 'Словарь', 'Предложения', 'На проверке', 'Импорт'].map((tab) => (
+            <button
+              key={tab}
+              className={view === tab ? 'active' : ''}
+              onClick={() => {
+                show(tab)
+                search('')
+              }}
+            >
+              {tab}
+            </button>
+          ))}
+          <button className="primary" onClick={() => show('Сохранение')}>
+            Изменения · {diff.length}
+          </button>
+        </header>
+        {notice && <p role="status">{notice}</p>}
+        <p>
+          {unit.title} / {l.title}
+        </p>
+        {view === 'Сохранение' ? (
+          <section>
+            <h2>Сохранение в проект</h2>
+            {errors.map((x, i) => (
+              <p role="alert" key={i}>
+                {x}
+              </p>
+            ))}
+            {diff.map((x, i) => (
+              <p key={i}>{x}</p>
+            ))}
+            <div className="line">
+              <button className="primary" disabled={!diff.length || !!errors.length} onClick={save}>
+                Сохранить курс
+              </button>
+              <button
+                onClick={() => {
+                  if (confirm('Сбросить все изменения черновика?')) {
+                    localStorage.removeItem(key(base))
+                    setDraft(base.data)
+                    open(base.data.units[0].lessons[0].id)
+                  }
+                }}
+              >
+                Сбросить черновик
+              </button>
+            </div>
+          </section>
+        ) : view === 'Импорт' ? (
+          <Import data={data} lesson={l} done={commit} />
+        ) : view !== 'Урок' ? (
+          <>
+            <input
+              placeholder="Поиск по слову или переводу"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            {banks
+              .filter((b) => view === 'На проверке' || view === (b === 'vocab' ? 'Словарь' : 'Предложения'))
+              .map((b) => entries(b, false))}
+          </>
+        ) : (
+          <>
+            <section>
+              <details>
+                <summary>
+                  <Settings size={18} aria-hidden="true" />
+                  <span>Настройки раздела</span>
+                  <small>{unit.title}</small>
+                  <ChevronDown className="chevron" size={20} aria-hidden="true" />
+                </summary>
+                <div className="settings">
+                  <p>Название и описание видны на карте обучения. Изменения относятся ко всему разделу.</p>
+                  <div className="line">
+                    {field('Раздел', unit.title, (x) => (unit.title = x))}
+                    {field('Бурятский', unit.titleBxr, (x) => (unit.titleBxr = x))}
+                  </div>
+                  {field('Описание', unit.description, (x) => (unit.description = x))}
+                </div>
+              </details>
+              <div className="line">
+                {field('Название урока', l.title, (x) => (l.title = x))}
+                {field('Бурятский', l.titleBxr, (x) => (l.titleBxr = x))}
+              </div>
+              {field('Цель урока', l.goal ?? '', (x) => (l.goal = x || undefined))}
+              <div className="line">
+                <strong>Новых слов · {lesson.newVocabIds.length}</strong>
+                <small>Повторение · {lesson.vocabIds.length - lesson.newVocabIds.length}</small>
+                <button className="primary" disabled={!tasks.length} onClick={() => show('Просмотр')}>
+                  ▶ Пройти урок · {tasks.length}
+                </button>
+              </div>
+              <h3>Типы заданий</h3>
+              <div className="taskKinds">
+                {kinds.map((k) => (
+                  <label key={k}>
+                    <input
+                      type="checkbox"
+                      checked={(l.exerciseKinds ?? kinds).includes(k)}
+                      onChange={(e) => {
+                        const set = new Set(l.exerciseKinds ?? kinds)
+                        if (e.target.checked) set.add(k)
+                        else set.delete(k)
+                        l.exerciseKinds = [...set]
+                        commit()
+                      }}
+                    />{' '}
+                    <strong>{labels[k]}</strong>
+                    <small>
+                      {k === 'select'
+                        ? 'Выбрать перевод или ответить собеседнику.'
+                        : k === 'match'
+                          ? 'Соединить слова с переводами. Нужны хотя бы три однозначные пары.'
+                          : 'Составить предложение из перемешанных слов.'}
+                    </small>
+                    {k === 'build' &&
+                      (l.exerciseKinds ?? kinds).includes(k) &&
+                      !tasks.some((t) => t.kind === 'build') && (
+                        <small className="hint">
+                          {l.sentenceIds.length
+                            ? 'Нет подходящих фраз. Проверьте длину и статус предложений.'
+                            : 'Добавьте в блок «Предложения» фразу из двух или более слов.'}
+                        </small>
+                      )}
+                    {k === 'select' &&
+                      !!l.scenes?.length &&
+                      !l.exerciseKinds?.includes(k) &&
+                      l.exerciseKinds && <small className="hint">Для диалогов включите выбор ответа.</small>}
+                  </label>
+                ))}
+              </div>
+            </section>
+            <section>
+              <h2>Ситуации и диалоги</h2>
+              <p>
+                Реплики идут после тренировки слов и сборки фраз. Первый вариант правильный. При прохождении
+                ответы перемешиваются.
+              </p>
+              {l.scenes?.map((s, i) => {
+                function choice(label: string, value: string, change: (id: string) => void) {
+                  return (
+                    <label className="field">
+                      {label}
+                      <select
+                        value={value}
+                        onChange={(e) => {
+                          change(e.target.value)
+                          commit()
+                        }}
+                      >
+                        <option value="">—</option>
+                        {data.vocab.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.bxr} · {v.ru}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )
+                }
+                return (
+                  <div key={i} className="entry">
+                    {field('Ситуация ' + (i + 1), s.prompt, (x) => (s.prompt = x))}
+                    {choice(
+                      'Реплика собеседника для диалога',
+                      s.partnerId ?? '',
+                      (x) => (s.partnerId = x || undefined),
+                    )}
+                    <div className="line">
+                      {s.choices.map((id, j) => (
+                        <div key={j}>
+                          {choice(j ? 'Вариант ' + j : 'Ответ', id, (x) => (s.choices[j] = x))}
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      onClick={() => {
+                        l.scenes!.splice(i, 1)
+                        commit()
+                      }}
+                    >
+                      Удалить ситуацию
+                    </button>
+                  </div>
+                )
+              })}
+              <button
+                onClick={() => {
+                  ;(l.scenes ??= []).push({ prompt: '', choices: ['', '', ''] })
+                  commit()
+                }}
+              >
+                + Ситуация
+              </button>
+            </section>
+            {banks.map((b) => entries(b, true))}
+          </>
+        )}
+      </main>
+    </fieldset>
+  )
+}

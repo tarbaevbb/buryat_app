@@ -23,7 +23,7 @@ export function LearnPathScreen() {
   }, [lessons])
 
   const isUnlocked = (lessonId: string): boolean => {
-    if (lessonId === firstUnfinished) return true
+    if (lessons[lessonId] || lessonId === firstUnfinished) return true
     const all = course.units.flatMap((u) => u.lessonIds)
     const idx = all.indexOf(lessonId)
     if (idx <= 0) return true

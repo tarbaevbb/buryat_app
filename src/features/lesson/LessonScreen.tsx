@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { generateExercises, exerciseVocabIds } from '../../data/exercises'
-import { getLesson } from '../../data/course'
+import { WordCard } from './WordCard'
+import { introductions } from './introductions'
+import { course, getLesson } from '../../data/course'
 import { HEART_REFILL_MS, useProgress } from '../../store/progressStore'
 import { sessionSummary, useSession } from '../../store/sessionStore'
 import { feedback, primeFeedback } from '../../lib/feedback'
@@ -40,7 +42,10 @@ export function LessonScreen({ lessonId, onExit }: Props) {
     })
   }, [lessonId])
 
+  const cards = useMemo(() => (lesson ? introductions(course, lesson, exercises) : []), [lesson, exercises])
+  const [cardIndex, setCardIndex] = useState(0)
   const session = useSession()
+  const card = cards[session.index]?.[cardIndex]
   const { start, submitCorrect, submitWrong, next, clear } = session
   const loseHeart = useProgress((s) => s.loseHeart)
   const hearts = useProgress((s) => s.hearts)
@@ -78,9 +83,7 @@ export function LessonScreen({ lessonId, onExit }: Props) {
   const current = session.exercises[session.index]
   const isLast = session.index >= session.exercises.length - 1
   const progress = session.exercises.length
-    ? Math.round(
-        ((session.index + (session.phase === 'checked' ? 1 : 0)) / session.exercises.length) * 100,
-      )
+    ? Math.round(((session.index + (session.phase === 'checked' ? 1 : 0)) / session.exercises.length) * 100)
     : 0
 
   const handleWrong = useCallback(() => {
@@ -127,13 +130,17 @@ export function LessonScreen({ lessonId, onExit }: Props) {
       onExit()
       return
     }
+    if (card) {
+      setCardIndex((i) => i + 1)
+      return
+    }
+    setCardIndex(0)
     next()
-  }, [finished, next, onExit])
+  }, [finished, next, onExit, card])
 
   useMainButton({
-    text: isLast ? 'Завершить' : 'Продолжить',
-    // MainButton показываем, только когда ответ уже проверен — как в Duolingo.
-    visible: !finished && session.phase === 'checked',
+    text: card ? 'Запомнил' : isLast ? 'Завершить' : 'Продолжить',
+    visible: !finished && (Boolean(card) || session.phase === 'checked'),
     enabled: true,
     onClick: mainAction,
   })
@@ -166,8 +173,8 @@ export function LessonScreen({ lessonId, onExit }: Props) {
         <span className="text-5xl">💔</span>
         <h2 className="text-xl font-black">Сердца закончились</h2>
         <p className="text-sm text-tg-hint">
-          Сердца восстанавливаются сами — по одному каждые {refillMinutes} минут.
-          Можно вернуться позже и продолжить урок.
+          Сердца восстанавливаются сами — по одному каждые {refillMinutes} минут. Можно вернуться позже и
+          продолжить урок.
         </p>
         <div className="w-full">
           <Hearts />
@@ -220,34 +227,43 @@ export function LessonScreen({ lessonId, onExit }: Props) {
       </header>
 
       <main className="flex-1 px-4 pb-6 pt-2">
-        {current.kind === 'select' && (
-          <SelectExerciseView
-            exercise={current}
-            checked={session.phase === 'checked'}
-            onWrong={handleWrong}
-            onCorrect={handleCorrect}
-          />
+        {lesson.goal && session.index === 0 && (
+          <p className="mb-4 text-sm font-semibold text-tg-hint">Цель урока — {lesson.goal.toLowerCase()}.</p>
         )}
-        {current.kind === 'build' && (
-          <BuildExerciseView
-            exercise={current}
-            checked={session.phase === 'checked'}
-            onWrong={handleWrong}
-            onCorrect={handleCorrect}
-          />
-        )}
-        {current.kind === 'match' && (
-          <MatchExerciseView
-            exercise={current}
-            checked={session.phase === 'checked'}
-            onWrong={handleWrong}
-            onCorrect={handleCorrect}
-          />
+        {card ? (
+          <WordCard key={card.id} word={card} />
+        ) : (
+          <>
+            {current.kind === 'select' && (
+              <SelectExerciseView
+                exercise={current}
+                checked={session.phase === 'checked'}
+                onWrong={handleWrong}
+                onCorrect={handleCorrect}
+              />
+            )}
+            {current.kind === 'build' && (
+              <BuildExerciseView
+                exercise={current}
+                checked={session.phase === 'checked'}
+                onWrong={handleWrong}
+                onCorrect={handleCorrect}
+              />
+            )}
+            {current.kind === 'match' && (
+              <MatchExerciseView
+                exercise={current}
+                checked={session.phase === 'checked'}
+                onWrong={handleWrong}
+                onCorrect={handleCorrect}
+              />
+            )}
+          </>
         )}
       </main>
 
       <footer className="pb-safe sticky bottom-0 border-t-2 border-tg-secondary-bg bg-tg-bg px-4 py-3">
-        {session.phase === 'checked' ? (
+        {card || session.phase === 'checked' ? (
           // В Telegram эту роль выполняет MainButton — свою кнопку не дублируем.
           !inTelegram && (
             <button
@@ -256,7 +272,7 @@ export function LessonScreen({ lessonId, onExit }: Props) {
               style={{ ['--btn-shadow' as string]: 'var(--color-brand-shadow)' }}
               className="btn-3d no-select w-full bg-brand py-3.5 text-base text-white"
             >
-              {isLast ? 'Завершить' : 'Продолжить'}
+              {card ? 'Запомнил' : isLast ? 'Завершить' : 'Продолжить'}
             </button>
           )
         ) : (
