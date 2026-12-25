@@ -125,6 +125,9 @@ jobs:
       - name: Проверка типов
         working-directory: supabase/functions/telegram-auth
         run: deno check index.ts
+      - name: Editor invitations
+        working-directory: supabase/functions/editor-invite
+        run: deno fmt --check && deno lint && deno check index.ts
       - name: Telegram bot
         working-directory: supabase/functions/telegram-bot
         run: deno fmt --check && deno lint && deno check index.ts

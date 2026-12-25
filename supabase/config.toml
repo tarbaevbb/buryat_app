@@ -437,3 +437,11 @@ content_path = "./supabase/templates/editor-code.html"
 [auth.email.template.confirmation]
 subject = "Буряад хэлэн — подтверждение почты"
 content_path = "./supabase/templates/editor-code.html"
+
+[auth.email.template.invite]
+subject = "Буряад хэлэн — приглашение в редактор курса"
+content_path = "./supabase/templates/editor-invite.html"
+
+# JWT проверяется в PostgREST при вызове editor_users от имени администратора.
+[functions.editor-invite]
+verify_jwt = false

@@ -29,6 +29,7 @@ const banks: Bank[] = ['vocab', 'sentences']
 const key = (base: Snapshot) => 'draft:' + base.revision
 
 interface Workspace {
+  users?: React.ReactNode
   saveDraft: (data: Content, revision: string) => Promise<string>
   logout: () => void
   identity: string
@@ -367,15 +368,24 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
               {tab}
             </button>
           ))}
+          {workspace?.users && (
+            <button className={view === 'Пользователи' ? 'active' : ''} onClick={() => show('Пользователи')}>
+              Пользователи
+            </button>
+          )}
           <button className="primary" onClick={() => show('Сохранение')}>
             Изменения · {diff.length}
           </button>
         </header>
-        {notice && <p role="status">{notice}</p>}
-        <p>
-          {unit.title} / {l.title}
-        </p>
-        {view === 'Сохранение' ? (
+        {view !== 'Пользователи' && notice && <p role="status">{notice}</p>}
+        {view !== 'Пользователи' && (
+          <p>
+            {unit.title} / {l.title}
+          </p>
+        )}
+        {view === 'Пользователи' ? (
+          workspace?.users
+        ) : view === 'Сохранение' ? (
           <section>
             <h2>{workspace ? 'Личный черновик в облаке' : 'Сохранение в проект'}</h2>
             {workspace && (

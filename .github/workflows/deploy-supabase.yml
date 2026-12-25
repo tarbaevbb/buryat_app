@@ -138,6 +138,9 @@ jobs:
       - name: Опубликовать Telegram-бота
         run: supabase functions deploy telegram-bot --no-verify-jwt --use-api --yes
 
+      - name: Опубликовать приглашения редакторов
+        run: supabase functions deploy editor-invite --no-verify-jwt --use-api --yes
+
       - name: Итог
         run: |
           {
@@ -145,5 +148,5 @@ jobs:
             echo ""
             echo "- Проект: \`$SUPABASE_PROJECT_ID\`"
             echo "- Миграции: применены"
-            echo "- Опубликованы telegram-auth и telegram-bot"
+            echo "- Опубликованы telegram-auth, telegram-bot и editor-invite"
           } >> "$GITHUB_STEP_SUMMARY"

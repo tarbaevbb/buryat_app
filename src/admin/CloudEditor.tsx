@@ -3,9 +3,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { BookOpenText } from 'lucide-react'
 import { original, type Content } from '../data/course'
 import { Editor, type Snapshot } from './Editor'
+import { EditorUsers } from './EditorUsers'
 import { validate } from './validate'
 
-type Access = { initial: Snapshot; identity: string }
+type Access = { initial: Snapshot; identity: string; admin: boolean }
 
 export function CloudEditor({ client }: { client: SupabaseClient }) {
   const [email, setEmail] = useState('')
@@ -100,6 +101,7 @@ export function CloudEditor({ client }: { client: SupabaseClient }) {
         return
       }
       setAccess({
+        admin: data.role === 'admin',
         initial: { data: data.data ?? original, revision: data.revision ?? '' },
         identity: address + ' · ' + (data.role === 'admin' ? 'Администратор' : 'Преподаватель'),
       })
@@ -111,7 +113,17 @@ export function CloudEditor({ client }: { client: SupabaseClient }) {
   }
 
   if (access)
-    return <Editor initial={access.initial} workspace={{ identity: access.identity, saveDraft, logout }} />
+    return (
+      <Editor
+        initial={access.initial}
+        workspace={{
+          users: access.admin ? <EditorUsers client={client} /> : null,
+          identity: access.identity,
+          saveDraft,
+          logout,
+        }}
+      />
+    )
   return (
     <main className="editor-login">
       <form onSubmit={submit}>

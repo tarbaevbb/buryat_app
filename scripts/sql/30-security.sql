@@ -217,3 +217,55 @@ do $$ begin
   exception when insufficient_privilege then null; end;
 end $$;
 rollback;
+
+begin;
+insert into auth.users(id,email) values
+ ('eeeeeeee-1111-1111-1111-111111111111','owner@example.test'),
+ ('eeeeeeee-2222-2222-2222-222222222222','user@example.test');
+insert into public.editor_roles values ('eeeeeeee-1111-1111-1111-111111111111','owner@example.test','admin');
+set local role authenticated;
+set local request.jwt.claim.sub = 'eeeeeeee-1111-1111-1111-111111111111';
+set local request.jwt.claims = '{"email":"owner@example.test","amr":[{"method":"password"}]}';
+do $$ begin
+  if has_function_privilege('anon','public.editor_users(text,text,text,text)','EXECUTE') then
+    raise exception 'anonymous admin API'; end if;
+  begin
+    perform public.editor_users();
+    raise exception 'list without OTP';
+  exception when insufficient_privilege then null; end;
+end $$;
+set local request.jwt.claims = '{"email":"owner@example.test","amr":[{"method":"otp"}]}';
+do $$ begin
+  if public.editor_users('grant','new@example.test','teacher') <> '"missing_account"'::jsonb then
+    raise exception 'missing invitation'; end if;
+  perform public.editor_users('grant',' User@Example.test ','teacher');
+  if public.editor_users()->0->>'self' <> 'true' then raise exception 'self not marked'; end if;
+  begin
+    perform public.editor_users('revoke','owner@example.test',null,'admin');
+    raise exception 'self revoked';
+  exception when raise_exception then if sqlerrm <> 'cannot_change_self' then raise; end if; end;
+  begin
+    perform public.editor_users('role','user@example.test','teacher','admin');
+    raise exception 'stale role accepted';
+  exception when raise_exception then if sqlerrm <> 'role_conflict' then raise; end if; end;
+end $$;
+set local request.jwt.claim.sub = 'eeeeeeee-2222-2222-2222-222222222222';
+set local request.jwt.claims = '{"email":"user@example.test","amr":[{"method":"otp"}]}';
+do $$ begin
+  begin
+    perform public.editor_users();
+    raise exception 'teacher read list';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.editor_users('role','user@example.test','admin','teacher');
+    raise exception 'teacher promoted self';
+  exception when insufficient_privilege then null; end;
+end $$;
+set local request.jwt.claim.sub = 'eeeeeeee-1111-1111-1111-111111111111';
+set local request.jwt.claims = '{"email":"owner@example.test","amr":[{"method":"otp"}]}';
+do $$ begin
+  perform public.editor_users('role','user@example.test','admin','teacher');
+  perform public.editor_users('revoke','user@example.test',null,'admin');
+  if public.editor_users() @> '[{"email":"user@example.test"}]' then raise exception 'failed revoke'; end if;
+end $$;
+rollback;

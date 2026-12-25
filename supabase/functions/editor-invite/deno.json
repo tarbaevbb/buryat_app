@@ -1,0 +1,9 @@
+{
+  "fmt": {
+    "semiColons": false,
+    "singleQuote": true,
+    "lineWidth": 100,
+    "exclude": ["**/*.test.ts"]
+  },
+  "lint": { "exclude": ["**/*.test.ts"] }
+}
