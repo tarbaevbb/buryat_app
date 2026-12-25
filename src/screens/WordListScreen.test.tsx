@@ -52,3 +52,34 @@ describe('Слабые слова', () => {
     expect(await screen.findByText('Сбросить прогресс')).toBeTruthy()
   })
 })
+
+describe('Изученные слова', () => {
+  it('показывает все встречавшиеся слова без дублей и ищет по обоим языкам', () => {
+    const { recordWord } = useProgress.getState()
+    recordWord('nom', false)
+    recordWord('ger', true)
+    recordWord('ger', true)
+    render(<MemoryRouter initialEntries={['/profile']}><App /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('link', { name: /Слов изучено 2 Смотреть список/ }))
+    const list = screen.getByRole('list', { name: 'Список изученных слов' })
+    expect(list.children).toHaveLength(2)
+    expect(list.firstElementChild?.textContent).toContain('гэр')
+    expect(list.firstElementChild?.textContent).toContain('Без ошибок')
+    expect(list.firstElementChild?.textContent).toContain('Ответов — 2')
+    expect(list.lastElementChild?.textContent).toContain('ном')
+    expect(list.lastElementChild?.textContent).toContain('Ошибок — 1')
+    for (const value of ['НОМ', 'книга']) {
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value } })
+      expect(screen.getByText('ном')).toBeTruthy()
+      expect(screen.getByText('1 из 2')).toBeTruthy()
+      expect(screen.queryByText('гэр')).toBeNull()
+    }
+  })
+
+  it('предлагает перейти к урокам при пустом списке', () => {
+    render(<MemoryRouter initialEntries={['/profile/known-words']}><App /></MemoryRouter>)
+    expect(screen.getByText('Изученных слов пока нет')).toBeTruthy()
+    fireEvent.click(screen.getByText('К урокам'))
+    expect(screen.getByText('Давай познакомимся')).toBeTruthy()
+  })
+})

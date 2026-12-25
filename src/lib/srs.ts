@@ -5,6 +5,15 @@ import type { VocabItem } from '../data/types'
 
 export type { WordStat }
 
+const hasSeen = (stat: WordStat) => stat.seen > 0
+
+export function knownWords(stats: Record<string, WordStat>) {
+  return Object.entries(stats)
+    .filter(([, stat]) => hasSeen(stat))
+    .map(([id, stat]) => ({ id, stat, item: getVocab(id) }))
+    .sort((a, b) => (a.item?.bxr ?? '').localeCompare(b.item?.bxr ?? '', 'ru'))
+}
+
 /** В профиле и тренировке используем один порядок приоритета ошибок. */
 export function weakWords(stats: Record<string, WordStat>) {
   return Object.entries(stats)
@@ -54,7 +63,7 @@ export function pickReviewWords(
 
 /** Сколько слов пользователь вообще встречал. */
 export function knownWordCount(stats: Record<string, WordStat>): number {
-  return Object.values(stats).filter((s) => s.seen > 0).length
+  return Object.values(stats).filter(hasSeen).length
 }
 
 /** Сколько слов требуют внимания (были ошибки). */

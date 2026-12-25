@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, CheckCircle2, RefreshCw, Search } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { normalize } from '../lib/normalize'
-import { weakWords } from '../lib/srs'
+import { knownWords, weakWords } from '../lib/srs'
 import { useProgress } from '../store/progressStore'
 import { useBackButton } from '../telegram/hooks'
 
-export function WeakWordsScreen() {
+export function WordListScreen({ kind }: { kind: 'known' | 'weak' }) {
+  const known = kind === 'known'
   const navigate = useNavigate()
   const location = useLocation()
   const back = useCallback(() => {
@@ -19,7 +20,7 @@ export function WeakWordsScreen() {
   }, [])
 
   const stats = useProgress((s) => s.wordStats)
-  const words = useMemo(() => weakWords(stats), [stats])
+  const words = useMemo(() => known ? knownWords(stats) : weakWords(stats), [known, stats])
   const [query, setQuery] = useState('')
   const search = normalize(query)
   const visible = words.filter(({ item }) =>
@@ -40,7 +41,7 @@ export function WeakWordsScreen() {
           >
             <ArrowLeft size={22} />
           </button>
-          <h1 className="flex-1 text-xl font-black">Слабые слова</h1>
+          <h1 className="flex-1 text-xl font-black">{known ? 'Изученные слова' : 'Слабые слова'}</h1>
           <span className="rounded-xl bg-tg-secondary-bg px-3 py-1 text-sm font-bold tabular-nums" aria-live="polite">
             {search ? `${visible.length} из ${words.length}` : words.length}
           </span>
@@ -62,8 +63,10 @@ export function WeakWordsScreen() {
       {words.length === 0 ? (
         <div className="mt-8 text-center">
           <CheckCircle2 className="mx-auto mb-3 text-brand" size={40} aria-hidden />
-          <p className="font-bold">Слабых слов пока нет</p>
-          <p className="mt-2 text-sm">Здесь появятся слова, в которых вы ошиблись.</p>
+          <p className="font-bold">{known ? 'Изученных слов пока нет' : 'Слабых слов пока нет'}</p>
+          <p className="mt-2 text-sm">
+            {known ? 'Выполните первое задание, чтобы добавить слова в список.' : 'Здесь появятся слова, в которых вы ошиблись.'}
+          </p>
           <Link className="mt-4 inline-block p-2 font-bold text-tg-link" to="/">К урокам</Link>
         </div>
       ) : (
@@ -71,7 +74,9 @@ export function WeakWordsScreen() {
           {!search && (
             <div className="mb-4">
               <p className="text-sm leading-relaxed">
-                Здесь все слова, в которых вы ошибались. Сначала те, где ошибок больше.
+                {known
+                  ? 'Все слова, которые встречались в упражнениях, в том числе слова с ошибками.'
+                  : 'Здесь все слова, в которых вы ошибались. Сначала те, где ошибок больше.'}
               </p>
               {canReview && (
                 <Link to="/review" className="mt-3 inline-flex items-center gap-2 rounded-xl bg-brand/10 px-4 py-3 text-sm font-bold">
@@ -89,7 +94,7 @@ export function WeakWordsScreen() {
               </button>
             </div>
           ) : (
-            <ul aria-label="Список слабых слов" className="divide-y divide-tg-secondary-bg rounded-2xl border-2 border-tg-secondary-bg">
+            <ul aria-label={known ? 'Список изученных слов' : 'Список слабых слов'} className="divide-y divide-tg-secondary-bg rounded-2xl border-2 border-tg-secondary-bg">
               {visible.map(({ id, item, stat }) => (
                 <li key={id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0 break-words">
@@ -101,7 +106,11 @@ export function WeakWordsScreen() {
                     ) : <p className="text-sm text-tg-hint">Слово недоступно в текущем курсе</p>}
                   </div>
                   <div className="shrink-0 text-right text-xs font-semibold tabular-nums">
-                    <p className="rounded-lg bg-danger/10 px-2 py-1">Ошибок — {stat.errors}</p>
+                    {stat.errors > 0 ? (
+                      <p className="rounded-lg bg-danger/10 px-2 py-1">Ошибок — {stat.errors}</p>
+                    ) : (
+                      <p className="rounded-lg bg-brand/10 px-2 py-1">Без ошибок</p>
+                    )}
                     <p className="mt-1 pr-2 opacity-70">Ответов — {stat.seen}</p>
                   </div>
                 </li>

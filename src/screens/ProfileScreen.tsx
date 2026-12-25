@@ -122,32 +122,23 @@ export function ProfileScreen() {
             label="Уроков пройдено"
             value={`${doneLessons} / ${course.lessons.length}`}
           />
-          <Metric
-            icon={<BookOpen size={18} className="text-gold" />}
-            label="Идеально"
-            value={perfectLessons}
-          />
-          <Metric
-            icon={<BookOpen size={18} className="text-sky" />}
+          <div className="col-span-2 flex items-center gap-1.5 rounded-2xl border-2 border-tg-secondary-bg p-3">
+            <BookOpen size={18} className="text-gold" aria-hidden />
+            <span className="flex-1 text-xs font-bold text-tg-hint">Идеальных уроков</span>
+            <span className="text-xl font-black">{perfectLessons}</span>
+          </div>
+          <WordListLink
+            to="/profile/known-words"
+            icon={<BookOpen size={18} className="text-sky" aria-hidden />}
             label="Слов изучено"
-            value={known}
+            count={known}
           />
-          <Link
+          <WordListLink
             to="/profile/weak-words"
-            state={{ fromProfile: true }}
-            className="card-3d col-span-2 flex items-center justify-between gap-2 p-3 hover:border-sky/50 active:bg-tg-secondary-bg focus-visible:outline-sky"
-          >
-            <span>
-              <span className="mb-1 flex items-center gap-1.5 text-xs font-bold text-tg-hint">
-                <Target size={18} className="text-danger" aria-hidden />
-                Слабых слов
-              </span>
-              <span className="text-xl font-black">{weak}</span>
-            </span>
-            <span className="flex items-center gap-1 text-sm font-bold text-tg-link">
-              Смотреть список <ChevronRight size={18} aria-hidden />
-            </span>
-          </Link>
+            icon={<Target size={18} className="text-danger" aria-hidden />}
+            label="Слабых слов"
+            count={weak}
+          />
         </div>
 
         {/* Активность за 2 недели */}
@@ -280,6 +271,31 @@ export function ProfileScreen() {
         </div>
       )}
     </div>
+  )
+}
+
+function WordListLink({ to, icon, label, count }: {
+  to: string
+  icon: React.ReactNode
+  label: string
+  count: number
+}) {
+  return (
+    <Link
+      to={to}
+      aria-label={`${label} ${count} Смотреть список`}
+      state={{ fromProfile: true }}
+      className="card-3d flex flex-col gap-1 p-3 hover:border-sky/50 active:bg-tg-secondary-bg focus-visible:outline-sky"
+    >
+      <span className="flex items-center gap-1.5 text-xs font-bold text-tg-hint">
+        {icon}
+        {label}
+      </span>
+      <span className="text-xl font-black">{count}</span>
+      <span className="mt-auto flex items-center justify-between text-xs font-bold text-tg-link">
+        Смотреть список <ChevronRight size={16} className="shrink-0" aria-hidden />
+      </span>
+    </Link>
   )
 }
 
