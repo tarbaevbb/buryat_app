@@ -8,6 +8,7 @@ const settings: Settings = {
 }
 const report: Report = {
   done: ['intro1','intro2','u1l1'], streak: 3, total: 45, goal: false,
+  perfect: 1, known: 30, weak: 5, overallAccuracy: 83,
   lessons: 2, words: 7, accuracy: 86, xp: 30,
 }
 const sunday = new Date('2026-12-27T11:00:00Z')
@@ -49,10 +50,25 @@ describe('Telegram bot', () => {
     expect(word.text).toContain(' — ')
     expect(word.rows[0][0].url).toContain('?startapp=lesson_')
   })
+  it('разделяет общие показатели и неделю до первого импорта ответов', () => {
+    const r = {...report, done:Array(9).fill('x'), total:158, xp:158, known:80, words:80,
+      lessons:9, overallAccuracy:null, accuracy:null}
+    const screen = view('report',settings,r,bot,bot)
+    expect(screen.text).toContain('Уровень 2 · 158 XP')
+    expect(screen.text).toContain('Уроков пройдено — 9 из 31')
+    expect(screen.text).toContain('Получено XP — 158')
+    expect(screen.text).toContain('синхронизируйте')
+    expect(screen.text).not.toContain('0%')
+    expect(view('weekly',settings,r,bot,bot)).toEqual(screen)
+  })
   it('показывает прогресс и даёт выбрать получателя при публикации', () => {
     const screen = view('report',settings,report,bot,bot)
     expect(screen.text).toContain('86%')
-    expect(screen.text).toContain('30 XP')
+    expect(screen.text).toContain('Получено XP — 30')
+    expect(screen.text).toContain('Уровень 1 · 45 XP')
+    expect(screen.text).toContain('Точность — 83%')
+    expect(screen.text).toContain('Слов изучено — 30')
+    expect(screen.text).toContain('Новых слов — 7')
     expect(screen.rows[1][0].url).toContain('https://t.me/share/url?')
   })
 })

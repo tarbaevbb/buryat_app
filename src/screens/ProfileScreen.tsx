@@ -37,7 +37,7 @@ export function ProfileScreen() {
   const accuracy = useMemo(
     () =>
       totalExercises === 0
-        ? 0
+        ? null
         : Math.round(((totalExercises - totalMistakes) / totalExercises) * 100),
     [totalExercises, totalMistakes],
   )
@@ -114,7 +114,7 @@ export function ProfileScreen() {
           <Metric
             icon={<Target size={18} className="text-danger" />}
             label="Точность"
-            value={`${accuracy}%`}
+            value={accuracy === null ? '—' : `${accuracy}%`}
           />
           <Metric
             icon={<BookOpen size={18} className="text-brand" />}

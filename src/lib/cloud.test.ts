@@ -11,6 +11,7 @@ interface RpcCall {
   args: Record<string, unknown>
 }
 
+const answers = { source: 'test', importedOk: 0, importedWrong: 0, ok: 0, wrong: 0 }
 const calls: RpcCall[] = []
 let handler: (fn: string, args: Record<string, unknown>) => { data: unknown; error: unknown }
 
@@ -93,6 +94,8 @@ describe('cloud: награды', () => {
 describe('cloud: снимок прогресса', () => {
   const remotePayload = {
     xp: 300,
+    totalExercises: 6,
+    totalMistakes: 1,
     hearts: 4,
     heartsUpdatedAt: 1_700_000_000_000,
     streak: 9,
@@ -107,7 +110,7 @@ describe('cloud: снимок прогресса', () => {
 
   it('разбирает снимок и приводит типы', async () => {
     handler = () => ({ data: remotePayload, error: null })
-    const snap = await cloud.fetchRemoteProgress()
+    const snap = await cloud.fetchRemoteProgress(answers)
     expect(snap?.xp).toBe(300)
     expect(snap?.hearts).toBe(4)
     expect(snap?.lessons.u3l1.score).toBe(95)
@@ -119,21 +122,21 @@ describe('cloud: снимок прогресса', () => {
 
   it('ограничивает сердца диапазоном 0..MAX_HEARTS', async () => {
     handler = () => ({ data: { ...remotePayload, hearts: 99 }, error: null })
-    expect((await cloud.fetchRemoteProgress())?.hearts).toBe(MAX_HEARTS)
+    expect((await cloud.fetchRemoteProgress(answers))?.hearts).toBe(MAX_HEARTS)
 
     handler = () => ({ data: { ...remotePayload, hearts: -3 }, error: null })
-    expect((await cloud.fetchRemoteProgress())?.hearts).toBe(0)
+    expect((await cloud.fetchRemoteProgress(answers))?.hearts).toBe(0)
   })
 
   it('отклоняет пустое подтверждение вместо обнуления XP', async () => {
     handler = () => ({ data: {}, error: null })
-    expect(await cloud.fetchRemoteProgress()).toBeNull()
+    expect(await cloud.fetchRemoteProgress(answers)).toBeNull()
     expect(await cloud.pushProgress(emptySnapshot())).toBeNull()
   })
 
   it('возвращает null при ошибке', async () => {
     handler = () => ({ data: null, error: { message: 'offline' } })
-    expect(await cloud.fetchRemoteProgress()).toBeNull()
+    expect(await cloud.fetchRemoteProgress(answers)).toBeNull()
   })
 
   it('сериализует уроки как массив и отправляет снимок', async () => {
@@ -185,7 +188,7 @@ describe('cloud: снимок прогресса', () => {
       data: { xp: 'abc', gems: null, hearts: 'x', streak: {}, lessons: 'нет', wordStats: 5 },
       error: null,
     })
-    expect(await cloud.fetchRemoteProgress()).toBeNull()
+    expect(await cloud.fetchRemoteProgress(answers)).toBeNull()
   })
 })
 

@@ -29,8 +29,13 @@ vi.mock('../lib/supabase', () => ({
     rpc: (fn: string, args: Record<string, unknown> = {}) => {
       calls.push({ fn, args })
       if (!online) return Promise.resolve({ data: null, error: { message: 'offline' } })
-      if (fn === 'fn_fetch_progress') {
-        const data = remoteState
+      if (fn === 'fn_sync_progress') {
+        const mistakes = Number(args.p_wrong) + Number(args.p_imported_wrong)
+        const data = {
+          totalMistakes: mistakes,
+          totalExercises: mistakes + Number(args.p_ok) + Number(args.p_imported_ok),
+          ...remoteState,
+        }
         onFetch?.()
         return Promise.resolve({ data, error: null })
       }
@@ -66,6 +71,29 @@ beforeEach(() => {
 })
 
 describe('flushProgress', () => {
+  it('импортирует точность профиля и не отправляет полученные итоги как новые ответы', async () => {
+    useProgress.setState({ totalExercises: 6, totalMistakes: 1 })
+    remoteState = { xp: 158, lessons: [], totalExercises: 10, totalMistakes: 2 }
+    await flushProgress()
+    expect(useProgress.getState().totalExercises).toBe(10)
+    expect(calls[0].args).toMatchObject({ p_imported_ok: 5, p_imported_wrong: 1, p_ok: 0, p_wrong: 0 })
+    useProgress.getState().recordAttempt(false)
+    remoteState = { ...remoteState, totalExercises: 11 }
+    await flushProgress()
+    expect(calls[1].args).toEqual({ ...calls[0].args, p_ok: 1 })
+    expect(useProgress.getState().totalExercises).toBe(11)
+  })
+
+  it('сохраняет ответ, сделанный во время чтения отчёта', async () => {
+    onFetch = () => {
+      onFetch = undefined
+      useProgress.getState().recordAttempt(true)
+    }
+    await flushProgress()
+    expect(useProgress.getState().totalMistakes).toBe(1)
+    expect(calls[1].args.p_wrong).toBe(1)
+  })
+
   it('заменяет 192 локальных XP подтверждёнными 158 без повторной отправки уроков', async () => {
     const lessons = Array.from({ length: 9 }, (_, i) => ({
       lessonId: String(i), score: 80, accuracy: 80, xp: i === 8 ? 14 : 18,
@@ -80,7 +108,7 @@ describe('flushProgress', () => {
     expect(state.dailyXp).toEqual(remoteState.dailyXp)
     expect(Object.keys(state.lessons)).toHaveLength(9)
     expect(state.lessons['8'].xp).toBe(14)
-    expect(calls.map(c => c.fn)).toEqual(['fn_fetch_progress'])
+    expect(calls.map(c => c.fn)).toEqual(['fn_sync_progress'])
   })
 
   it('получает XP с другого устройства без локальных изменений', async () => {
@@ -113,7 +141,7 @@ describe('flushProgress', () => {
     }
     await flushProgress()
     expect(useProgress.getState().xp).toBe(11)
-    expect(calls.map(c => c.fn)).toEqual(['fn_fetch_progress', 'fn_fetch_progress'])
+    expect(calls.map(c => c.fn)).toEqual(['fn_sync_progress', 'fn_sync_progress'])
   })
 
   it('отправляет снимок, когда есть изменения', async () => {

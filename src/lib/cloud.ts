@@ -1,3 +1,4 @@
+import type { AnswerCounters } from '../store/progressStore'
 import { supabase } from './supabase'
 import type { ProgressSnapshot, WordStat } from './progress'
 import { MAX_HEARTS, emptySnapshot } from './progress'
@@ -96,14 +97,27 @@ export async function awardReviewRemote(
  * Полный снимок прогресса с сервера.
  * Возвращает null, если облако недоступно (тогда работаем локально).
  */
-export async function fetchRemoteProgress(): Promise<ProgressSnapshot | null> {
+export async function fetchRemoteProgress(answers: AnswerCounters): Promise<(
+  ProgressSnapshot & { totalExercises: number; totalMistakes: number }
+) | null> {
   if (!supabase) return null
-  const { data, error } = await supabase.rpc('fn_fetch_progress')
+  const { data, error } = await supabase.rpc('fn_sync_progress', {
+    p_source: answers.source,
+    p_imported_ok: answers.importedOk,
+    p_imported_wrong: answers.importedWrong,
+    p_ok: answers.ok,
+    p_wrong: answers.wrong,
+  })
   if (error) {
     console.warn('[cloud] не удалось прочитать прогресс:', error.message)
     return null
   }
-  return parseSnapshot(data)
+  const snapshot = parseSnapshot(data)
+  if (!snapshot) return null
+  const { totalExercises, totalMistakes } = data
+  if (!Number.isSafeInteger(totalExercises) || !Number.isSafeInteger(totalMistakes) ||
+      totalMistakes < 0 || totalExercises < totalMistakes) return null
+  return { ...snapshot, totalExercises, totalMistakes }
 }
 
 /** Отправляет снимок прогресса. Идемпотентно: XP не удваивается. */

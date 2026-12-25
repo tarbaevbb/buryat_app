@@ -13,7 +13,7 @@ import {
   heartsNow,
   type ProgressSnapshot,
 } from '../lib/progress'
-import { progressSnapshot, useProgress } from '../store/progressStore'
+import { localAnswers, progressSnapshot, useProgress } from '../store/progressStore'
 import { initDataRaw, tgUser } from '../telegram/init'
 
 export type CloudStatus = 'disabled' | 'connecting' | 'online' | 'offline'
@@ -120,12 +120,17 @@ async function reconcile(): Promise<boolean> {
       continue
     }
 
-    const local = progressSnapshot(useProgress.getState())
+    const state = useProgress.getState()
+    const answers = localAnswers(state)
+    // Сохраняем идентификатор до запроса, чтобы повтор после обрыва был безопасным.
+    if (!state.answers) useProgress.setState({ answers })
+    const local = progressSnapshot(state)
     const changed = () => {
       const state = useProgress.getState()
-      return state.resetPending || state.dailyXp !== local.dailyXp || awards.size > 0
+      return state.resetPending || state.dailyXp !== local.dailyXp ||
+        state.answers !== answers || awards.size > 0
     }
-    const remote = await fetchRemoteProgress()
+    const remote = await fetchRemoteProgress(answers)
     if (changed()) continue
     if (!remote) return false
 
@@ -141,6 +146,8 @@ async function reconcile(): Promise<boolean> {
     const merged = mergeProgress(current, confirmed)
     const result = {
       ...merged,
+      totalExercises: remote.totalExercises,
+      totalMistakes: remote.totalMistakes,
       xp: confirmed.xp,
       dailyXp: confirmed.dailyXp,
       lessons: confirmed.lessons,

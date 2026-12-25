@@ -46,6 +46,10 @@ export type Settings = Record<Option, boolean> & {
 }
 export type Report = {
   done: string[]
+  perfect: number
+  known: number
+  weak: number
+  overallAccuracy: number | null
   streak: number
   total: number
   goal: boolean
@@ -181,14 +185,40 @@ export function view(
       return { text: example.text, rows: [[launch('Открыть урок', example.id)], back] }
     }
     case 'report':
-    case 'weekly':
-      return {
-        text:
-          `За последние 7 дней, включая сегодня\n\nПрохождений уроков — ${r.lessons}\nСлов в упражнениях — ${r.words}\nСредняя точность по рекордам уроков — ${
-            r.accuracy === null ? '—' : r.accuracy + '%'
-          }\nОпыт за неделю — ${r.xp} XP\nТекущая серия — ${r.streak} дн.\n\nУчитываются занятия с момента запуска отчётов.`,
-        rows: [[study], [share], back],
+    case 'weekly': {
+      const accuracy = (value: number | null) => value == null ? '—' : value + '%'
+      const lines = [
+        '📊 Общий прогресс',
+        `Уровень ${Math.floor(r.total / 100) + 1} · ${r.total} XP`,
+        `Уроков пройдено — ${r.done.length} из ${lessons.length}`,
+        `Идеальных уроков — ${r.perfect}`,
+        `Слов изучено — ${r.known}`,
+        `Слабых слов — ${r.weak}`,
+        `Точность — ${accuracy(r.overallAccuracy)}`,
+        `Серия — ${r.streak} дн.`,
+        '',
+        '📅 За последние 7 дней, включая сегодня',
+        `Получено XP — ${r.xp}`,
+        `Прохождений уроков — ${r.lessons}`,
+        `Новых слов — ${r.words}`,
+        `Точность — ${accuracy(r.accuracy)}`,
+      ]
+      if (r.overallAccuracy == null && r.done.length) {
+        lines.push(
+          '',
+          'Для общей точности откройте обновлённое приложение и синхронизируйте прогресс.',
+        )
+      } else if (r.accuracy == null) {
+        lines.push(
+          '',
+          'Точность за неделю появится после новых заданий. У старых ответов нет даты.',
+        )
       }
+      return {
+        text: lines.join('\n'),
+        rows: [[study], [share], [action('Обновить итоги', 'report')], back],
+      }
+    }
     case 'achievements':
       return {
         text:

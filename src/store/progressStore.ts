@@ -12,7 +12,27 @@ import {
 export { MAX_HEARTS, HEART_REFILL_MS } from '../lib/progress'
 export type { LessonResult } from '../lib/progress'
 
+export interface AnswerCounters {
+  source: string
+  importedOk: number
+  importedWrong: number
+  ok: number
+  wrong: number
+}
+
+/** Старые ответы учитываем в профиле, не приписывая им дату обновления приложения. */
+export function localAnswers(state: ProgressState): AnswerCounters {
+  return state.answers ?? {
+    source: crypto.randomUUID(),
+    importedOk: state.totalExercises - state.totalMistakes,
+    importedWrong: state.totalMistakes,
+    ok: 0,
+    wrong: 0,
+  }
+}
+
 export interface ProgressState extends ProgressSnapshot {
+  answers: AnswerCounters | null
   /** Заголовок профиля — из Telegram, хранится локально для offline-режима. */
   displayName: string
   /** Подпись последнего снимка, отправленного в облако (для авто-синка). */
@@ -25,7 +45,7 @@ export interface ProgressState extends ProgressSnapshot {
   resetPending: boolean
   /**
    * Общая точность: считается по заданиям, а не по словам.
-   * Локальная величина — в облако не уходит.
+   * В облако передаются только собственные счётчики этого хранилища.
    */
   totalMistakes: number
   totalExercises: number
@@ -67,6 +87,7 @@ interface XpCarrier extends ProgressSnapshot {
 }
 
 export interface PersistedState extends XpCarrier {
+  answers: AnswerCounters | null
   displayName: string
   syncedSignature: string | null
   resetPending: boolean
@@ -101,6 +122,7 @@ function emptyPersisted(): PersistedState {
     lessons: {},
     dailyXp: {},
     wordStats: {},
+    answers: null,
     totalMistakes: 0,
     totalExercises: 0,
     displayName: '',
@@ -226,10 +248,15 @@ export const useProgress = create<ProgressState>()(
       },
 
       recordAttempt: (hadError) => {
-        set((state) => ({
-          totalExercises: state.totalExercises + 1,
-          totalMistakes: state.totalMistakes + (hadError ? 1 : 0),
-        }))
+        set((state) => {
+          const answers = localAnswers(state)
+          const field = hadError ? 'wrong' : 'ok'
+          return {
+            answers: { ...answers, [field]: answers[field] + 1 },
+            totalExercises: state.totalExercises + 1,
+            totalMistakes: state.totalMistakes + (hadError ? 1 : 0),
+          }
+        })
       },
 
       setDisplayName: (name) => set({ displayName: name }),
