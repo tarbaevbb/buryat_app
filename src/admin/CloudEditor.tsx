@@ -4,9 +4,35 @@ import { BookOpenText } from 'lucide-react'
 import { original, type Content } from '../data/course'
 import { Editor, type Snapshot } from './Editor'
 import { EditorUsers } from './EditorUsers'
+import { editorSessionKey } from './editorClient'
 import { validate } from './validate'
 
-type Access = { initial: Snapshot; identity: string; admin: boolean }
+type Access = { initial: Snapshot; email: string; admin: boolean }
+
+async function endSession(client: SupabaseClient) {
+  try {
+    await client.auth.signOut({ scope: 'local' })
+  } finally {
+    // Also forget credentials if the sign-out request failed offline.
+    sessionStorage.removeItem(editorSessionKey)
+  }
+}
+
+async function loadWorkspace(client: SupabaseClient, email: string): Promise<Access> {
+  const { data, error } = await client.rpc('editor_workspace')
+  if (error?.code === '42501' || (!error && !['teacher', 'admin'].includes(data?.role))) {
+    await endSession(client)
+    throw new Error('Нет доступа к редактору. Обратитесь к администратору.')
+  }
+  if (error) throw new Error('Не удалось загрузить редактор. Проверьте подключение и обновите страницу.')
+  if (data.data && validate(data.data).length)
+    throw new Error('Не удалось прочитать черновик. Обратитесь к администратору.')
+  return {
+    admin: data.role === 'admin',
+    initial: { data: data.data ?? original, revision: data.revision ?? '' },
+    email,
+  }
+}
 
 export function CloudEditor({ client }: { client: SupabaseClient }) {
   const [email, setEmail] = useState('')
@@ -15,6 +41,7 @@ export function CloudEditor({ client }: { client: SupabaseClient }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [seconds, setSeconds] = useState(0)
+  const [restoring, setRestoring] = useState(true)
   const [access, setAccess] = useState<Access | null>(null)
 
   useEffect(() => {
@@ -24,10 +51,37 @@ export function CloudEditor({ client }: { client: SupabaseClient }) {
   }, [seconds])
 
   useEffect(() => {
+    let active = true
+    let signedOut = false
     const { data } = client.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') setAccess(null)
+      // Supabase also broadcasts other tabs' sign-outs.
+      if (event === 'SIGNED_OUT' && !sessionStorage.getItem(editorSessionKey)) {
+        signedOut = true
+        setAccess(null)
+        setRestoring(false)
+        setSent(false)
+        setCode('')
+      }
     })
-    return () => data.subscription.unsubscribe()
+    async function restore() {
+      try {
+        const {
+          data: { session },
+        } = await client.auth.getSession()
+        if (!active || !session?.user.email) return
+        const workspace = await loadWorkspace(client, session.user.email)
+        if (active && !signedOut) setAccess(workspace)
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : 'Не удалось восстановить сессию.')
+      } finally {
+        if (active) setRestoring(false)
+      }
+    }
+    void restore()
+    return () => {
+      active = false
+      data.subscription.unsubscribe()
+    }
   }, [client])
 
   async function logout() {
@@ -38,9 +92,8 @@ export function CloudEditor({ client }: { client: SupabaseClient }) {
     setError('')
     setBusy(true)
     try {
-      await client.auth.signOut({ scope: 'local' })
+      await endSession(client)
     } finally {
-      // The editor session lives only in this page's memory.
       window.location.reload()
     }
   }
@@ -85,40 +138,28 @@ export function CloudEditor({ client }: { client: SupabaseClient }) {
         setError('Код неверный или истёк. Попробуйте ещё раз.')
         return
       }
-      const { data, error } = await client.rpc('editor_workspace')
-      if (error || !['teacher', 'admin'].includes(data?.role)) {
-        setError(
-          error?.code === '42501'
-            ? 'Нет доступа к редактору. Обратитесь к администратору.'
-            : 'Не удалось загрузить редактор. Проверьте подключение и настройки сервера.',
-        )
-        await client.auth.signOut({ scope: 'local' })
-        return
-      }
-      if (data.data && validate(data.data).length) {
-        setError('Не удалось прочитать черновик. Обратитесь к администратору.')
-        await client.auth.signOut({ scope: 'local' })
-        return
-      }
-      setAccess({
-        admin: data.role === 'admin',
-        initial: { data: data.data ?? original, revision: data.revision ?? '' },
-        identity: address + ' · ' + (data.role === 'admin' ? 'Администратор' : 'Преподаватель'),
-      })
-    } catch {
-      setError('Не удалось подключиться к редактору. Попробуйте ещё раз.')
+      setAccess(await loadWorkspace(client, address))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось подключиться к редактору. Попробуйте ещё раз.')
     } finally {
       setBusy(false)
     }
   }
 
+  if (restoring)
+    return (
+      <main className="editor-login">
+        <p role="status">Проверяем доступ…</p>
+      </main>
+    )
   if (access)
     return (
       <Editor
         initial={access.initial}
         workspace={{
           users: access.admin ? <EditorUsers client={client} /> : null,
-          identity: access.identity,
+          email: access.email,
+          roleLabel: access.admin ? 'Администратор' : 'Преподаватель',
           saveDraft,
           logout,
         }}

@@ -32,13 +32,14 @@ interface Workspace {
   users?: React.ReactNode
   saveDraft: (data: Content, revision: string) => Promise<string>
   logout: () => void
-  identity: string
+  email: string
+  roleLabel: string
 }
 
 export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: Workspace }) {
   const storage = workspace ? sessionStorage : localStorage
   const draftKey = (snapshot: Snapshot) =>
-    workspace ? 'cloud:' + workspace.identity + ':' + key(snapshot) : key(snapshot)
+    workspace ? `cloud:${workspace.email} · ${workspace.roleLabel}:${key(snapshot)}` : key(snapshot)
   const [base, setBase] = useState(initial)
   const [draft, setDraft] = useState<Content>(
     () => JSON.parse(storage.getItem(draftKey(initial)) ?? 'null') ?? initial.data,
@@ -301,7 +302,10 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
         <small>Редактор курса</small>
         {workspace && (
           <>
-            <small className="break-all">{workspace.identity}</small>
+            <small>
+              <span className="block wrap-anywhere">{workspace.email}</span>
+              <span className="block">{workspace.roleLabel}</span>
+            </small>
             <button
               onClick={() => {
                 if (diff.length && !confirm('Выйти и удалить несохранённые изменения в этой вкладке?')) return

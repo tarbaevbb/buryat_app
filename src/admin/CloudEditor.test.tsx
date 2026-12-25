@@ -11,6 +11,7 @@ afterEach(() => {
 
 async function request() {
   const auth = {
+    getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
     signInWithOtp: vi.fn().mockResolvedValue({ error: null }),
     verifyOtp: vi.fn().mockResolvedValue({ data: { session: {} }, error: null }),
@@ -19,7 +20,9 @@ async function request() {
   const rpc = vi.fn()
   const invoke = vi.fn()
   render(<CloudEditor client={{ auth, rpc, functions: { invoke } } as unknown as SupabaseClient} />)
-  fireEvent.change(screen.getByLabelText('Электронная почта'), { target: { value: 'Teacher@example.test' } })
+  fireEvent.change(await screen.findByLabelText('Электронная почта'), {
+    target: { value: 'Teacher@example.test' },
+  })
   fireEvent.click(screen.getByText('Получить код'))
   fireEvent.change(await screen.findByLabelText('Код из письма'), { target: { value: '01234567' } })
   expect(auth.signInWithOtp).toHaveBeenCalledWith({
@@ -86,7 +89,7 @@ it('администратор управляет доступом других 
   fireEvent.click(screen.getByText('Пользователи'))
   await screen.findByText(self.email)
   expect(screen.queryByText('Отозвать доступ')).toBeNull()
-  fireEvent.change(screen.getByLabelText('Электронная почта'), { target: { value: teacher.email } })
+  fireEvent.change(await screen.findByLabelText('Электронная почта'), { target: { value: teacher.email } })
   invoke.mockResolvedValueOnce({ data: { status: 'invited' } })
   rpc.mockResolvedValueOnce(members(teacher))
   fireEvent.click(screen.getByText('Пригласить'))
@@ -110,4 +113,18 @@ it('администратор управляет доступом других 
   expect(screen.queryByText(teacher.email)).toBeNull()
   fireEvent.click(screen.getByText('Урок'))
   expect((screen.getByLabelText('Название урока') as HTMLInputElement).value).toBe('Правка')
+})
+
+it('повторно проверяет права после перезагрузки и не показывает редактор при отзыве доступа', async () => {
+  const auth = {
+    onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
+    getSession: vi.fn().mockResolvedValue({ data: { session: { user: { email: 'owner@example.test' } } } }),
+    signOut: vi.fn(),
+  }
+  const rpc = vi.fn().mockResolvedValue({ error: { code: '42501' } })
+  render(<CloudEditor client={{ auth, rpc } as unknown as SupabaseClient} />)
+  await screen.findByText(/Нет доступа/)
+  expect(rpc).toHaveBeenCalledWith('editor_workspace')
+  expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+  expect(screen.queryByText('Пользователи')).toBeNull()
 })

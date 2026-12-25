@@ -107,7 +107,9 @@ export function EditorUsers({ client }: { client: SupabaseClient }) {
         p_expected: member.role,
       })
       if (error) throw Error(error.code === '42501' ? 'denied' : error.message)
-      return next ? 'Роль изменена. Новые пункты меню появятся после повторного входа.' : 'Доступ отозван.'
+      return next
+        ? 'Роль изменена. Чтобы увидеть новое меню, пользователю нужно обновить страницу.'
+        : 'Доступ отозван.'
     })
   }
   return (
