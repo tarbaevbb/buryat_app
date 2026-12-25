@@ -186,7 +186,8 @@ export function view(
     }
     case 'report':
     case 'weekly': {
-      const accuracy = (value: number | null) => value == null ? '—' : value + '%'
+      const accuracy = (value: number | null) =>
+        value == null ? 'пока нет данных' : value + '%'
       const lines = [
         '📊 Общий прогресс',
         `Уровень ${Math.floor(r.total / 100) + 1} · ${r.total} XP`,
@@ -195,10 +196,10 @@ export function view(
         `Слов изучено — ${r.known}`,
         `Слабых слов — ${r.weak}`,
         `Точность — ${accuracy(r.overallAccuracy)}`,
-        `Серия — ${r.streak} дн.`,
+        `Серия дней — ${r.streak}`,
         '',
         '📅 За последние 7 дней, включая сегодня',
-        `Получено XP — ${r.xp}`,
+        `Опыт — ${r.xp} XP`,
         `Прохождений уроков — ${r.lessons}`,
         `Новых слов — ${r.words}`,
         `Точность — ${accuracy(r.accuracy)}`,
@@ -216,7 +217,16 @@ export function view(
       }
       return {
         text: lines.join('\n'),
-        rows: [[study], [share], [action('Обновить итоги', 'report')], back],
+        rows: [
+          [
+            r.overallAccuracy == null && r.done.length && appLink
+              ? { text: 'Открыть приложение', url: appLink }
+              : study,
+          ],
+          [share],
+          [action('Обновить итоги', 'report')],
+          back,
+        ],
       }
     }
     case 'achievements':
