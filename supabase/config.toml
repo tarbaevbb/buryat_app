@@ -429,3 +429,11 @@ enabled = true
 # Webhook проверяет X-Telegram-Bot-Api-Secret-Token, расписание использует отдельный ключ.
 [functions.telegram-bot]
 verify_jwt = false
+
+[auth.email.template.magic_link]
+subject = "Буряад хэлэн — код для входа"
+content_path = "./supabase/templates/editor-code.html"
+
+[auth.email.template.confirmation]
+subject = "Буряад хэлэн — подтверждение почты"
+content_path = "./supabase/templates/editor-code.html"

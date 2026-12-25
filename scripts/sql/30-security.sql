@@ -144,3 +144,76 @@ begin
 end $$;
 
 select 'защита от накрутки работает' as result;
+
+-- Editor access is separate from Telegram. No changes survive this test.
+begin;
+insert into auth.users(id,email) values ('eeeeeeee-1111-1111-1111-111111111111','editor@example.test');
+set local request.jwt.claim.sub = 'eeeeeeee-1111-1111-1111-111111111111';
+set local request.jwt.claims = '{"email":"editor@example.test","amr":[{"method":"otp"}]}';
+do $$ begin
+  if has_function_privilege('anon','public.editor_workspace(jsonb,uuid)','EXECUTE')
+    or has_table_privilege('authenticated','public.editor_roles','INSERT,UPDATE,DELETE')
+    or has_table_privilege('authenticated','public.editor_drafts','SELECT,INSERT,UPDATE,DELETE')
+  then raise exception 'editor permission leak'; end if;
+  begin
+    perform public.editor_workspace();
+    raise exception 'uninvited account accepted';
+  exception when insufficient_privilege then null; end;
+end $$;
+insert into public.editor_roles values ('eeeeeeee-1111-1111-1111-111111111111','editor@example.test','teacher');
+set local role authenticated;
+set local request.jwt.claims = '{"email":"editor@example.test","amr":[{"method":"password"}]}';
+do $$ begin
+  begin
+    perform public.editor_workspace();
+    raise exception 'missing OTP accepted';
+  exception when insufficient_privilege then null; end;
+end $$;
+set local request.jwt.claims = '{"email":"editor@example.test","amr":[{"method":"otp"}]}';
+do $$
+declare
+  body jsonb := '{"units":[],"vocab":[],"sentences":[]}';
+  rev uuid;
+begin
+  rev := (public.editor_workspace(body)->>'revision')::uuid;
+  if rev is null or public.editor_workspace()->'data' is distinct from body then
+    raise exception 'draft not saved';
+  end if;
+  perform public.editor_workspace(body,rev);
+  begin
+    perform public.editor_workspace(body,rev);
+    raise exception 'stale draft accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'draft_conflict' then raise; end if;
+  end;
+end $$;
+rollback;
+
+begin;
+insert into auth.users(id,email) values
+  ('eeeeeeee-1111-1111-1111-111111111111','first@example.test'),
+  ('eeeeeeee-2222-2222-2222-222222222222','second@example.test');
+insert into public.editor_roles values
+  ('eeeeeeee-1111-1111-1111-111111111111','first@example.test','teacher'),
+  ('eeeeeeee-2222-2222-2222-222222222222','second@example.test','admin');
+set local role authenticated;
+set local request.jwt.claim.sub = 'eeeeeeee-1111-1111-1111-111111111111';
+set local request.jwt.claims = '{"email":"first@example.test","amr":[{"method":"otp"}]}';
+do $$ begin
+  perform public.editor_workspace('{"units":[],"vocab":[],"sentences":[]}');
+end $$;
+set local request.jwt.claim.sub = 'eeeeeeee-2222-2222-2222-222222222222';
+set local request.jwt.claims = '{"email":"second@example.test","amr":[{"method":"otp"}]}';
+do $$ begin
+  if public.editor_workspace()->>'data' is not null then raise exception 'draft leaked'; end if;
+end $$;
+reset role;
+delete from public.editor_roles where email='second@example.test';
+set local role authenticated;
+do $$ begin
+  begin
+    perform public.editor_workspace('{"units":[],"vocab":[],"sentences":[]}');
+    raise exception 'revoked user saved a draft';
+  exception when insufficient_privilege then null; end;
+end $$;
+rollback;

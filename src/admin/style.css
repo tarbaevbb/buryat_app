@@ -246,3 +246,72 @@ body {
     padding: 12px 10px;
   }
 }
+
+.editor-login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: linear-gradient(145deg, #e1f4f0, #f3f6fa 55%);
+}
+.editor-login form {
+  width: min(100%, 420px);
+  padding: clamp(22px, 5vw, 38px);
+  border-radius: 24px;
+  background: white;
+  border: 1px solid #dfe7ef;
+  box-shadow: 0 18px 60px #142b3d10;
+  overflow-wrap: anywhere;
+}
+.editor-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #087568;
+  font-weight: 750;
+}
+.editor-login h1 {
+  font-size: 26px;
+  font-weight: 800;
+  margin: 24px 0 6px;
+}
+.editor-login p {
+  color: #526279;
+  font-size: 15px;
+}
+.editor-login label {
+  display: block;
+  font-size: 14px;
+  margin-top: 24px;
+  font-weight: 600;
+}
+.editor-login input,
+.editor-login button {
+  border-radius: 12px;
+  width: 100%;
+  padding: 13px;
+  margin-top: 8px;
+  font-size: 16px;
+}
+.editor-login input {
+  border: 1px solid #b6c6d4;
+  font-weight: 400;
+}
+.editor-login button {
+  color: #087568;
+  cursor: pointer;
+}
+.editor-login button[type='submit'] {
+  background: #087568;
+  color: white;
+  font-weight: 700;
+  margin-top: 18px;
+}
+.editor-login button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.editor-login [role='alert'] {
+  color: #ac2438;
+  margin-top: 12px;
+}

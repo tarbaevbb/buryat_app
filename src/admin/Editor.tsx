@@ -8,7 +8,7 @@ import { validate } from './validate'
 import { Preview } from './Preview'
 import { Import } from './Import'
 
-interface Snapshot {
+export interface Snapshot {
   data: Content
   revision: string
 }
@@ -28,10 +28,19 @@ const pos = {
 const banks: Bank[] = ['vocab', 'sentences']
 const key = (base: Snapshot) => 'draft:' + base.revision
 
-export function Editor({ initial }: { initial: Snapshot }) {
+interface Workspace {
+  saveDraft: (data: Content, revision: string) => Promise<string>
+  logout: () => void
+  identity: string
+}
+
+export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: Workspace }) {
+  const storage = workspace ? sessionStorage : localStorage
+  const draftKey = (snapshot: Snapshot) =>
+    workspace ? 'cloud:' + workspace.identity + ':' + key(snapshot) : key(snapshot)
   const [base, setBase] = useState(initial)
   const [draft, setDraft] = useState<Content>(
-    () => JSON.parse(localStorage.getItem(key(initial)) ?? 'null') ?? initial.data,
+    () => JSON.parse(storage.getItem(draftKey(initial)) ?? 'null') ?? initial.data,
   )
   const [active, setActive] = useState(draft.units[0].lessons[0].id)
   const [view, show] = useState('Урок')
@@ -50,8 +59,8 @@ export function Editor({ initial }: { initial: Snapshot }) {
   function commit() {
     setDraft(data)
     tell('')
-    if (changes(base.data, data).length) localStorage.setItem(key(base), JSON.stringify(data))
-    else localStorage.removeItem(key(base))
+    if (changes(base.data, data).length) storage.setItem(draftKey(base), JSON.stringify(data))
+    else storage.removeItem(draftKey(base))
   }
   function open(id: string) {
     setActive(id)
@@ -61,6 +70,14 @@ export function Editor({ initial }: { initial: Snapshot }) {
   async function save() {
     block(true)
     try {
+      if (workspace) {
+        const revision = await workspace.saveDraft(data, base.revision)
+        storage.removeItem(draftKey(base))
+        setBase({ data, revision })
+        tell('Личный черновик сохранён в облаке. Курс учеников не изменился.')
+        show('Урок')
+        return
+      }
       const res = await fetch('/api/course', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'x-editor': '1' },
@@ -68,7 +85,7 @@ export function Editor({ initial }: { initial: Snapshot }) {
       })
       const result = await res.json()
       if (!res.ok) throw Error(result.error)
-      localStorage.removeItem(key(base))
+      storage.removeItem(draftKey(base))
       setBase({ data, revision: result.revision })
       tell('Сохранено в проекте. ' + (result.path ?? ''))
       show('Урок')
@@ -255,7 +272,8 @@ export function Editor({ initial }: { initial: Snapshot }) {
                         requestAnimationFrame(() =>
                           container
                             ?.querySelectorAll<HTMLInputElement>('.line input')
-                            .item(variants.length - 1)?.focus(),
+                            .item(variants.length - 1)
+                            ?.focus(),
                         )
                       }}
                     >
@@ -280,6 +298,20 @@ export function Editor({ initial }: { initial: Snapshot }) {
       <aside>
         <h1>Буряад хэлэн</h1>
         <small>Редактор курса</small>
+        {workspace && (
+          <>
+            <small className="break-all">{workspace.identity}</small>
+            <button
+              onClick={() => {
+                if (diff.length && !confirm('Выйти и удалить несохранённые изменения в этой вкладке?')) return
+                storage.removeItem(draftKey(base))
+                workspace.logout()
+              }}
+            >
+              Выйти
+            </button>
+          </>
+        )}
         {data.units.map((u, i) => (
           <div key={u.id}>
             <button className="unit" {...drag(data.units, i, 'units')} onClick={() => open(u.lessons[0].id)}>
@@ -345,7 +377,10 @@ export function Editor({ initial }: { initial: Snapshot }) {
         </p>
         {view === 'Сохранение' ? (
           <section>
-            <h2>Сохранение в проект</h2>
+            <h2>{workspace ? 'Личный черновик в облаке' : 'Сохранение в проект'}</h2>
+            {workspace && (
+              <p>Изменения видны только вам. Ученики продолжат заниматься по опубликованной версии.</p>
+            )}
             {errors.map((x, i) => (
               <p role="alert" key={i}>
                 {x}
@@ -355,13 +390,29 @@ export function Editor({ initial }: { initial: Snapshot }) {
               <p key={i}>{x}</p>
             ))}
             <div className="line">
+              {workspace && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const link = document.createElement('a')
+                    link.download = 'course-draft.json'
+                    link.href = URL.createObjectURL(
+                      new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+                    )
+                    link.click()
+                    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+                  }}
+                >
+                  Скачать JSON
+                </button>
+              )}
               <button className="primary" disabled={!diff.length || !!errors.length} onClick={save}>
-                Сохранить курс
+                {workspace ? 'Сохранить черновик' : 'Сохранить курс'}
               </button>
               <button
                 onClick={() => {
                   if (confirm('Сбросить все изменения черновика?')) {
-                    localStorage.removeItem(key(base))
+                    storage.removeItem(draftKey(base))
                     setDraft(base.data)
                     open(base.data.units[0].lessons[0].id)
                   }
