@@ -5,6 +5,14 @@ import type { VocabItem } from '../data/types'
 
 export type { WordStat }
 
+/** В профиле и тренировке используем один порядок приоритета ошибок. */
+export function weakWords(stats: Record<string, WordStat>) {
+  return Object.entries(stats)
+    .filter(([, stat]) => stat.errors > 0)
+    .sort(([, a], [, b]) => b.errors - a.errors || a.lastErrorAt - b.lastErrorAt)
+    .map(([id, stat]) => ({ id, stat, item: getVocab(id) }))
+}
+
 /**
  * Выбирает слова для «Повторения»: сначала те, где больше всего ошибок,
  * затем давно не встречавшиеся. Детерминировано при заданном `seed`,
@@ -17,23 +25,17 @@ export function pickReviewWords(
 ): VocabItem[] {
   const rng = makeRng(seed)
 
-  const items = Object.entries(stats)
-    .map(([id, stat]) => ({ item: getVocab(id), stat }))
-    .filter((e): e is { item: VocabItem; stat: WordStat } => Boolean(e.item))
-
-  // 1) Слова с ошибками — по убыванию ошибок, затем «старые» ошибки вперёд.
-  const byErrors = items
-    .filter((e) => e.stat.errors > 0)
-    .sort((a, b) => b.stat.errors - a.stat.errors || a.stat.lastErrorAt - b.stat.lastErrorAt)
-
-  const picked = byErrors.slice(0, limit).map((e) => e.item)
+  const picked = weakWords(stats)
+    .map(({ item }) => item)
+    .filter((item): item is VocabItem => Boolean(item && !item.needsReview))
+    .slice(0, limit)
 
   // 2) Добираем незнакомыми словами курса, если ошибок мало.
   if (picked.length < limit) {
     const pickedIds = new Set(picked.map((p) => p.id))
-    const seenIds = new Set(items.map((e) => e.item.id))
+    const seenIds = new Set(Object.keys(stats))
     const fresh = [...course.vocab.values()].filter(
-      (v) => !pickedIds.has(v.id) && !seenIds.has(v.id) && v.pos !== 'sound' && v.pos !== 'letter',
+      (v) => !v.needsReview && !pickedIds.has(v.id) && !seenIds.has(v.id) && v.pos !== 'sound' && v.pos !== 'letter',
     )
     picked.push(...shuffle(fresh, rng).slice(0, limit - picked.length))
   }
@@ -42,7 +44,7 @@ export function pickReviewWords(
   if (picked.length < limit) {
     const pickedIds = new Set(picked.map((p) => p.id))
     const rest = [...course.vocab.values()].filter(
-      (v) => !pickedIds.has(v.id) && v.pos !== 'sound' && v.pos !== 'letter',
+      (v) => !v.needsReview && !pickedIds.has(v.id) && v.pos !== 'sound' && v.pos !== 'letter',
     )
     picked.push(...shuffle(rest, rng).slice(0, limit - picked.length))
   }

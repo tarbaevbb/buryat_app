@@ -341,7 +341,8 @@
             "usun",
             "hain"
           ],
-          "sentenceIds": []
+          "sentenceIds": [],
+          "goal": "Произносить ү и һ"
         },
         {
           "id": "u1l2",
@@ -499,7 +500,8 @@
           "sentenceIds": [
             "u2s1",
             "u2s7"
-          ]
+          ],
+          "goal": "Считать по-бурятски"
         },
         {
           "id": "u2l2",
@@ -1291,6 +1293,10 @@
       "pos": "phrase",
       "tags": [
         "polite"
+      ],
+      "note": "",
+      "ruAlternatives": [
+        "хорошо (выражение согласия)"
       ]
     },
     {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Flame, Zap, BookOpen, Target, Cloud, CloudOff, RotateCcw, Loader } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ChevronRight, Flame, Zap, BookOpen, Target, Cloud, CloudOff, RotateCcw, Loader } from 'lucide-react'
 import { TopBar, XpBar } from '../components/TopBar'
 import { Hearts } from '../components/Hearts'
 import { useProgress, levelFromXp } from '../store/progressStore'
@@ -131,11 +132,22 @@ export function ProfileScreen() {
             label="Слов изучено"
             value={known}
           />
-          <Metric
-            icon={<Target size={18} className="text-danger" />}
-            label="Слабых слов"
-            value={weak}
-          />
+          <Link
+            to="/profile/weak-words"
+            state={{ fromProfile: true }}
+            className="card-3d col-span-2 flex items-center justify-between gap-2 p-3 hover:border-sky/50 active:bg-tg-secondary-bg focus-visible:outline-sky"
+          >
+            <span>
+              <span className="mb-1 flex items-center gap-1.5 text-xs font-bold text-tg-hint">
+                <Target size={18} className="text-danger" aria-hidden />
+                Слабых слов
+              </span>
+              <span className="text-xl font-black">{weak}</span>
+            </span>
+            <span className="flex items-center gap-1 text-sm font-bold text-tg-link">
+              Смотреть список <ChevronRight size={18} aria-hidden />
+            </span>
+          </Link>
         </div>
 
         {/* Активность за 2 недели */}

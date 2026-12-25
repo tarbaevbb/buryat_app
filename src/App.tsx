@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { LearnPathScreen } from './screens/LearnPathScreen'
 import { ReviewScreen } from './screens/ReviewScreen'
 import { LeaderboardScreen } from './screens/LeaderboardScreen'
+import { WeakWordsScreen } from './screens/WeakWordsScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { LessonRoute } from './screens/LessonRoute'
 import { BottomNav } from './components/BottomNav'
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/review" element={<ReviewScreen />} />
           <Route path="/leaderboard" element={<LeaderboardScreen />} />
           <Route path="/profile" element={<ProfileScreen />} />
+          <Route path="/profile/weak-words" element={<WeakWordsScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
