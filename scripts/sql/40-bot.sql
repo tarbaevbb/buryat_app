@@ -40,6 +40,16 @@ begin
   update public.word_errors set seen=seen+1 where user_id=uid;
   report := public.bot_report(999888777,'UTC');
   if not (report @> '{"lessons":0,"words":0,"known":1,"xp":26}') then raise exception 'week %',report; end if;
+  update public.profiles set progress_revision=uid where id=uid;
+  begin
+    perform public.fn_push_progress('{"lessons":[{"lessonId":"intro2"}]}');
+    raise exception 'accepted stale snapshot';
+  exception when raise_exception then
+    if sqlerrm <> 'progress revision changed' then raise; end if;
+  end;
+  if (public.fn_sync_progress(uid,0,0,2,0)->>'progressRevision')::uuid is distinct from uid then
+    raise exception 'missing revision'; end if;
+  perform public.fn_push_progress(jsonb_build_object('progressRevision',uid));
   perform public.fn_reset_progress();
   if not (public.bot_report(999888777,'UTC') @> '{"lessons":0,"words":0,"xp":0,"goal":false,"overallAccuracy":null}') then raise exception 'bot reset'; end if;
 end $$;

@@ -1,3 +1,4 @@
+import { account } from './accountStorage'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -13,7 +14,7 @@ export const supabase: SupabaseClient | null =
         auth: {
           persistSession: true,
           autoRefreshToken: true,
-          storageKey: 'buryat-auth-v1',
+          storageKey: account.session,
         },
       })
     : null
@@ -32,11 +33,11 @@ export interface CloudUser {
 
 /** Обменивает initData на сессию Supabase через Edge Function. */
 export async function signInWithTelegram(initData: string): Promise<CloudUser | null> {
-  if (!supabase) return null
+  if (!supabase || !account.owner) return null
   const { data, error } = await supabase.functions.invoke(AUTH_FN, {
     body: { initData },
   })
-  if (error || !data?.access_token) {
+  if (error || !data?.access_token || data.user?.tgId !== account.owner) {
     console.warn('[cloud] не удалось войти через Telegram:', error?.message ?? data?.error)
     return null
   }
@@ -54,7 +55,7 @@ export async function signInWithTelegram(initData: string): Promise<CloudUser | 
 }
 
 export async function signOut(): Promise<void> {
-  await supabase?.auth.signOut()
+  await supabase?.auth.signOut({ scope: 'local' })
 }
 
 export async function currentSession() {

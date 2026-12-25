@@ -71,6 +71,20 @@ beforeEach(() => {
 })
 
 describe('flushProgress', () => {
+  it('заменяет старый импорт исправленным снимком один раз, затем отправляет новые уроки', async () => {
+    useProgress.getState().awardLesson({ lessonId:'u3l1', score:100, accuracy:100, xp:20 })
+    useProgress.getState().recordWord('old', false)
+    remoteState = {xp: 136, lessons: [{lessonId:'intro1',score:100,accuracy:100,xp:20}], progressRevision:'new'}
+    expect(await flushProgress()).toBe(true)
+    expect(Object.keys(useProgress.getState().lessons)).toEqual(['intro1'])
+    expect(useProgress.getState().wordStats).toEqual({})
+    expect(calls.map(c=>c.fn)).toEqual(['fn_sync_progress'])
+    useProgress.getState().awardLesson({ lessonId:'intro2', score:100, accuracy:100, xp:20 })
+    expect(await flushProgress()).toBe(true)
+    expect(calls.find(c=>c.fn==='fn_push_progress')?.args.payload).toMatchObject({progressRevision:'new'})
+    useProgress.getState().clearLocal()
+  })
+
   it('импортирует точность профиля и не отправляет полученные итоги как новые ответы', async () => {
     useProgress.setState({ totalExercises: 6, totalMistakes: 1 })
     remoteState = { xp: 158, lessons: [], totalExercises: 10, totalMistakes: 2 }

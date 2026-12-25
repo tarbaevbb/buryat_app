@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { account } from '../lib/accountStorage'
 import { persist } from 'zustand/middleware'
 import { dayKey, daysBetween } from '../lib/dates'
 import {
@@ -32,6 +33,7 @@ export function localAnswers(state: ProgressState): AnswerCounters {
 }
 
 export interface ProgressState extends ProgressSnapshot {
+  progressRevision: string | null
   answers: AnswerCounters | null
   /** Заголовок профиля — из Telegram, хранится локально для offline-режима. */
   displayName: string
@@ -87,6 +89,7 @@ interface XpCarrier extends ProgressSnapshot {
 }
 
 export interface PersistedState extends XpCarrier {
+  progressRevision: string | null
   answers: AnswerCounters | null
   displayName: string
   syncedSignature: string | null
@@ -122,6 +125,7 @@ function emptyPersisted(): PersistedState {
     lessons: {},
     dailyXp: {},
     wordStats: {},
+    progressRevision: null,
     answers: null,
     totalMistakes: 0,
     totalExercises: 0,
@@ -265,14 +269,14 @@ export const useProgress = create<ProgressState>()(
 
       markSynced: (signature) => set({ syncedSignature: signature }),
 
-      reset: () => set({ ...emptyPersisted(), resetPending: true }),
+      reset: () => set({ ...emptyPersisted(), progressRevision: get().progressRevision, resetPending: true }),
 
       clearLocal: () => set({ ...emptyPersisted(), resetPending: false }),
 
       markResetSynced: () => set({ resetPending: false }),
     }),
     {
-      name: 'buryat-progress-v2',
+      name: account.progress,
       version: 4,
       partialize: (state) => {
         const {
@@ -340,6 +344,7 @@ export function completedLessonCount(lessons: Record<string, LessonResult>): num
 export function migrateLegacyProgress(): void {
   const LEGACY_KEY = 'buryat-progress-v1'
   try {
+    if (account.owner || localStorage.getItem('buryat-auth-v1')) return
     const raw = localStorage.getItem(LEGACY_KEY)
     if (!raw) return
 

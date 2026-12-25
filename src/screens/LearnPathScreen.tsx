@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { course } from '../data/course'
@@ -10,26 +9,15 @@ import type { Lesson } from '../data/types'
 
 /**
  * Карта обучения: разделы сверху вниз, внутри — «тропинка» из узлов.
- * Урок разблокируется, когда предыдущий пройден (или это первый урок курса).
+ * Доступны пройденные уроки и первый непройденный в порядке курса.
  */
 export function LearnPathScreen() {
   const navigate = useNavigate()
   const lessons = useProgress((s) => s.lessons)
 
-  const { firstUnfinished } = useMemo(() => {
-    const flat = course.units.flatMap((u) => u.lessonIds)
-    const first = flat.find((id) => !lessons[id]) ?? flat[flat.length - 1]
-    return { firstUnfinished: first }
-  }, [lessons])
-
-  const isUnlocked = (lessonId: string): boolean => {
-    if (lessons[lessonId] || lessonId === firstUnfinished) return true
-    const all = course.units.flatMap((u) => u.lessonIds)
-    const idx = all.indexOf(lessonId)
-    if (idx <= 0) return true
-    const prev = all[idx - 1]
-    return Boolean(lessons[prev])
-  }
+  // Сохранённые результаты старой версии могут идти с пропусками.
+  // Повторение доступно для пройденных уроков, новый урок только один.
+  const firstUnfinished = course.lessons.find((lesson) => !lessons[lesson.id])?.id
 
   return (
     <div className="flex min-h-full flex-col">
@@ -87,7 +75,7 @@ export function LearnPathScreen() {
                       lesson={lesson}
                       index={i}
                       result={lessons[lesson.id]}
-                      unlocked={isUnlocked(lesson.id)}
+                      unlocked={Boolean(lessons[lesson.id]) || lesson.id === firstUnfinished}
                       active={lesson.id === firstUnfinished}
                       color={unit.color}
                       colorShadow={unit.colorShadow}

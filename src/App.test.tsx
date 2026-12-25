@@ -67,3 +67,22 @@ it('открывает повторение из кнопки Telegram Web App',
     window.history.replaceState(null, '', '/')
   }
 })
+
+it('после вводного раздела открывает один новый урок даже при старых результатах дальше по карте', async () => {
+  const { useProgress } = await import('./store/progressStore')
+  const { course } = await import('./data/course')
+  const intro = course.units[0].lessonIds
+  useProgress.getState().clearLocal()
+  try {
+    for (const id of [...intro, 'u3l1']) {
+      useProgress.getState().awardLesson({ lessonId:id, score:100, accuracy:100, xp:20 })
+    }
+    const {container} = renderAt('/')
+    const unlocked = Array.from(container.querySelectorAll('main button:not(:disabled)'))
+    expect(unlocked).toHaveLength(intro.length + 2)
+    expect(unlocked[intro.length].getAttribute('aria-label')).toContain(course.lessons[intro.length].title)
+  } finally {
+    cleanup()
+    useProgress.getState().clearLocal()
+  }
+})

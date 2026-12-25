@@ -98,7 +98,7 @@ export async function awardReviewRemote(
  * Возвращает null, если облако недоступно (тогда работаем локально).
  */
 export async function fetchRemoteProgress(answers: AnswerCounters): Promise<(
-  ProgressSnapshot & { totalExercises: number; totalMistakes: number }
+  ProgressSnapshot & { totalExercises: number; totalMistakes: number; progressRevision: string | null }
 ) | null> {
   if (!supabase) return null
   const { data, error } = await supabase.rpc('fn_sync_progress', {
@@ -117,16 +117,19 @@ export async function fetchRemoteProgress(answers: AnswerCounters): Promise<(
   const { totalExercises, totalMistakes } = data
   if (!Number.isSafeInteger(totalExercises) || !Number.isSafeInteger(totalMistakes) ||
       totalMistakes < 0 || totalExercises < totalMistakes) return null
-  return { ...snapshot, totalExercises, totalMistakes }
+  const progressRevision = data.progressRevision ?? null
+  if (progressRevision !== null && typeof progressRevision !== 'string') return null
+  return { ...snapshot, totalExercises, totalMistakes, progressRevision }
 }
 
 /** Отправляет снимок прогресса. Идемпотентно: XP не удваивается. */
 export async function pushProgress(
   snapshot: ProgressSnapshot,
+  progressRevision: string | null = null,
 ): Promise<ProgressSnapshot | null> {
   if (!supabase) return null
   const { data, error } = await supabase.rpc('fn_push_progress', {
-    payload: serializeSnapshot(snapshot),
+    payload: { ...serializeSnapshot(snapshot), progressRevision },
   })
   if (error) {
     console.warn('[cloud] не удалось отправить прогресс:', error.message)

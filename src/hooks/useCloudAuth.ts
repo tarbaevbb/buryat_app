@@ -52,11 +52,8 @@ function subscribe(listener: () => void): () => void {
 /**
  * Определяет, совпадает ли сохранённая сессия с текущим Telegram-аккаунтом.
  *
- * Зачем: сессия лежит в localStorage и общая для всех аккаунтов Telegram
- * на устройстве (в Desktop и Web они делят хранилище домена). Без сверки
- * пользователь B видел бы имя и прогресс пользователя A. Проблема решается
- * выходом из сессии и очисткой локального прогресса — но только
- * локального, чтобы не задеть облако владельца.
+ * Для каждого аккаунта используется отдельный ключ. Дополнительно проверяем
+ * владельца сессии до первого чтения и отправки прогресса.
  *
  * Возвращает:
  *   'ok'          — сессия принадлежит текущему пользователю;
@@ -134,8 +131,19 @@ async function reconcile(): Promise<boolean> {
     if (changed()) continue
     if (!remote) return false
 
+    // После исправления импорта старый снимок нельзя сливать по максимумам.
+    if (remote.progressRevision && remote.progressRevision !== state.progressRevision) {
+      useProgress.setState({
+        ...remote,
+        answers: { ...answers, importedOk: 0, importedWrong: 0 },
+        lessonAttempts: {},
+        syncedSignature: fullSignature(remote),
+      })
+      return true
+    }
+
     const confirmed = needsUpload(local, remote)
-      ? await pushProgress(mergeProgress(local, remote))
+      ? await pushProgress(mergeProgress(local, remote), remote.progressRevision)
       : remote
     if (changed()) continue
     if (!confirmed || hasLessonChanges(local, confirmed)) return false
@@ -178,9 +186,7 @@ async function connect(): Promise<void> {
       const meta = data.session.user.user_metadata ?? {}
       const sessionTgId = meta.tg_id ? Number(meta.tg_id) : null
 
-      // Сессия в localStorage общая для всех аккаунтов Telegram на
-      // устройстве. Если она принадлежит другому пользователю, её данные
-      // показывать нельзя: выходим и входим заново под текущим аккаунтом.
+      // Не используем чужую сессию даже при повреждении локальных данных.
       if (checkSessionOwner(sessionTgId, currentTgId) === 'mismatch') {
         await dropForeignSession()
       } else {
