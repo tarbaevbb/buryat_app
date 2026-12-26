@@ -11,7 +11,7 @@ import { feedback, primeFeedback } from '../../lib/feedback'
 import { isTelegram, lockSwipes, unlockSwipes } from '../../telegram/init'
 import { useBackButton, useMainButton } from '../../telegram/hooks'
 import { Hearts } from '../../components/Hearts'
-import { useAwardLesson } from '../../hooks/useAwardLesson'
+import { syncLessons, useAwardLesson } from '../../hooks/useAwardLesson'
 import { SelectExerciseView } from './exercises/SelectExercise'
 import { BuildExerciseView } from './exercises/BuildExercise'
 import { MatchExerciseView } from './exercises/MatchExercise'
@@ -57,14 +57,13 @@ export function LessonScreen({ lessonId, onExit }: Props) {
   const [outOfHearts, setOutOfHearts] = useState(false)
   const [confirmedExit, setConfirmedExit] = useState(false)
   const awardedRef = useRef(false)
-  /** Была ли ошибка в текущем задании — для подсчёта общей точности. */
-  const hadWrongRef = useRef(false)
+  const previousScore = useMemo(() => useProgress.getState().lessons[lessonId]?.score ?? 0, [lessonId])
+  const lastAward = useProgress((s) => s.lastAward)
   const inTelegram = isTelegram()
 
   useEffect(() => {
     start(lessonId, exercises)
     awardedRef.current = false
-    hadWrongRef.current = false
     return () => clear()
   }, [lessonId, exercises, start, clear])
 
@@ -76,10 +75,6 @@ export function LessonScreen({ lessonId, onExit }: Props) {
     return () => unlockSwipes()
   }, [])
 
-  useEffect(() => {
-    hadWrongRef.current = false
-  }, [session.index])
-
   const current = session.exercises[session.index]
   const isLast = session.index >= session.exercises.length - 1
   const progress = session.exercises.length
@@ -87,32 +82,33 @@ export function LessonScreen({ lessonId, onExit }: Props) {
     : 0
 
   const handleWrong = useCallback(() => {
+    if (!current || useSession.getState().phase !== 'answering') return
     submitWrong()
     loseHeart()
-    hadWrongRef.current = true
     if (heartsNow() <= 0) {
       feedback('heartLost')
       setOutOfHearts(true)
     }
-    if (current) exerciseVocabIds(current).forEach((id) => recordWord(id, false))
+    exerciseVocabIds(current).forEach((id) => recordWord(id, false))
   }, [submitWrong, loseHeart, heartsNow, current, recordWord])
 
   const handleCorrect = useCallback(() => {
-    if (current) exerciseVocabIds(current).forEach((id) => recordWord(id, true))
+    if (!current || useSession.getState().phase !== 'answering') return
+    exerciseVocabIds(current).forEach((id) => recordWord(id, true))
     // Точность считаем по заданию: одна попытка на задание,
     // в минус идёт, если в этом задании была ошибка.
-    recordAttempt(hadWrongRef.current)
+    recordAttempt(useSession.getState().hadError)
     submitCorrect([])
   }, [submitCorrect, current, recordWord, recordAttempt])
 
-  const summary = useMemo(() => sessionSummary(session), [session])
+  const summary = useMemo(() => sessionSummary(session, previousScore), [session, previousScore])
   const finished = session.phase === 'done'
 
   const finish = useCallback(() => {
     if (!lesson || awardedRef.current) return
     awardedRef.current = true
-    void awardLesson({ lessonId, summary })
-  }, [lesson, lessonId, summary, awardLesson])
+    awardLesson({ lessonId, summary, attemptId: session.attemptId })
+  }, [lesson, lessonId, summary, awardLesson, session.attemptId])
 
   // Награда начисляется ровно один раз при завершении урока.
   // Звук победы проигрываем здесь же: он должен совпасть с экраном результата.
@@ -192,7 +188,13 @@ export function LessonScreen({ lessonId, onExit }: Props) {
   }
 
   if (finished) {
-    return <LessonResultSheet summary={summary} lesson={lesson} onContinue={onExit} />
+    const confirmed = lastAward?.id === session.attemptId
+    return <LessonResultSheet
+      summary={confirmed ? { ...summary, xp: lastAward.xp } : summary}
+      pending={syncLessons && !confirmed}
+      lesson={lesson}
+      onContinue={onExit}
+    />
   }
 
   if (!current) {

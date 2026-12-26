@@ -61,14 +61,11 @@ describe('cloud: лидерборд', () => {
 })
 
 describe('cloud: награды', () => {
-  it('читает ответ fn_award_lesson (массив из строки)', async () => {
-    handler = () => ({ data: [{ xp: 15, streak: 4, total_xp: 315 }], error: null })
-    const res = await cloud.awardLessonRemote('u3l1', 100, 100)
-    expect(calls[0]).toEqual({
-      fn: 'fn_award_lesson',
-      args: { p_lesson_id: 'u3l1', p_score: 100, p_accuracy: 100 },
-    })
-    expect(res).toEqual({ xp: 15, streak: 4, totalXp: 315 })
+  const attempt = { id: 'attempt', lessonId:'u3l1',score:100 }
+  it('отправляет ID попытки и результат без клиентской оценки XP',async()=>{
+    handler=()=>({data:16,error:null})
+    expect(await cloud.awardAttemptRemote(attempt,'revision')).toBe(16)
+    expect(calls[0]).toEqual({fn:'fn_award_attempt',args:{p_attempt_id:'attempt',p_lesson_id:'u3l1',p_score:100,p_revision:'revision'}})
   })
 
   it('читает ответ fn_award_review', async () => {
@@ -80,13 +77,13 @@ describe('cloud: награды', () => {
 
   it('терпит ответ-объект вместо массива', async () => {
     handler = () => ({ data: { xp: 7, streak: 1, total_xp: 7 }, error: null })
-    const res = await cloud.awardLessonRemote('u3l1', 50, 40)
+    const res = await cloud.awardReviewRemote(5, 8, {})
     expect(res?.xp).toBe(7)
   })
 
   it('возвращает null при ошибке сервера', async () => {
     handler = () => ({ data: null, error: { message: 'boom' } })
-    expect(await cloud.awardLessonRemote('x', 1, 1)).toBeNull()
+    expect(await cloud.awardAttemptRemote(attempt,null)).toBeNull()
     expect(await cloud.awardReviewRemote(1, 1, {})).toBeNull()
   })
 })

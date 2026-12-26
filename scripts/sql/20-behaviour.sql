@@ -212,3 +212,35 @@ begin
 end $$;
 
 select 'проверки поведения RPC пройдены' as result;
+
+-- First completion, lost response, distinct repeat, and weekly ranking.
+begin;
+insert into auth.users(id,email) values ('aaaa1111-1111-1111-1111-111111111111','attempt@example.test');
+set local request.jwt.claim.sub='aaaa1111-1111-1111-1111-111111111111';
+do $$
+declare
+  attempt uuid := gen_random_uuid();
+  actor uuid := auth.uid();
+begin
+  if has_function_privilege('anon','public.fn_award_attempt(uuid,text,integer,uuid)','EXECUTE')
+     or has_table_privilege('authenticated','public.lesson_attempts','SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+  then raise exception 'invalid attempt permissions'; end if;
+  set local role authenticated;
+  if public.fn_award_attempt(attempt,'intro1',100,null) <> 20 then raise exception 'first award'; end if;
+  if public.fn_award_attempt(attempt,'intro1',100,null) <> 20 then raise exception 'lost response'; end if;
+  if public.fn_award_attempt(gen_random_uuid(),'intro1',100,null) <> 16 then raise exception 'repeat'; end if;
+  if (select week_xp from public.fn_leaderboard_week(200) where is_me) is distinct from 36
+    then raise exception 'ranking mismatch'; end if;
+  reset role;
+  if (select xp from public.profiles where id=actor) is distinct from 36
+     or (select completed_count from public.user_progress where user_id=actor and lesson_id='intro1') is distinct from 2
+    then raise exception 'profile mismatch'; end if;
+  if public.fn_award_attempt(gen_random_uuid(),'intro2',0,null) <> 11 then raise exception 'zero score'; end if;
+  if public.fn_award_attempt(gen_random_uuid(),'intro2',80,null) <> 18 then raise exception 'new record'; end if;
+  if public.fn_award_attempt(gen_random_uuid(),'intro2',80,null) <> 14 then raise exception 'equal score'; end if;
+  begin
+    perform public.fn_award_attempt(attempt,'intro2',100,null);
+    raise exception 'attempt reused';
+  exception when raise_exception then if sqlerrm <> 'attempt conflict' then raise; end if; end;
+end $$;
+rollback;

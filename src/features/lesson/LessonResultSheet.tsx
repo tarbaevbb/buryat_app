@@ -14,13 +14,14 @@ export interface Summary {
 }
 
 interface Props {
+  pending?: boolean
   summary: Summary
   lesson: Lesson
   onContinue: () => void
 }
 
 /** Экран результата урока: звёзды, XP, точность. */
-export function LessonResultSheet({ summary, lesson, onContinue }: Props) {
+export function LessonResultSheet({ summary, lesson, onContinue, pending }: Props) {
   const xp = useProgress((s) => s.xp)
   const streak = useProgress((s) => s.streak)
   const stars = summary.perfect ? 3 : summary.score >= 80 ? 2 : summary.score >= 50 ? 1 : 0
@@ -63,7 +64,7 @@ export function LessonResultSheet({ summary, lesson, onContinue }: Props) {
       </div>
 
       <div className="grid w-full max-w-sm grid-cols-3 gap-3">
-        <Tile icon={<Zap size={20} className="text-gold" />} label="XP" value={`+${summary.xp}`} />
+        <Tile icon={<Zap size={20} className="text-gold" />} label={pending ? "Оценка XP" : "XP"} value={`+${summary.xp}`} />
         <Tile
           icon={<Target size={20} className="text-sky" />}
           label="Точность"
@@ -77,6 +78,7 @@ export function LessonResultSheet({ summary, lesson, onContinue }: Props) {
       </div>
 
       <div className="w-full max-w-sm">
+        {pending && <p role="status" className="mb-2 text-sm text-tg-hint">XP уточнятся после синхронизации</p>}
         <XpBar xp={xp} />
         <p className="mt-2 text-xs font-semibold text-tg-hint">
           Всего {xp} XP · серия {streak} 🔥

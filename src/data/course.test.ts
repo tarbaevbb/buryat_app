@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { course, getLesson, getVocab } from '../data/course'
+import { buildCourse, original, course, getLesson, getVocab } from '../data/course'
 import { exerciseVocabIds, generateExercises } from '../data/exercises'
 import { allVocabItems } from '../data/course'
 import { normalize } from '../lib/normalize'
@@ -218,4 +218,14 @@ describe('exerciseVocabIds', () => {
       }
     }
   })
+})
+
+it('предпросмотр и приложение строят одинаковые задания для одной попытки', () => {
+  const preview = buildCourse(structuredClone(original))
+  for (const { id } of course.lessons) {
+    for (const attempt of [0, 2]) {
+      const options = { attempt, wordStats: { ger: { seen: 3, errors: 2 } } }
+      expect(generateExercises(id, 10, options, preview)).toEqual(generateExercises(id, 10, options))
+    }
+  }
 })

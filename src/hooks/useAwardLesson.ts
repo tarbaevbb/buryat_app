@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
-import { awardLessonRemote, awardReviewRemote } from '../lib/cloud'
+import { awardReviewRemote } from '../lib/cloud'
+import { account } from '../lib/accountStorage'
 import { isCloudEnabled } from '../lib/supabase'
 import { mergeProgress, stateSignature, type ProgressSnapshot } from '../lib/progress'
 import { progressSnapshot, useProgress } from '../store/progressStore'
@@ -7,6 +8,7 @@ import { cloudStatus, flushProgress, trackAward } from './useCloudAuth'
 import type { Summary } from '../features/lesson/LessonResultSheet'
 
 export interface AwardInput {
+  attemptId: string
   lessonId: string
   summary: Summary
 }
@@ -16,40 +18,19 @@ export interface AwardResult {
   cloud: boolean
 }
 
-/**
- * Начисляет награду за урок.
- *
- * 1. Сразу локально — чтобы экран результата отрисовался мгновенно.
- * 2. Затем, если облако доступно, подтверждает на сервере: там XP
- *    пересчитывается из `lesson_id`, `score` и `accuracy`.
- * 3. После подтверждения отправляет полный снимок прогресса — так
- *    накопленный в офлайне прогресс не теряется.
- *
- * Если облако недоступно, результат остаётся в localStorage, а
- * `flushProgress()` догрузит его при появлении сети.
- */
-export function useAwardLesson(): (input: AwardInput) => Promise<AwardResult> {
-  return useCallback(async ({ lessonId, summary }) => {
-    const local = useProgress.getState()
-    local.awardLesson({
+/** В браузере без Telegram результат остаётся локальным. */
+export const syncLessons = isCloudEnabled && account.owner !== null
+
+export function useAwardLesson() {
+  return useCallback(({ lessonId, summary, attemptId }: AwardInput) => {
+    useProgress.getState().awardLesson({
       lessonId,
       score: summary.score,
       accuracy: summary.accuracy,
       xp: summary.xp,
-    })
+    }, syncLessons ? attemptId : undefined)
 
-    if (!isCloudEnabled || cloudStatus() === 'disabled') {
-      return { xp: summary.xp, cloud: false }
-    }
-
-    const server = await trackAward(awardLessonRemote(lessonId, summary.score, summary.accuracy))
-    if (!server) {
-      return { xp: summary.xp, cloud: false }
-    }
-
-    await flushProgress()
-
-    return { xp: server.xp, cloud: true }
+    if (syncLessons) void flushProgress()
   }, [])
 }
 

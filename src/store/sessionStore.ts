@@ -11,6 +11,8 @@ export interface ExerciseResult {
 
 export interface SessionState {
   lessonId: string
+  attemptId: string
+  hadError: boolean
   exercises: Exercise[]
   index: number
   phase: Phase
@@ -31,6 +33,8 @@ export interface SessionState {
 
 export const useSession = create<SessionState>((set, get) => ({
   lessonId: '',
+  attemptId: '',
+  hadError: false,
   exercises: [],
   index: 0,
   phase: 'answering',
@@ -41,6 +45,8 @@ export const useSession = create<SessionState>((set, get) => ({
   start: (lessonId, exercises) =>
     set({
       lessonId,
+      attemptId: crypto.randomUUID(),
+      hadError: false,
       exercises,
       index: 0,
       phase: exercises.length ? 'answering' : 'done',
@@ -56,7 +62,7 @@ export const useSession = create<SessionState>((set, get) => ({
     if (!current) return
     set({
       phase: 'checked',
-      firstTry: state.firstTry + (state.mistakes === 0 ? 1 : 0),
+      firstTry: state.firstTry + (state.hadError ? 0 : 1),
       results: [
         ...state.results,
         { exerciseId: current.id, correct: true, wordIds: wordIdsFor(current, wordIds) },
@@ -64,22 +70,27 @@ export const useSession = create<SessionState>((set, get) => ({
     })
   },
 
-  submitWrong: () => set((state) => ({ mistakes: state.mistakes + 1 })),
+  submitWrong: () => {
+    const state = get()
+    if (state.phase !== 'answering' || !currentExercise(state)) return
+    set({ mistakes: state.mistakes + 1, hadError: true })
+  },
 
   next: () => {
     const state = get()
+    if (state.phase !== 'checked') return
     if (state.index >= state.exercises.length - 1) {
-      // Последнее задание закрыто — фиксируем оставшиеся «незакрытые» как ошибки
-      // (на практике phase === 'checked', поэтому results уже полон).
-      set({ phase: 'done' })
+      set({ phase: 'done', hadError: false })
       return
     }
-    set({ index: state.index + 1, phase: 'answering' })
+    set({ index: state.index + 1, phase: 'answering', hadError: false })
   },
 
   clear: () =>
     set({
       lessonId: '',
+      attemptId: '',
+      hadError: false,
       exercises: [],
       index: 0,
       phase: 'answering',
@@ -102,16 +113,16 @@ export function currentExercise(state: SessionState): Exercise | undefined {
   return state.exercises[state.index]
 }
 
-/** Итоговая статистика урока. */
-export function sessionSummary(state: SessionState) {
-  const total = state.exercises.length || 1
-  const score = Math.round((state.firstTry / total) * 100)
-  const accuracy = Math.round(
-    ((state.results.length) / Math.max(1, state.results.length + state.mistakes)) * 100,
-  )
-  const perfect = state.mistakes === 0
-  const base = 10
-  const bonus = perfect ? 5 : score >= 80 ? 3 : 0
-  const xp = base + bonus + Math.floor(state.firstTry / 2)
-  return { total, score, accuracy, xp, perfect, mistakes: state.mistakes }
+/** Та же формула, что в fn_award_lesson. Нулевой результат не считается рекордом. */
+export function lessonXp(score: number, previousScore = 0) {
+  return 10 + (score === 100 ? 5 : score >= 80 ? 3 : 0) + (score > previousScore ? 5 : 1)
+}
+
+export function sessionSummary(state: SessionState, previousScore = 0) {
+  const total = state.exercises.length
+  const score = total ? Math.round((state.firstTry / total) * 100) : 0
+  // Повторные ошибки стоят сердец, но снижают точность только один раз за задание.
+  const perfect = score === 100
+  const xp = total ? lessonXp(score, previousScore) : 0
+  return { total, score, accuracy: score, xp, perfect, mistakes: state.mistakes }
 }

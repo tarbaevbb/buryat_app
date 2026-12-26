@@ -1,4 +1,4 @@
-import type { AnswerCounters } from '../store/progressStore'
+import type { AnswerCounters, PendingLesson } from '../store/progressStore'
 import { supabase } from './supabase'
 import type { ProgressSnapshot, WordStat } from './progress'
 import { MAX_HEARTS, emptySnapshot } from './progress'
@@ -55,23 +55,17 @@ export async function fetchLeaderboard(limit = 50): Promise<LeaderboardRow[]> {
   }))
 }
 
-/** Начисляет награду за урок. XP считает БД. */
-export async function awardLessonRemote(
-  lessonId: string,
-  score: number,
-  accuracy: number,
-): Promise<AwardResponse | null> {
+/** Повторный запрос с тем же ID возвращает прежнюю награду. */
+export async function awardAttemptRemote(attempt: PendingLesson, revision: string | null): Promise<number | null> {
   if (!supabase) return null
-  const { data, error } = await supabase.rpc('fn_award_lesson', {
-    p_lesson_id: lessonId,
-    p_score: score,
-    p_accuracy: accuracy,
+  const { data, error } = await supabase.rpc('fn_award_attempt', {
+    p_attempt_id: attempt.id,
+    p_lesson_id: attempt.lessonId,
+    p_score: attempt.score,
+    p_revision: revision,
   })
-  if (error) {
-    console.warn('[cloud] не удалось начислить награду за урок:', error.message)
-    return null
-  }
-  return parseAward(data)
+  if (error || !Number.isSafeInteger(data) || data < 0) return null
+  return data
 }
 
 /** Начисляет награду за подход в «Повторении». Считает БД. */

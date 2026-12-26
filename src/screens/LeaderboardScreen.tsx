@@ -11,6 +11,7 @@ export function LeaderboardScreen() {
   const cloud = useCloudAuth()
   const displayName = useProgress((s) => s.displayName)
   const weekXpValue = useProgress((s) => weekXp(s.dailyXp))
+  const lastAward = useProgress((s) => s.lastAward)
   const [rows, setRows] = useState<LeaderboardRow[]>([])
   const [loading, setLoading] = useState(isCloudEnabled)
 
@@ -29,7 +30,7 @@ export function LeaderboardScreen() {
     return () => {
       cancelled = true
     }
-  }, [cloud.status])
+  }, [cloud.status, lastAward])
 
   const localRow = useMemo<LeaderboardRow>(
     () => ({

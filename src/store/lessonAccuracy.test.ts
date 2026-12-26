@@ -20,18 +20,16 @@ function playLesson(
   let wordsTouched = 0
 
   exercises.forEach((ex, i) => {
-    let hadWrong = false
     const ids = exerciseVocabIds(ex)
     wordsTouched += ids.length
 
     if (decideWrong(ex, i)) {
-      hadWrong = true
       useSession.getState().submitWrong()
       progress.loseHeart()
       ids.forEach((id) => progress.recordWord(id, false))
     }
     ids.forEach((id) => progress.recordWord(id, true))
-    progress.recordAttempt(hadWrong)
+    progress.recordAttempt(useSession.getState().hadError)
     useSession.getState().submitCorrect([])
     useSession.getState().next()
   })

@@ -32,7 +32,18 @@ export function localAnswers(state: ProgressState): AnswerCounters {
   }
 }
 
-export interface ProgressState extends ProgressSnapshot {
+export interface PendingLesson {
+  id: string
+  lessonId: string
+  score: number
+}
+
+interface LessonAwards {
+  pendingLessons: PendingLesson[]
+  lastAward: { id: string; xp: number } | null
+}
+
+export interface ProgressState extends ProgressSnapshot, LessonAwards {
   progressRevision: string | null
   answers: AnswerCounters | null
   /** Заголовок профиля — из Telegram, хранится локально для offline-режима. */
@@ -56,7 +67,7 @@ export interface ProgressState extends ProgressSnapshot {
 
   heartsNow: () => number
   regenHearts: () => void
-  awardLesson: (result: Omit<LessonResult, 'completedAt'>) => void
+  awardLesson: (result: Omit<LessonResult, 'completedAt'>, attemptId?: string) => void
   awardReview: (correct: number, total: number) => void
   loseHeart: () => void
   recordWord: (wordId: string, correct: boolean) => void
@@ -88,7 +99,7 @@ interface XpCarrier extends ProgressSnapshot {
   totalExercises: number
 }
 
-export interface PersistedState extends XpCarrier {
+export interface PersistedState extends XpCarrier, LessonAwards {
   progressRevision: string | null
   answers: AnswerCounters | null
   displayName: string
@@ -123,6 +134,8 @@ function emptyPersisted(): PersistedState {
     streak: 0,
     lastActiveDay: null,
     lessons: {},
+    pendingLessons: [],
+    lastAward: null,
     dailyXp: {},
     wordStats: {},
     progressRevision: null,
@@ -179,12 +192,17 @@ export const useProgress = create<ProgressState>()(
         }
       },
 
-      awardLesson: (result) => {
+      awardLesson: (result, attemptId) => {
         const today = dayKey()
         set((state) => {
+          if (attemptId && state.pendingLessons.some(item => item.id === attemptId)) return state
           const prev = state.lessons[result.lessonId]
           const bestScore = Math.max(prev?.score ?? 0, result.score)
           return {
+            // Одна запись в хранилище для результата и очереди, в том числе при закрытии Mini App.
+            pendingLessons: attemptId
+              ? [...state.pendingLessons, { id: attemptId, lessonId: result.lessonId, score: result.score }]
+              : state.pendingLessons,
             lessons: {
               ...state.lessons,
               [result.lessonId]: {

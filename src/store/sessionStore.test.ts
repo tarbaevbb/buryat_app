@@ -112,3 +112,28 @@ describe('sessionStore', () => {
     expect(useSession.getState().results).toHaveLength(exercises.length)
   })
 })
+
+describe('оценка задания с первой попытки',()=>{
+  it.each([1,3])('ошибок в первом задании — %i, остальные девять с первой попытки',(mistakes)=>{
+    const actions=useSession.getState()
+    actions.start('ten',Array.from({length:10},(_,i)=>({...stub[0],id:String(i)})))
+    for(let i=0;i<mistakes;i++)actions.submitWrong()
+    for(let i=0;i<10;i++){
+      expect(useSession.getState().hadError).toBe(i===0)
+      actions.submitCorrect([])
+      actions.submitWrong() // повторное событие уже после проверки
+      actions.next()
+    }
+    const state=useSession.getState()
+    expect(state.firstTry).toBe(9)
+    expect(sessionSummary(state)).toMatchObject({total:10,score:90,accuracy:90,mistakes,xp:18,perfect:false})
+  })
+
+  it('восемь заданий без ошибок дают 20 XP за рекорд и 16 за повтор',()=>{
+    const actions=useSession.getState()
+    actions.start('eight',Array(8).fill(stub[0]))
+    for(let i=0;i<8;i++){actions.submitCorrect([]);actions.next()}
+    expect(sessionSummary(useSession.getState()).xp).toBe(20)
+    expect(sessionSummary(useSession.getState(),100).xp).toBe(16)
+  })
+})

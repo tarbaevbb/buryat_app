@@ -6,7 +6,7 @@ import {
   supabase,
   type CloudUser,
 } from '../lib/supabase'
-import { fetchRemoteProgress, pushProgress, resetRemoteProgress } from '../lib/cloud'
+import { awardAttemptRemote, fetchRemoteProgress, pushProgress, resetRemoteProgress } from '../lib/cloud'
 import {
   fullSignature,
   mergeProgress,
@@ -127,7 +127,7 @@ async function reconcile(): Promise<boolean> {
       return state.resetPending || state.dailyXp !== local.dailyXp ||
         state.answers !== answers || awards.size > 0
     }
-    const remote = await fetchRemoteProgress(answers)
+    let remote = await fetchRemoteProgress(answers)
     if (changed()) continue
     if (!remote) return false
 
@@ -137,9 +137,28 @@ async function reconcile(): Promise<boolean> {
         ...remote,
         answers: { ...answers, importedOk: 0, importedWrong: 0 },
         lessonAttempts: {},
+        pendingLessons: [],
+        lastAward: null,
         syncedSignature: fullSignature(remote),
       })
       return true
+    }
+
+    // Сначала начисляем каждую попытку. Иначе общий снимок импортирует новый урок
+    // со второй наградой. До подтверждения снимка сохраняем очередь целиком.
+    let lastAward = state.lastAward
+    if (state.pendingLessons.length) {
+      for (const attempt of state.pendingLessons) {
+        const xp = await awardAttemptRemote(attempt, remote.progressRevision)
+        if (changed()) break
+        if (xp === null) return false
+        lastAward = { id: attempt.id, xp }
+      }
+      if (changed()) continue
+      remote = await fetchRemoteProgress(answers)
+      if (changed()) continue
+      if (!remote) return false
+      if (remote.progressRevision !== state.progressRevision) return false
     }
 
     const confirmed = needsUpload(local, remote)
@@ -160,8 +179,12 @@ async function reconcile(): Promise<boolean> {
       dailyXp: confirmed.dailyXp,
       lessons: confirmed.lessons,
     }
-    useProgress.getState().applySnapshot(result)
-    useProgress.getState().markSynced(fullSignature(result))
+    useProgress.setState({
+      ...result,
+      pendingLessons: [],
+      lastAward,
+      syncedSignature: fullSignature(result),
+    })
     return true
   }
 }

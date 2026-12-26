@@ -12,6 +12,7 @@ interface Call {
 
 const calls: Call[] = []
 let online = true
+let onAttempt: ((args: Record<string, unknown>) => number | null) | undefined
 let failPush = false
 let onFetch: (() => void) | undefined
 let remoteState: Record<string, unknown> = {}
@@ -29,6 +30,7 @@ vi.mock('../lib/supabase', () => ({
     rpc: (fn: string, args: Record<string, unknown> = {}) => {
       calls.push({ fn, args })
       if (!online) return Promise.resolve({ data: null, error: { message: 'offline' } })
+      if (fn === 'fn_award_attempt') return Promise.resolve({ data: onAttempt?.(args), error: null })
       if (fn === 'fn_sync_progress') {
         const mistakes = Number(args.p_wrong) + Number(args.p_imported_wrong)
         const data = {
@@ -65,6 +67,7 @@ beforeEach(() => {
   online = true
   failPush = false
   onFetch = undefined
+  onAttempt = undefined
   remoteState = { xp: 0, lessons: [] }
   useProgress.getState().reset()
   useProgress.getState().markResetSynced()
@@ -272,4 +275,36 @@ describe('снимок прогресса', () => {
     })
     expect(Object.keys(snapshot)).toEqual(Object.keys(emptySnapshot()))
   })
+})
+
+it('повторяет потерянный запрос с прежним ID и подтверждает серверные XP, включая повтор урока',async()=>{
+  online=false
+  const result={lessonId:'intro1',score:100,accuracy:100,xp:20}
+  useProgress.getState().awardLesson(result,'first')
+  useProgress.getState().awardLesson(result,'second')
+  expect(await flushProgress()).toBe(false)
+  expect(useProgress.getState().pendingLessons.map(x=>x.id)).toEqual(['first','second'])
+  const receipts=new Map<string,number>()
+  const today=new Date().toISOString().slice(0,10)
+  let loseResponse=true
+  online=true
+  onAttempt=({p_attempt_id})=>{
+    const id=String(p_attempt_id)
+    if(!receipts.has(id)){
+      receipts.set(id,receipts.size ? 16 : 20)
+      const xp=[...receipts.values()].reduce((a,b)=>a+b)
+      remoteState={xp,lessons:[{...result,xp}],dailyXp:{[today]:xp}}
+    }
+    if(loseResponse){loseResponse=false;return null}
+    return receipts.get(id)!
+  }
+  expect(await flushProgress()).toBe(false)
+  expect(useProgress.getState().pendingLessons).toHaveLength(2)
+  expect(await flushProgress()).toBe(true)
+  expect(await flushProgress()).toBe(true)
+  expect(calls.filter(c=>c.fn==='fn_award_attempt').map(c=>c.args.p_attempt_id)).toEqual(['first','first','second'])
+  expect(useProgress.getState()).toMatchObject({
+    xp:36, dailyXp:{[today]:36}, pendingLessons:[],lastAward:{id:'second',xp:16},lessons:{intro1:{xp:36}},
+  })
+  expect(calls.some(c=>c.fn==='fn_push_progress')).toBe(false)
 })
