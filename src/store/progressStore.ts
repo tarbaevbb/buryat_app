@@ -1,3 +1,7 @@
+import { clearCheckpoint } from '../features/lesson/checkpoint'
+import { clearFavorites } from '../lib/favorites'
+import { clearExamResults } from '../features/exam/records'
+import { answerWord } from '../lib/wordSchedule'
 import { create } from 'zustand'
 import { account } from '../lib/accountStorage'
 import { persist } from 'zustand/middleware'
@@ -12,6 +16,12 @@ import {
 
 export { MAX_HEARTS, HEART_REFILL_MS } from '../lib/progress'
 export type { LessonResult } from '../lib/progress'
+
+function clearLocalExtras() {
+  clearCheckpoint()
+  clearFavorites()
+  clearExamResults()
+}
 
 export interface AnswerCounters {
   source: string
@@ -254,19 +264,9 @@ export const useProgress = create<ProgressState>()(
       },
 
       recordWord: (wordId, correct) => {
-        set((state) => {
-          const prev = state.wordStats[wordId] ?? { errors: 0, seen: 0, lastErrorAt: 0 }
-          return {
-            wordStats: {
-              ...state.wordStats,
-              [wordId]: {
-                errors: prev.errors + (correct ? 0 : 1),
-                seen: prev.seen + 1,
-                lastErrorAt: correct ? prev.lastErrorAt : Date.now(),
-              },
-            },
-          }
-        })
+        set(({ wordStats }) => ({
+          wordStats: { ...wordStats, [wordId]: answerWord(wordStats[wordId], correct) },
+        }))
       },
 
       recordAttempt: (hadError) => {
@@ -287,9 +287,15 @@ export const useProgress = create<ProgressState>()(
 
       markSynced: (signature) => set({ syncedSignature: signature }),
 
-      reset: () => set({ ...emptyPersisted(), progressRevision: get().progressRevision, resetPending: true }),
+      reset: () => {
+        clearLocalExtras()
+        set({ ...emptyPersisted(), progressRevision: get().progressRevision, resetPending: true })
+      },
 
-      clearLocal: () => set({ ...emptyPersisted(), resetPending: false }),
+      clearLocal: () => {
+        clearLocalExtras()
+        set({ ...emptyPersisted(), resetPending: false })
+      },
 
       markResetSynced: () => set({ resetPending: false }),
     }),

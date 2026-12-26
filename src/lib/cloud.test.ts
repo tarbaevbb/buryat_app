@@ -201,3 +201,11 @@ describe('cloud: сброс', () => {
     expect(await cloud.resetRemoteProgress()).toBe(false)
   })
 })
+
+it('передаёт расписание слова без потери шага и времени', async () => {
+  const wordStats = {ger:{seen:5,errors:1,lastErrorAt:1000,schedule:{at:5000, step:3}}}
+  handler = () => ({data:{wordStats,xp:0,lessons:[],hearts:20},error:null})
+  const result = await cloud.pushProgress({...emptySnapshot(),wordStats})
+  expect(calls[0].args.payload).toMatchObject({wordStats})
+  expect(result?.wordStats).toEqual(wordStats)
+})

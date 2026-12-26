@@ -1,3 +1,6 @@
+import { practiceNewWords } from './practice'
+import { isWeak } from '../../lib/wordSchedule'
+import type { WordStat } from '../../lib/progress'
 import { course as published } from '../course'
 import { hashString, makeRng, shuffle } from '../../lib/rng'
 import { normalize } from '../../lib/normalize'
@@ -16,7 +19,7 @@ export interface GenerateOptions {
    * Статистика по словам (ошибки/показы). Если передана, в разминку
    * попадают слова, где ученик чаще ошибался, а не случайные.
    */
-  wordStats?: Record<string, { errors: number; seen: number }>
+  wordStats?: Record<string, Pick<WordStat, 'errors' | 'seen' | 'schedule'>>
   /** Номер попытки: каждое повторное прохождение даёт другой набор. */
   attempt?: number
 }
@@ -68,8 +71,10 @@ export function generateExercises(
     }
   }
 
+  const arrange = (tasks: Exercise[]) =>
+    practiceNewWords(lesson, tasks, vocab, learnedVocab, rng, options.attempt ?? 0, target)
   if (lesson.scenes?.length) {
-    return dialogueTasks(lesson, vocab, knownVocabById, target, options.attempt, rng, phraseTasks)
+    return arrange(dialogueTasks(lesson, vocab, knownVocabById, target, options.attempt, rng, phraseTasks))
   }
 
   const exercises: Exercise[] = []
@@ -135,7 +140,7 @@ export function generateExercises(
   // из прошлого урока, затем любые изученные.
   const stats = options.wordStats ?? {}
   const weak = candidates
-    .filter((item) => (stats[item.id]?.errors ?? 0) > 0)
+    .filter((item) => stats[item.id] && isWeak(stats[item.id]))
     .sort((a, b) => (stats[b.id]?.errors ?? 0) - (stats[a.id]?.errors ?? 0))
   const recent = candidates.filter((item) => recentIds.has(item.id))
   const recallItem = weak.length > 0 ? weak[0] : (shuffle(recent, rng)[0] ?? shuffle(candidates, rng)[0])
@@ -210,7 +215,7 @@ export function generateExercises(
 
   // Перемешиваем, но первое задание оставляем «выбор перевода» — мягкий вход.
   const [first, ...rest] = exercises
-  return [first, ...shuffle(rest, rng)].slice(0, MAX_LESSON_EXERCISES).filter(Boolean)
+  return arrange([first, ...shuffle(rest, rng)].slice(0, MAX_LESSON_EXERCISES).filter(Boolean))
 }
 
 export function exerciseCount(lessonId: string): number {

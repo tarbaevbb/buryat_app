@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { Pronunciation } from '../../../components/Pronunciation'
+import type { AnswerProps } from '../checkpoint'
+import { Material } from '../material'
+import { AnswerHint } from '../AnswerHint'
+import { useContext, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { BuildExercise } from '../../../data/types'
 import { normalize } from '../../../lib/normalize'
 import { feedback, primeFeedback } from '../../../lib/feedback'
 
-interface Props {
+interface Props extends AnswerProps {
   exercise: BuildExercise
   checked: boolean
   onWrong: () => void
@@ -21,14 +25,14 @@ interface Tile {
  * Сборка предложения из плиток. Порядок плиток задаётся данными (стабилен),
  * пользователь складывает ответ в «строку» сверху.
  */
-export function BuildExerciseView({ exercise, checked, onWrong, onCorrect }: Props) {
-  const [pool, setPool] = useState<Tile[]>([])
-  const [line, setLine] = useState<Tile[]>([])
-
-  useEffect(() => {
-    setPool(exercise.tokens.map((word, i) => ({ uid: `${i}:${word}`, word })))
-    setLine([])
-  }, [exercise])
+export function BuildExerciseView({ exercise, checked, onWrong, onCorrect, draft, onDraft }: Props) {
+  const material = useContext(Material)
+  const tiles = exercise.tokens.map((word, i) => ({ uid: i + ':' + word, word }))
+  const [pool, setPool] = useState<Tile[]>(() => tiles.filter((t) => !draft?.line?.includes(t.uid)))
+  const [line, setLine] = useState<Tile[]>(
+    () => draft?.line?.flatMap((uid) => tiles.filter((t) => t.uid === uid)) ?? [],
+  )
+  const [tried, setTried] = useState(draft?.tried)
 
   const takeTile = (tile: Tile) => {
     if (checked) return
@@ -36,6 +40,7 @@ export function BuildExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
     feedback('tap')
     setPool((p) => p.filter((t) => t.uid !== tile.uid))
     setLine((l) => [...l, tile])
+    onDraft?.({ line: [...line, tile].map((t) => t.uid), tried })
   }
 
   const returnTile = (tile: Tile) => {
@@ -44,6 +49,7 @@ export function BuildExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
     feedback('tap')
     setLine((l) => l.filter((t) => t.uid !== tile.uid))
     setPool((p) => [...p, tile])
+    onDraft?.({ line: line.filter((t) => t.uid !== tile.uid).map((t) => t.uid), tried })
   }
 
   const check = () => {
@@ -53,6 +59,8 @@ export function BuildExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
       onCorrect()
     } else {
       feedback('wrong')
+      setTried(built)
+      onDraft?.({ line: line.map((t) => t.uid), tried: built })
       onWrong()
     }
   }
@@ -65,6 +73,8 @@ export function BuildExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
         <p className="text-lg font-bold leading-snug">{exercise.prompt}</p>
       </div>
 
+      {!checked && <AnswerHint word={material.sentences.get(exercise.sentenceId)} picked={tried} reverse />}
+      {checked && <Pronunciation kind="sentence" id={exercise.sentenceId} text={exercise.answer} />}
       {/* Строка ответа */}
       <div className="mb-4 min-h-[64px] border-b-2 border-dashed border-tg-secondary-bg pb-3">
         <div className="flex flex-wrap gap-2">
@@ -79,9 +89,7 @@ export function BuildExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
               {tile.word}
             </motion.button>
           ))}
-          {line.length === 0 && (
-            <span className="py-2 text-sm text-tg-hint">Нажимайте слова ниже…</span>
-          )}
+          {line.length === 0 && <span className="py-2 text-sm text-tg-hint">Нажимайте слова ниже…</span>}
         </div>
       </div>
 
@@ -113,9 +121,7 @@ export function BuildExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
       )}
 
       {checked && (
-        <p className="rounded-xl bg-brand/10 p-3 text-sm font-semibold text-brand">
-          {exercise.answer}
-        </p>
+        <p className="rounded-xl bg-brand/10 p-3 text-sm font-semibold text-brand">{exercise.answer}</p>
       )}
     </div>
   )

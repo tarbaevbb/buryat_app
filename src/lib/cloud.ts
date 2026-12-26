@@ -197,7 +197,10 @@ function parseSnapshot(data: unknown): ProgressSnapshot | null {
   const wordStats: Record<string, WordStat> = {}
   const rawWords = (raw.wordStats ?? {}) as Record<string, Record<string, unknown>>
   for (const [id, stat] of Object.entries(rawWords)) {
+    const schedule = stat?.schedule as WordStat['schedule']
     wordStats[id] = {
+      ...(schedule && Number.isSafeInteger(schedule.at) && schedule.at > 0 && schedule.at <= 8639999999999999 &&
+        Number.isInteger(schedule.step) && schedule.step >= 0 && schedule.step <= 5 ? {schedule} : {}),
       errors: num(stat?.errors),
       seen: num(stat?.seen),
       lastErrorAt: num(stat?.lastErrorAt),

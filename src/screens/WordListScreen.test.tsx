@@ -83,3 +83,14 @@ describe('Изученные слова', () => {
     expect(screen.getByText('Давай познакомимся')).toBeTruthy()
   })
 })
+
+it('открывает с карты только слова на сегодня и завершает подход без новых слов', () => {
+  useProgress.getState().recordWord('nom', true)
+  useProgress.setState(s=>({wordStats:{...s.wordStats,ger:{seen:2,errors:1,lastErrorAt:0}}}))
+  render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
+  fireEvent.click(screen.getByText('Повторить сегодня · 1'))
+  expect(screen.getByText('гэр')).toBeTruthy()
+  fireEvent.click(screen.getByText('дом'))
+  expect(screen.getByText('На сегодня всё!')).toBeTruthy()
+  expect(useProgress.getState().wordStats.ger.schedule?.step).toBe(1)
+})

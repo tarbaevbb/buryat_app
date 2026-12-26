@@ -8,12 +8,14 @@ import {
 } from '../lib/supabase'
 import { awardAttemptRemote, fetchRemoteProgress, pushProgress, resetRemoteProgress } from '../lib/cloud'
 import {
+  newerSchedule,
   fullSignature,
   mergeProgress,
   heartsNow,
   type ProgressSnapshot,
 } from '../lib/progress'
 import { localAnswers, progressSnapshot, useProgress } from '../store/progressStore'
+import { clearLessonSteps, flushLessonSteps } from '../lib/lessonAnalytics'
 import { initDataRaw, tgUser } from '../telegram/init'
 
 export type CloudStatus = 'disabled' | 'connecting' | 'online' | 'offline'
@@ -42,6 +44,8 @@ const listeners = new Set<() => void>()
 function setSnapshot(next: Partial<AuthSnapshot>): void {
   snapshot = { ...snapshot, ...next }
   listeners.forEach((l) => l())
+  if (next.status === 'online' && snapshot.user?.tgId && supabase)
+    void flushLessonSteps(supabase, snapshot.user.tgId)
 }
 
 function subscribe(listener: () => void): () => void {
@@ -76,6 +80,7 @@ export function checkSessionOwner(
  * Облако не трогаем: `clearLocal` не ставит флаг сброса.
  */
 async function dropForeignSession(): Promise<void> {
+  clearLessonSteps()
   useProgress.getState().clearLocal()
   await signOut()
 }
@@ -100,7 +105,9 @@ function needsUpload(local: ProgressSnapshot, remote: ProgressSnapshot): boolean
   return Object.entries(local.wordStats).some(([id, word]) => {
     const saved = remote.wordStats[id]
     return !saved || word.seen > saved.seen || word.errors > saved.errors ||
-      word.lastErrorAt > saved.lastErrorAt
+      word.lastErrorAt > saved.lastErrorAt ||
+      (word.schedule?.at !== saved.schedule?.at || word.schedule?.step !== saved.schedule?.step) &&
+        newerSchedule(word.schedule, saved.schedule) === word.schedule
   })
 }
 
@@ -133,6 +140,7 @@ async function reconcile(): Promise<boolean> {
 
     // После исправления импорта старый снимок нельзя сливать по максимумам.
     if (remote.progressRevision && remote.progressRevision !== state.progressRevision) {
+      clearLessonSteps()
       useProgress.setState({
         ...remote,
         answers: { ...answers, importedOk: 0, importedWrong: 0 },
@@ -291,11 +299,13 @@ export async function flushProgress(): Promise<boolean> {
 export async function resetProgressEverywhere(): Promise<boolean> {
   // reset() ставит флаг resetPending — он гарантирует, что облако
   // будет обнулено (сейчас или при первой возможности).
+  const previousSteps = clearLessonSteps()
   useProgress.getState().reset()
 
   if (!isCloudEnabled) return true
 
   // Дождаться прежних запросов, чтобы они не вернули старые уроки после сброса.
+  if (previousSteps) await previousSteps
   if (inFlight) await inFlight
   return !useProgress.getState().resetPending || flushProgress()
 }
@@ -318,6 +328,8 @@ export function bootstrapCloud(): void {
   const onFocus = () => void flushProgress()
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') onFocus()
+    else if (snapshot.status === 'online' && snapshot.user?.tgId && supabase)
+      void flushLessonSteps(supabase, snapshot.user.tgId)
   })
   window.addEventListener('online', onFocus)
   window.addEventListener('focus', onFocus)

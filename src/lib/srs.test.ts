@@ -1,3 +1,6 @@
+import { answerWord, dueDay, wordLevel } from './wordSchedule'
+import { emptySnapshot, mergeProgress } from './progress'
+
 import { describe, expect, it } from 'vitest'
 import { knownWordCount, pickReviewWords, weakWordCount, type WordStat } from './srs'
 
@@ -16,46 +19,23 @@ describe('pickReviewWords', () => {
         nom: stat(3),
       },
       3,
-      1,
     )
     expect(words.map((w) => w.id)).toEqual(['ger', 'nom', 'sai'])
   })
 
   it('игнорирует неизвестные id', () => {
-    const words = pickReviewWords({ 'не-существует': stat(9) }, 5, 1)
+    const words = pickReviewWords({ 'не-существует': stat(9) }, 5)
     expect(words.every((w) => w.id !== 'не-существует')).toBe(true)
   })
 
-  it('добирает словами курса, когда ошибок мало', () => {
-    const words = pickReviewWords({ ger: stat(1) }, 10, 1)
-    expect(words).toHaveLength(10)
-    expect(words[0].id).toBe('ger')
-  })
-
-  it('не отдаёт больше запрошенного количества', () => {
-    const words = pickReviewWords({ ger: stat(1) }, 3, 1)
-    expect(words).toHaveLength(3)
-  })
-
-  it('детерминирован при одном сиде', () => {
-    const a = pickReviewWords({ ger: stat(1) }, 8, 42).map((w) => w.id)
-    const b = pickReviewWords({ ger: stat(1) }, 8, 42).map((w) => w.id)
-    expect(a).toEqual(b)
-  })
-
-  it('даёт разный набор при разных сидах', () => {
-    const a = pickReviewWords({}, 10, 1).map((w) => w.id)
-    const b = pickReviewWords({}, 10, 2).map((w) => w.id)
-    expect(a.join(',')).not.toBe(b.join(','))
-  })
-
-  it('не включает буквы и звуки', () => {
-    const words = pickReviewWords({}, 25, 7)
-    expect(words.some((w) => w.pos === 'sound' || w.pos === 'letter')).toBe(false)
+  it('не добавляет незнакомые слова и соблюдает лимит', () => {
+    expect(pickReviewWords({})).toEqual([])
+    expect(pickReviewWords({ ger: stat(1) }).map((w) => w.id)).toEqual(['ger'])
+    expect(pickReviewWords({ ger: stat(1), nom: stat(0) }, 1)).toHaveLength(1)
   })
 
   it('не дублирует слова в наборе', () => {
-    const words = pickReviewWords({ ger: stat(3) }, 12, 5)
+    const words = pickReviewWords({ ger: stat(3) }, 12)
     const ids = words.map((w) => w.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
@@ -71,5 +51,34 @@ describe('счётчики', () => {
   it('на пустой статистике возвращает нули', () => {
     expect(knownWordCount({})).toBe(0)
     expect(weakWordCount({})).toBe(0)
+  })
+})
+
+describe('интервальное повторение', () => {
+  it('учитывает только созревшие проверки, включая переход года', () => {
+    let word = answerWord(undefined, true, new Date('2026-12-26T23:55').getTime())
+    expect(wordLevel(word)).toBe('Новое')
+    for (const day of ['2026-12-27', '2026-12-30', '2027-01-06', '2027-01-20', '2027-02-19', '2027-03-21']) {
+      expect(dueDay(word)).toBe(day)
+      expect(pickReviewWords({ ger: word }, 10, day)).toHaveLength(1)
+      const at = new Date(day + 'T10:00').getTime()
+      word = answerWord(word, true, at)
+      expect(pickReviewWords({ ger: word }, 10, day)).toHaveLength(0)
+      expect(answerWord(word, true, at + 1).schedule).toEqual(word.schedule)
+    }
+    expect(wordLevel(word)).toBe('Освоено')
+  })
+  it('после ошибки назначает завтра и позволяет выйти из слабых, сохраняя историю', () => {
+    const now = new Date('2026-12-26T12:00').getTime()
+    const missed = answerWord(answerWord(stat(0, 8), false, now), true, now + 1)
+    expect(weakWordCount({ ger: missed })).toBe(1)
+    expect(dueDay(missed)).toBe('2026-12-27')
+    const fixed = answerWord(missed, true, now + 86400000)
+    expect(fixed.errors).toBe(1)
+    expect(weakWordCount({ ger: fixed })).toBe(0)
+    const a = { ...emptySnapshot(), wordStats: { ger: missed } }
+    const b = { ...emptySnapshot(), wordStats: { ger: fixed } }
+    for (const merged of [mergeProgress(a, b), mergeProgress(b, a)])
+      expect(merged.wordStats.ger).toEqual(fixed)
   })
 })

@@ -1,8 +1,10 @@
+import { voiceBucket } from '../lib/recording'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { BookOpenText } from 'lucide-react'
 import { original, type Content } from '../data/course'
 import { Editor, type Snapshot } from './Editor'
+import { EditorAnalytics } from './EditorAnalytics'
 import { EditorUsers } from './EditorUsers'
 import { editorSessionKey } from './editorClient'
 import { validate } from './validate'
@@ -157,6 +159,13 @@ export function CloudEditor({ client }: { client: SupabaseClient }) {
       <Editor
         initial={access.initial}
         workspace={{
+          uploadVoice: async (file, blob) => {
+            const { error } = await client.storage.from(voiceBucket).upload(file, blob, {
+              contentType: 'audio/wav', upsert: false,
+            })
+            if (error) throw Error('Не удалось загрузить запись. Проверьте подключение и доступ к хранилищу.')
+          },
+          analytics: <EditorAnalytics client={client} />,
           users: access.admin ? <EditorUsers client={client} /> : null,
           email: access.email,
           roleLabel: access.admin ? 'Администратор' : 'Преподаватель',

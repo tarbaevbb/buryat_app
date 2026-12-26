@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { course, getLesson } from '../../data/course'
+import { normalize } from '../../lib/normalize'
+import { examQuestions, medal, practiceQuestions, topics, type Topic } from './questions'
+
+describe('Экзамены разделов', () => {
+  it.each(course.units)('12 разных вопросов из пройденных тем · $title', (unit) => {
+    for (let seed = 0; seed < 20; seed++) {
+      const tasks = examQuestions(unit, seed)
+      expect(tasks).toHaveLength(12)
+      expect(new Set(tasks.map((t) => t.word.id)).size).toBe(12)
+      expect(new Set(tasks.map((t) => t.lessonId)).size).toBeGreaterThanOrEqual(4)
+      for (const task of tasks) {
+        expect(task.options).toContain(task.answer)
+        expect(task.options!.length).toBeGreaterThanOrEqual(3)
+        expect(new Set(task.options!.map(normalize)).size).toBe(task.options!.length)
+        expect(getLesson(task.lessonId)?.vocabIds).toContain(task.word.id)
+        expect(unit.lessonIds).toContain(task.lessonId)
+        expect(task.word.needsReview).toBeFalsy()
+      }
+    }
+  })
+  it('назначает медали по порогам', () => {
+    expect(medal(69)).toBe('')
+    expect(medal(70)).toContain('Бронза')
+    expect(medal(85)).toContain('Серебро')
+    expect(medal(100)).toContain('Золото')
+  })
+})
+describe('Специальные упражнения', () => {
+  it.each(Object.keys(topics) as Topic[])('%s берёт только формы из курса', (topic) => {
+    for (let seed = 0; seed < 10; seed++) {
+      const tasks = practiceQuestions(topic, seed)
+      expect(tasks).toHaveLength(6)
+      expect(new Set(tasks.map((q) => q.word.id)).size).toBe(tasks.length)
+      for (const task of tasks) {
+        expect(task.word.needsReview).toBeFalsy()
+        if (topic === 'typing') {
+          expect(task.answer).toBe(task.word.bxr)
+          expect(task.answer).toMatch(/[үөһ]/i)
+        } else {
+          expect(task.options).toContain(task.answer)
+          expect(task.prompt.replace('___', task.answer).toLowerCase()).toBe(task.word.bxr.toLowerCase())
+        }
+      }
+      if (topic === 'letters') expect(new Set(tasks.map((t) => t.answer))).toEqual(new Set(['ү', 'ө', 'һ']))
+      if (topic === 'length') expect(new Set(tasks.map((t) => t.answer.length))).toEqual(new Set([1, 2]))
+    }
+  })
+})

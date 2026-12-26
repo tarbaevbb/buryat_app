@@ -6,6 +6,7 @@
 import { dayKey } from './dates'
 
 export interface WordStat {
+  schedule?: { at: number; step: number }
   errors: number
   seen: number
   lastErrorAt: number
@@ -155,6 +156,12 @@ function mergeDailyXp(
   return out
 }
 
+// At equal timestamps prefer a lapse to a success, as on the server.
+export function newerSchedule(a: WordStat['schedule'], b: WordStat['schedule']) {
+  if (!a || !b) return a ?? b
+  return a.at > b.at || (a.at === b.at && a.step < b.step) ? a : b
+}
+
 function mergeWordStats(
   local: Record<string, WordStat>,
   remote: Record<string, WordStat>,
@@ -164,6 +171,7 @@ function mergeWordStats(
     const l = out[id]
     out[id] = l
       ? {
+          schedule: newerSchedule(l.schedule, r.schedule),
           errors: Math.max(l.errors, r.errors),
           seen: Math.max(l.seen, r.seen),
           lastErrorAt: Math.max(l.lastErrorAt, r.lastErrorAt),

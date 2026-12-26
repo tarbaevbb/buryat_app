@@ -25,13 +25,9 @@ export function buildSentenceTask(
   knownVocab: VocabItem[],
 ): BuildExercise | null {
   if (!sentence || sentence.needsReview) return null
-  // Сначала строгая сегментация: вся фраза из изученных блоков.
-  // Если не выходит — разрешаем одно незнакомое слово готовой плиткой:
-  // ученик не выводит его сам, но собирает порядок. Полностью собирать
-  // фразу из одних незнакомых плиток смысла нет.
-  let segmentation = segmentSentence(sentence.bxr, knownVocab, 0)
-  if (!segmentation) segmentation = segmentSentence(sentence.bxr, knownVocab, 1)
-  if (!segmentation || segmentation.chunks.length < 2) {
+  const segmentation = segmentSentence(sentence.bxr, knownVocab)
+  if (!segmentation) return null
+  if (segmentation.chunks.length < 2) {
     // Фраза изучается целиком («Үглөөнэй мэндэ!» — одна карточка): собирать
     // по блокам нечего. Если слов немного, даём их готовыми плитками —
     // это тренирует порядок слов, а не догадку.
@@ -46,8 +42,7 @@ export function buildSentenceTask(
       answer: sentence.bxr,
       tokens: buildTiles(words, rng, extraPool),
       sentenceId: sentence.id,
-      // Фраза изучается целиком: отдельных слов словаря здесь нет.
-      relatedVocabIds: [],
+      relatedVocabIds: segmentation.vocabIds,
     }
   }
   const extraPool = knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)

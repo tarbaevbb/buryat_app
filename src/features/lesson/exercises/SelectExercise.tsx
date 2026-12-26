@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
+import { Pronunciation } from '../../../components/Pronunciation'
+import type { AnswerProps } from '../checkpoint'
+import { Material } from '../material'
+import { AnswerHint } from '../AnswerHint'
+import { useContext, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { SelectExercise } from '../../../data/types'
 import { normalize } from '../../../lib/normalize'
 import { OptionCard } from '../../../components/Button'
 import { feedback, primeFeedback } from '../../../lib/feedback'
 
-interface Props {
+interface Props extends AnswerProps {
   exercise: SelectExercise
   checked: boolean
   onWrong: () => void
@@ -16,18 +20,14 @@ interface Props {
  * Выбор правильного варианта. Неверный тап помечает плитку красным и разрешает
  * попробовать снова — задание не «закрывается» ошибкой.
  */
-export function SelectExerciseView({ exercise, checked, onWrong, onCorrect }: Props) {
-  const [wrongPicks, setWrongPicks] = useState<string[]>([])
+export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draft, onDraft }: Props) {
+  const material = useContext(Material)
+  const [wrongPicks, setWrongPicks] = useState<string[]>(draft?.wrongPicks ?? [])
   /** Плитка, которую нужно «тряхнуть» — ключ кадра анимации. */
   const [shaking, setShaking] = useState<{ option: string; key: number } | null>(null)
   const acceptedAnswers = exercise.acceptedAnswers ?? [exercise.answer]
   const isAcceptedAnswer = (option: string) =>
     acceptedAnswers.some((answer) => normalize(option) === normalize(answer))
-
-  useEffect(() => {
-    setWrongPicks([])
-    setShaking(null)
-  }, [exercise.id])
 
   const pick = (option: string) => {
     if (checked || wrongPicks.includes(option)) return
@@ -43,6 +43,7 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect }: Pr
     }
 
     feedback('wrong')
+    onDraft?.({ wrongPicks: [...wrongPicks, option] })
     setWrongPicks((prev) => [...prev, option])
     setShaking({ option, key: Date.now() })
     onWrong()
@@ -70,8 +71,26 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect }: Pr
       )}
       <div className="mb-6 rounded-2xl bg-tg-secondary-bg p-5 text-center">
         <p className="text-2xl font-black leading-snug">{exercise.prompt}</p>
+        {(exercise.promptLang === 'bxr' || checked) && (
+          <Pronunciation
+            kind={exercise.sentenceId ? 'sentence' : 'word'}
+            id={exercise.sentenceId ?? exercise.vocabId}
+            text={exercise.promptLang === 'bxr' ? exercise.prompt : exercise.answer}
+          />
+        )}
       </div>
 
+      {!checked && (
+        <AnswerHint
+          word={
+            exercise.sentenceId
+              ? material.sentences.get(exercise.sentenceId)
+              : material.vocab.get(exercise.vocabId)
+          }
+          picked={wrongPicks.at(-1)}
+          reverse={exercise.promptLang === 'ru'}
+        />
+      )}
       <div className="grid gap-3">
         {exercise.options.map((option, i) => {
           const isWrong = wrongPicks.includes(option)

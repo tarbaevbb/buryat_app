@@ -147,6 +147,19 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- Schedule survives a stale snapshot and an old client without the new fields.
+do $$
+declare snap jsonb;
+begin
+  snap := public.fn_push_progress('{"wordStats":{"ger":{"seen":3,"schedule":{"at":1000,"step":3}}}}');
+  if snap #>> '{wordStats,ger,schedule,step}' is distinct from '3' then raise exception 'schedule missing'; end if;
+  perform public.fn_award_review(0,1,'{"ger":{"seen":4,"errors":1,"schedule":{"at":2000,"step":0}}}');
+  perform public.fn_push_progress('{"wordStats":{"ger":{"seen":3,"schedule":{"at":1000,"step":3}}}}');
+  perform public.fn_push_progress('{"wordStats":{"ger":{"seen":5}}}');
+  snap := public.fn_sync_progress(auth.uid(),0,0,0,0);
+  if snap #>> '{wordStats,ger,schedule,step}' is distinct from '0' then raise exception 'lapse lost'; end if;
+end $$;
+
 -- 8. Сброс: XP, серия, уроки и статистика очищаются, сердца — полный запас.
 -- ---------------------------------------------------------------------
 do $$

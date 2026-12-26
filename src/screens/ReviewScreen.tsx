@@ -1,9 +1,14 @@
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useBackButton } from '../telegram/hooks'
+import { useToday } from '../hooks/useToday'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { TopBar } from '../components/TopBar'
+import { Pronunciation } from '../components/Pronunciation'
+import { AnswerHint } from '../features/lesson/AnswerHint'
 import { OptionCard } from '../components/Button'
 import { useProgress } from '../store/progressStore'
-import { pickReviewWords } from '../lib/srs'
+import { pickReviewWords, weakWords, knownWords } from '../lib/srs'
 import { normalize } from '../lib/normalize'
 import { reviewXp } from '../lib/progress'
 import { feedback, primeFeedback } from '../lib/feedback'
@@ -16,17 +21,41 @@ import type { VocabItem } from '../data/types'
 const reviewXpLocalPreview = reviewXp
 
 /**
- * Повторение: тренажёр по словам, где чаще всего были ошибки.
+ * По умолчанию повторяем по расписанию. Из профиля можно начать досрочно.
  * Формат — «выбери перевод», 10 слов за подход.
  */
 export function ReviewScreen() {
+  const location = useLocation()
+  return <ReviewRound key={location.search} />
+}
+
+function ReviewRound() {
   const wordStats = useProgress((s) => s.wordStats)
   const recordWord = useProgress((s) => s.recordWord)
   const awardReview = useAwardReview()
-  const [round, setRound] = useState(0)
+  const today = useToday()
+  const [params] = useSearchParams()
+  const list = params.get('list')
+  const selected = list === 'selected' ? new Set((params.get('words') ?? '').split(',')) : null
+  const manual = list === 'weak' || list === 'known' || selected !== null
+  const navigate = useNavigate()
+  const location = useLocation()
+  const back = () => {
+    if (location.state?.fromDictionary) navigate(-1)
+    else navigate('/profile/known-words', { replace: true })
+  }
+  useBackButton(manual, back)
+  const [practiced, setPracticed] = useState<Set<string>>(() => new Set())
+  const candidates = manual
+    ? (list === 'weak' ? weakWords(wordStats) : knownWords(wordStats))
+        .filter(({ id }) => !selected || selected.has(id))
+        .map(({ item }) => item)
+        .filter((item): item is VocabItem => Boolean(item && !item.needsReview && !practiced.has(item.id)))
+    : pickReviewWords(wordStats, 10, today)
   const [index, setIndex] = useState(0)
   const [wrongPicks, setWrongPicks] = useState<string[]>([])
-  const [solved, setSolved] = useState(0)
+  const [errors, setErrors] = useState(0)
+  const [revealed, setRevealed] = useState(false)
   /** Сколько слов закрыто с первой попытки — для награды. */
   const [firstTry, setFirstTry] = useState(0)
   const firstTryRef = useRef(true)
@@ -37,8 +66,8 @@ export function ReviewScreen() {
    * один раз при старте подхода: если бы список зависел от живого `wordStats`,
    * он пересобирался бы после каждого ответа и текущее слово «перескакивало».
    */
-  const [words, setWords] = useState<VocabItem[]>(() => pickReviewWords(wordStats, 10, 1))
-  const seenWordStatsRef = useRef(wordStats)
+  const [batch, setBatch] = useState<VocabItem[] | null>(null)
+  const words = batch ?? candidates.slice(0, 10)
 
   const current: VocabItem | undefined = words[index]
 
@@ -47,8 +76,10 @@ export function ReviewScreen() {
     const acceptedAnswers = [current.ru, ...(current.ruAlternatives ?? [])]
     const answerKeys = new Set(acceptedAnswers.map(normalize))
     const pool = [...course.vocab.values()].filter((v) => {
-      if (v.needsReview || v.pos !== current.pos || (seenWordStatsRef.current[v.id]?.seen ?? 0) === 0) return false
-      return ![v.ru, ...(v.ruAlternatives ?? [])].some((translation) => answerKeys.has(normalize(translation)))
+      if (v.needsReview || (wordStats[v.id]?.seen ?? 0) === 0) return false
+      return ![v.ru, ...(v.ruAlternatives ?? [])].some((translation) =>
+        answerKeys.has(normalize(translation)),
+      )
     })
     const rng = makeRng(index + current.id.length)
     const wrongAnswers: string[] = []
@@ -59,21 +90,21 @@ export function ReviewScreen() {
       if (keys.some((key) => !key || seen.has(key))) continue
       keys.forEach((key) => seen.add(key))
       wrongAnswers.push(candidate.ru)
-      if (wrongAnswers.length >= Math.max(1, 4 - acceptedAnswers.length)) break
+      if (wrongAnswers.length >= 3) break
     }
-    return shuffle([...acceptedAnswers, ...wrongAnswers], rng)
-  }, [current, index])
+    return shuffle([current.ru, ...wrongAnswers], rng)
+  }, [current, index, wordStats])
 
   const pick = (option: string) => {
     if (!current || wrongPicks.includes(option)) return
+    if (!batch) setBatch(words)
     primeFeedback()
 
     const acceptedAnswers = [current.ru, ...(current.ruAlternatives ?? [])]
     if (acceptedAnswers.some((answer) => normalize(option) === normalize(answer))) {
       feedback('correct')
       recordWord(current.id, true)
-      seenWordStatsRef.current = useProgress.getState().wordStats
-      setSolved((n) => n + 1)
+      setRevealed(false)
       if (firstTryRef.current) setFirstTry((n) => n + 1)
       firstTryRef.current = true
       setWrongPicks([])
@@ -82,6 +113,7 @@ export function ReviewScreen() {
     }
 
     feedback('wrong')
+    setErrors((n) => n + 1)
     recordWord(current.id, false)
     firstTryRef.current = false
     setWrongPicks((p) => [...p, option])
@@ -103,14 +135,13 @@ export function ReviewScreen() {
 
   const restart = () => {
     // Новый подход — фиксируем свежую статистику и новый набор слов.
-    seenWordStatsRef.current = useProgress.getState().wordStats
-    setWords(pickReviewWords(seenWordStatsRef.current, 10, round + 2))
+    if (manual) setPracticed(new Set([...practiced, ...words.map((w) => w.id)]))
+    setBatch(null)
     awardedRef.current = false
     firstTryRef.current = true
-    setRound((r) => r + 1)
     setIndex(0)
     setWrongPicks([])
-    setSolved(0)
+    setErrors(0)
     setFirstTry(0)
   }
 
@@ -120,14 +151,28 @@ export function ReviewScreen() {
 
       <main className="flex-1 px-4 pb-8">
         <div className="mb-5 flex items-center gap-2">
-          <RefreshCw size={20} className="text-brand" />
+          {manual ? (
+            <button
+              onClick={back}
+              type="button"
+              aria-label="Назад к словам"
+              className="flex size-11 items-center justify-center rounded-full active:bg-tg-secondary-bg"
+            >
+              <ArrowLeft size={22} />
+            </button>
+          ) : (
+            <RefreshCw size={20} className="text-brand" />
+          )}
           <h1 className="text-lg font-black">Повторение</h1>
         </div>
 
         {noWords && (
           <p className="rounded-2xl bg-tg-secondary-bg p-4 text-sm text-tg-hint">
-            Пока нечего повторять — пройдите пару уроков, и здесь появятся слова,
-            которые стоит закрепить.
+            {selected
+              ? 'Нет доступных слов в этой подборке.'
+              : Object.keys(wordStats).length
+                ? 'На сегодня всё. Новые слова появятся по расписанию.'
+                : 'Пройдите первый урок, чтобы появились слова для повторения.'}
           </p>
         )}
 
@@ -141,14 +186,22 @@ export function ReviewScreen() {
             <p className="mt-1 text-sm font-bold text-gold">
               +{reviewXpLocalPreview(firstTry, words.length)} XP
             </p>
-            <button
-              type="button"
-              onClick={restart}
-              style={{ ['--btn-shadow' as string]: 'var(--color-brand-shadow)' }}
-              className="btn-3d no-select mt-4 w-full bg-brand py-3 text-white"
-            >
-              Ещё подход
-            </button>
+            {candidates.some((item) => !words.includes(item)) ? (
+              <button
+                type="button"
+                onClick={restart}
+                style={{ ['--btn-shadow' as string]: 'var(--color-brand-shadow)' }}
+                className="btn-3d no-select mt-4 w-full bg-brand py-3 text-white"
+              >
+                Ещё подход
+              </button>
+            ) : manual ? (
+              <button type="button" onClick={back} className="mt-3 p-2 text-sm font-bold text-tg-link">
+                К списку слов
+              </button>
+            ) : (
+              <p className="mt-3 text-sm">На сегодня всё!</p>
+            )}
           </div>
         )}
 
@@ -158,26 +211,62 @@ export function ReviewScreen() {
               {index + 1} из {words.length}
             </p>
             <div className="mb-5 rounded-2xl bg-tg-secondary-bg p-5 text-center">
-              <p className="text-2xl font-black">{current.bxr}</p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <p lang="bxr" className="min-w-0 break-words text-2xl font-black">
+                  {current.bxr}
+                </p>
+                <Pronunciation kind="word" id={current.id} text={current.bxr} />
+              </div>
             </div>
             <div className="grid gap-3">
-              {options.map((option) => {
-                const isWrong = wrongPicks.includes(option)
-                return (
-                  <OptionCard
-                    key={option}
-                    state={isWrong ? 'wrong' : 'idle'}
-                    disabled={isWrong}
-                    onClick={() => pick(option)}
+              {options.length === 1 ? (
+                revealed ? (
+                  <>
+                    <p className="text-center font-bold">{current.ru}</p>
+                    <button className="rounded-xl bg-brand/10 p-3" onClick={() => pick(current.ru)}>
+                      Вспомнил
+                    </button>
+                    <button
+                      className="rounded-xl bg-danger/10 p-3"
+                      onClick={() => {
+                        recordWord(current.id, false)
+                        firstTryRef.current = false
+                        setErrors((n) => n + 1)
+                        pick(current.ru)
+                      }}
+                    >
+                      Не вспомнил
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="rounded-xl bg-brand/10 p-3"
+                    onClick={() => {
+                      setBatch(words)
+                      setRevealed(true)
+                    }}
                   >
-                    {option}
-                  </OptionCard>
+                    Показать перевод
+                  </button>
                 )
-              })}
+              ) : (
+                options.map((option) => {
+                  const isWrong = wrongPicks.includes(option)
+                  return (
+                    <OptionCard
+                      key={option}
+                      state={isWrong ? 'wrong' : 'idle'}
+                      disabled={isWrong}
+                      onClick={() => pick(option)}
+                    >
+                      {option}
+                    </OptionCard>
+                  )
+                })
+              )}
             </div>
-            <p className="mt-4 text-center text-xs text-tg-hint">
-              Ошибок за подход: {words.length - solved}
-            </p>
+            {wrongPicks.length > 0 && <AnswerHint word={current} picked={wrongPicks.at(-1)} />}
+            <p className="mt-4 text-center text-xs text-tg-hint">Ошибок за подход: {errors}</p>
           </>
         )}
       </main>

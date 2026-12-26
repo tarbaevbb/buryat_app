@@ -1,4 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { isWeak } from '../../lib/wordSchedule'
+import {
+  clearCheckpoint,
+  readCheckpoint,
+  saveCheckpoint,
+  type Checkpoint,
+  type AnswerDraft,
+} from './checkpoint'
+import { hashString } from '../../lib/rng'
+import { useLessonAnalytics } from '../../hooks/useLessonAnalytics'
+import { rememberMistake, type Mistakes } from './mistakes'
+import { MistakeDrill } from './MistakeDrill'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { generateExercises, exerciseVocabIds } from '../../data/exercises'
@@ -30,21 +42,98 @@ interface Props {
  * не показывается (иначе их было бы две). В браузере — обычная кнопка.
  */
 export function LessonScreen({ lessonId, onExit }: Props) {
-  const lesson = useMemo(() => getLesson(lessonId), [lessonId])
-  // Набор заданий фиксируется на старте урока. Статистику слов и номер
-  // попытки читаем напрямую из стора, чтобы не подписываться на них:
-  // иначе ответ на задание менял бы `wordStats` и набор пересобирался.
-  const exercises = useMemo(() => {
-    const state = useProgress.getState()
-    return generateExercises(lessonId, 10, {
-      wordStats: state.wordStats,
-      attempt: state.lessonAttempts[lessonId] ?? 0,
-    })
-  }, [lessonId])
+  const revision = useProgress((s) => s.progressRevision)
+  const [initial] = useState(() => readCheckpoint(lessonId, useProgress.getState()))
+  const saved = initial?.revision === revision ? initial : undefined
+  const [choice, choose] = useState<'resume' | 'fresh'>()
+  if (saved && !choice)
+    return <ResumeChoice saved={saved} lessonId={lessonId} onExit={onExit} choose={choose} />
+  return (
+    <ActiveLesson
+      key={revision ?? 'initial'}
+      lessonId={lessonId}
+      onExit={onExit}
+      saved={choice === 'resume' ? saved : undefined}
+    />
+  )
+}
 
+function ResumeChoice({
+  lessonId,
+  onExit,
+  saved,
+  choose,
+}: Props & { saved: Checkpoint; choose: (mode: 'resume' | 'fresh') => void }) {
+  useBackButton(true, onExit)
+  const { index, phase } = saved.position
+  const completed = index + Number(phase === 'checked')
+  const lesson = getLesson(lessonId)
+  return (
+    <main className="pt-safe mx-auto max-w-md px-5 pb-10">
+      <h1 className="mt-10 text-2xl font-black">Продолжить урок?</h1>
+      <div className="my-6 rounded-2xl border-2 border-tg-secondary-bg p-4">
+        <p className="text-sm text-tg-hint" lang="bxr">
+          {lesson?.titleBxr}
+        </p>
+        <p className="text-lg font-bold">{lesson?.title}</p>
+        <div className="my-3 h-3 overflow-hidden rounded-full bg-tg-secondary-bg">
+          <div
+            className="h-full rounded-full bg-brand"
+            style={{ width: (completed / saved.total) * 100 + '%' }}
+          />
+        </div>
+        <div className="flex flex-wrap justify-between gap-2 text-sm font-semibold">
+          <span>
+            Выполнено {completed} из {saved.total}
+          </span>
+          <span className="text-tg-hint">Ошибок · {saved.position.mistakes}</span>
+        </div>
+      </div>
+      <button
+        className="w-full rounded-2xl bg-brand p-4 font-bold text-white"
+        onClick={() => choose('resume')}
+      >
+        Продолжить
+      </button>
+      <button
+        className="mt-3 w-full rounded-2xl bg-tg-secondary-bg p-4 font-bold"
+        onClick={() => {
+          clearCheckpoint(lessonId)
+          choose('fresh')
+        }}
+      >
+        Начать заново
+      </button>
+      <p className="mt-2 text-sm text-tg-hint">
+        При новом старте статистика ответов сохранится. Потраченные сердца не вернутся.
+      </p>
+      <button className="mt-4 w-full p-3 font-bold text-sky" onClick={onExit}>
+        К урокам
+      </button>
+    </main>
+  )
+}
+
+function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint }) {
+  const lesson = getLesson(lessonId)
+  const [options] = useState(() => {
+    const state = useProgress.getState()
+    return (
+      saved?.options ?? {
+        wordStats: Object.fromEntries(Object.entries(state.wordStats).filter(([, stat]) => isWeak(stat))),
+        attempt: state.lessonAttempts[lessonId] ?? 0,
+      }
+    )
+  })
+  const exercises = useMemo(() => generateExercises(lessonId, 10, options), [lessonId, options])
+  const signature = useMemo(() => hashString(JSON.stringify(exercises)), [exercises])
+  const [answer, setAnswer] = useState<AnswerDraft>(saved?.answer ?? {})
+  const missed = useRef<Checkpoint['missed']>(saved?.missed.slice() ?? [])
+  const [saveFailed, setSaveFailed] = useState(false)
   const cards = useMemo(() => (lesson ? introductions(course, lesson, exercises) : []), [lesson, exercises])
-  const [cardIndex, setCardIndex] = useState(0)
+  const [cardIndex, setCardIndex] = useState(saved?.cardIndex ?? 0)
   const session = useSession()
+  useLessonAnalytics(session)
   const card = cards[session.index]?.[cardIndex]
   const { start, submitCorrect, submitWrong, next, clear } = session
   const loseHeart = useProgress((s) => s.loseHeart)
@@ -54,18 +143,54 @@ export function LessonScreen({ lessonId, onExit }: Props) {
   const recordAttempt = useProgress((s) => s.recordAttempt)
   const awardLesson = useAwardLesson()
 
-  const [outOfHearts, setOutOfHearts] = useState(false)
+  const [outOfHearts, setOutOfHearts] = useState(hearts <= 0)
   const [confirmedExit, setConfirmedExit] = useState(false)
+  const mistakes = useRef<Mistakes>(new Map())
+  const [reviewed, setReviewed] = useState(false)
   const awardedRef = useRef(false)
   const previousScore = useMemo(() => useProgress.getState().lessons[lessonId]?.score ?? 0, [lessonId])
   const lastAward = useProgress((s) => s.lastAward)
   const inTelegram = isTelegram()
 
   useEffect(() => {
-    start(lessonId, exercises)
+    mistakes.current.clear()
+    if (saved) {
+      const { attemptId, index, phase, results, hadError, mistakes: count, firstTry } = saved.position
+      useSession.setState({
+        lessonId,
+        exercises,
+        attemptId,
+        index,
+        phase,
+        results,
+        hadError,
+        mistakes: count,
+        firstTry,
+      })
+      for (const error of saved.missed)
+        rememberMistake(mistakes.current, exercises[error.index], course, error.pairId)
+    } else start(lessonId, exercises)
+    setReviewed(false)
     awardedRef.current = false
     return () => clear()
-  }, [lessonId, exercises, start, clear])
+  }, [lessonId, exercises, start, clear, saved])
+
+  useLayoutEffect(() => {
+    if (session.lessonId !== lessonId || session.exercises !== exercises || session.phase === 'done') return
+    const { attemptId, index, phase, results, hadError, mistakes, firstTry } = session
+    if (!index && !results.length && !cardIndex && !mistakes && !Object.keys(answer).length) return
+    const success = saveCheckpoint({
+      position: { lessonId, attemptId, index, phase, results, hadError, mistakes, firstTry },
+      signature,
+      total: exercises.length,
+      options,
+      cardIndex,
+      answer,
+      missed: missed.current,
+      revision: useProgress.getState().progressRevision,
+    })
+    setSaveFailed(!success)
+  }, [session, lessonId, exercises, signature, options, cardIndex, answer])
 
   // Пока идёт урок, запрещаем вертикальные свайпы и просим подтверждение
   // при закрытии: случайный свайп не должен сбрасывать прогресс.
@@ -81,24 +206,31 @@ export function LessonScreen({ lessonId, onExit }: Props) {
     ? Math.round(((session.index + (session.phase === 'checked' ? 1 : 0)) / session.exercises.length) * 100)
     : 0
 
-  const handleWrong = useCallback(() => {
-    if (!current || useSession.getState().phase !== 'answering') return
-    submitWrong()
-    loseHeart()
-    if (heartsNow() <= 0) {
-      feedback('heartLost')
-      setOutOfHearts(true)
-    }
-    exerciseVocabIds(current).forEach((id) => recordWord(id, false))
-  }, [submitWrong, loseHeart, heartsNow, current, recordWord])
+  const handleWrong = useCallback(
+    (pairId?: string) => {
+      if (!current || useSession.getState().phase !== 'answering') return
+      missed.current.push({ index: useSession.getState().index, pairId })
+      submitWrong()
+      loseHeart()
+      if (heartsNow() <= 0) {
+        feedback('heartLost')
+        setOutOfHearts(true)
+      }
+      const wordId = rememberMistake(mistakes.current, current, course, pairId)
+      if (wordId) recordWord(wordId, false)
+    },
+    [submitWrong, loseHeart, heartsNow, current, recordWord],
+  )
 
   const handleCorrect = useCallback(() => {
     if (!current || useSession.getState().phase !== 'answering') return
-    exerciseVocabIds(current).forEach((id) => recordWord(id, true))
+    const ids = new Set(exerciseVocabIds(current))
+    if (current.kind === 'match' || ids.size === 1 || !useSession.getState().hadError)
+      ids.forEach((id) => recordWord(id, true))
     // Точность считаем по заданию: одна попытка на задание,
     // в минус идёт, если в этом задании была ошибка.
     recordAttempt(useSession.getState().hadError)
-    submitCorrect([])
+    submitCorrect([...ids])
   }, [submitCorrect, current, recordWord, recordAttempt])
 
   const summary = useMemo(() => sessionSummary(session, previousScore), [session, previousScore])
@@ -108,6 +240,7 @@ export function LessonScreen({ lessonId, onExit }: Props) {
     if (!lesson || awardedRef.current) return
     awardedRef.current = true
     awardLesson({ lessonId, summary, attemptId: session.attemptId })
+    clearCheckpoint(lessonId)
   }, [lesson, lessonId, summary, awardLesson, session.attemptId])
 
   // Награда начисляется ровно один раз при завершении урока.
@@ -131,21 +264,30 @@ export function LessonScreen({ lessonId, onExit }: Props) {
       return
     }
     setCardIndex(0)
+    setAnswer({})
     next()
   }, [finished, next, onExit, card])
 
   useMainButton({
     text: card ? 'Запомнил' : isLast ? 'Завершить' : 'Продолжить',
-    visible: !finished && (Boolean(card) || session.phase === 'checked'),
+    visible:
+      !confirmedExit &&
+      !(outOfHearts && hearts <= 0) &&
+      !finished &&
+      (Boolean(card) || session.phase === 'checked'),
     enabled: true,
     onClick: mainAction,
   })
 
   const backAction = useCallback(() => {
+    if (finished || (outOfHearts && hearts <= 0)) {
+      onExit()
+      return
+    }
     primeFeedback()
     feedback('tap')
     setConfirmedExit(true)
-  }, [])
+  }, [finished, outOfHearts, hearts, onExit])
   useBackButton(true, backAction)
 
   if (!lesson) {
@@ -188,13 +330,17 @@ export function LessonScreen({ lessonId, onExit }: Props) {
   }
 
   if (finished) {
+    if (mistakes.current.size && !reviewed)
+      return <MistakeDrill mistakes={mistakes.current} finish={() => setReviewed(true)} />
     const confirmed = lastAward?.id === session.attemptId
-    return <LessonResultSheet
-      summary={confirmed ? { ...summary, xp: lastAward.xp } : summary}
-      pending={syncLessons && !confirmed}
-      lesson={lesson}
-      onContinue={onExit}
-    />
+    return (
+      <LessonResultSheet
+        summary={confirmed ? { ...summary, xp: lastAward.xp } : summary}
+        pending={syncLessons && !confirmed}
+        lesson={lesson}
+        onContinue={onExit}
+      />
+    )
   }
 
   if (!current) {
@@ -238,6 +384,9 @@ export function LessonScreen({ lessonId, onExit }: Props) {
           <>
             {current.kind === 'select' && (
               <SelectExerciseView
+                key={session.index}
+                draft={answer}
+                onDraft={setAnswer}
                 exercise={current}
                 checked={session.phase === 'checked'}
                 onWrong={handleWrong}
@@ -246,6 +395,9 @@ export function LessonScreen({ lessonId, onExit }: Props) {
             )}
             {current.kind === 'build' && (
               <BuildExerciseView
+                key={session.index}
+                draft={answer}
+                onDraft={setAnswer}
                 exercise={current}
                 checked={session.phase === 'checked'}
                 onWrong={handleWrong}
@@ -254,6 +406,9 @@ export function LessonScreen({ lessonId, onExit }: Props) {
             )}
             {current.kind === 'match' && (
               <MatchExerciseView
+                key={session.index}
+                draft={answer}
+                onDraft={setAnswer}
                 exercise={current}
                 checked={session.phase === 'checked'}
                 onWrong={handleWrong}
@@ -289,7 +444,11 @@ export function LessonScreen({ lessonId, onExit }: Props) {
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 p-6">
           <div className="w-full max-w-sm rounded-2xl bg-tg-bg p-5 text-center">
             <h3 className="mb-2 text-lg font-black">Выйти из урока?</h3>
-            <p className="mb-5 text-sm text-tg-hint">Прогресс этого урока не сохранится.</p>
+            <p className="mb-5 text-sm text-tg-hint">
+              {saveFailed
+                ? 'Не удалось сохранить место в уроке на этом устройстве.'
+                : 'Продолжить можно будет на этом устройстве.'}
+            </p>
             <div className="flex gap-3">
               <button
                 type="button"

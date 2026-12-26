@@ -1,3 +1,9 @@
+import { ChevronRight, GraduationCap, Languages } from 'lucide-react'
+import { ResumeLesson } from '../features/lesson/ResumeLesson'
+import { examBests } from '../features/exam/records'
+import { medal } from '../features/exam/questions'
+import { dueWords } from '../lib/srs'
+import { useToday } from '../hooks/useToday'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { course } from '../data/course'
@@ -13,6 +19,9 @@ import type { Lesson } from '../data/types'
  */
 export function LearnPathScreen() {
   const navigate = useNavigate()
+  const today = useToday()
+  const best = examBests()
+  const due = useProgress((s) => dueWords(s.wordStats, today).length)
   const lessons = useProgress((s) => s.lessons)
 
   // Сохранённые результаты старой версии могут идти с пропусками.
@@ -28,11 +37,39 @@ export function LearnPathScreen() {
           <Hearts />
         </div>
 
+        <ResumeLesson />
+
+        {due > 0 && (
+          <button
+            type="button"
+            onClick={() => navigate('/review')}
+            className="mb-5 flex w-full items-center justify-between gap-3 rounded-2xl bg-brand/10 p-4 text-left font-bold"
+          >
+            <span>Повторить сегодня · {due}</span>
+            <span className="text-brand">Начать →</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => navigate('/language-practice')}
+          className="mb-5 flex w-full items-center gap-3 rounded-2xl border-2 border-tg-secondary-bg px-4 py-3 text-left"
+        >
+          <Languages className="shrink-0 text-brand" size={24} aria-hidden />
+          <span className="flex-1">
+            <span className="block font-bold">Бурятский тренажёр</span>
+            <span className="block text-xs text-tg-hint">Ү, Ө, Һ · гласные · окончания · ввод</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-tg-hint" aria-hidden />
+        </button>
+
         {course.units.map((unit) => {
           const unitLessons: Lesson[] = unit.lessonIds
             .map((id) => course.lessons.find((l) => l.id === id))
             .filter((l): l is Lesson => Boolean(l))
           const done = unitLessons.filter((l) => lessons[l.id]).length
+          const unlocked = done === unitLessons.length
+          const record = best[unit.id]
 
           return (
             <section key={unit.id} className="mb-8">
@@ -84,6 +121,25 @@ export function LearnPathScreen() {
                   </motion.div>
                 ))}
               </div>
+              <button
+                type="button"
+                disabled={!unlocked}
+                onClick={() => navigate('/exam/' + unit.id)}
+                className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-tg-secondary-bg p-4 text-left disabled:text-tg-hint"
+              >
+                <GraduationCap aria-hidden className="shrink-0" size={26} />
+                <span className="flex-1">
+                  <span className="block font-black">Мини-экзамен · Раздел {unit.index + 1}</span>
+                  <span className="text-sm">
+                    {!unlocked
+                      ? 'После всех уроков раздела'
+                      : record === undefined
+                        ? 'Проверить знания без подсказок'
+                        : 'Рекорд ' + record + '% ' + medal(record)}
+                  </span>
+                </span>
+                {unlocked && <ChevronRight size={18} aria-hidden />}
+              </button>
             </section>
           )
         })}

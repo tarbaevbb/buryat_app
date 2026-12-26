@@ -1,3 +1,4 @@
+import { VoiceEditor } from './VoiceEditor'
 import { ChevronDown, Settings, SlidersHorizontal, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { buildCourse, type Content } from '../data/course'
@@ -29,6 +30,8 @@ const banks: Bank[] = ['vocab', 'sentences']
 const key = (base: Snapshot) => 'draft:' + base.revision
 
 interface Workspace {
+  uploadVoice: (file: string, blob: Blob) => Promise<void>
+  analytics?: React.ReactNode
   users?: React.ReactNode
   saveDraft: (data: Content, revision: string) => Promise<string>
   logout: () => void
@@ -206,6 +209,30 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                     : 'Пока нет в уроках'}
                 </small>
               </div>
+              <label className="field">
+                Объяснение ошибки · необязательно
+                <input
+                  value={v.explanation ?? ''}
+                  maxLength={500}
+                  placeholder="Что поможет ученику запомнить правильный ответ?"
+                  onChange={(e) => {
+                    if (e.target.value) v.explanation = e.target.value
+                    else delete v.explanation
+                    commit()
+                  }}
+                />
+              </label>
+              <VoiceEditor
+                text={v.bxr}
+                recording={v.recording}
+                upload={workspace?.uploadVoice}
+                block={block}
+                attach={(clip) => {
+                  if (clip) v.recording = clip
+                  else delete v.recording
+                  commit()
+                }}
+              />
               {word && (
                 <details>
                   <summary>
@@ -372,6 +399,11 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
               {tab}
             </button>
           ))}
+          {workspace?.analytics && (
+            <button className={view === 'Аналитика' ? 'active' : ''} onClick={() => show('Аналитика')}>
+              Аналитика
+            </button>
+          )}
           {workspace?.users && (
             <button className={view === 'Пользователи' ? 'active' : ''} onClick={() => show('Пользователи')}>
               Пользователи
@@ -381,13 +413,15 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
             Изменения · {diff.length}
           </button>
         </header>
-        {view !== 'Пользователи' && notice && <p role="status">{notice}</p>}
-        {view !== 'Пользователи' && (
+        {view !== 'Аналитика' && view !== 'Пользователи' && notice && <p role="status">{notice}</p>}
+        {view !== 'Аналитика' && view !== 'Пользователи' && (
           <p>
             {unit.title} / {l.title}
           </p>
         )}
-        {view === 'Пользователи' ? (
+        {view === 'Аналитика' ? (
+          workspace?.analytics
+        ) : view === 'Пользователи' ? (
           workspace?.users
         ) : view === 'Сохранение' ? (
           <section>

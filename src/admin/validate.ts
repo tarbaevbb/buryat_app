@@ -1,3 +1,4 @@
+import { voiceName } from '../lib/recording'
 import { z } from 'zod'
 import { buildCourse, type Content } from '../data/course'
 import { generateExercises, exerciseVocabIds } from '../data/exercises'
@@ -5,7 +6,15 @@ import { normalize } from '../lib/normalize'
 
 const id = z.string().regex(/^[a-z0-9_]+$/)
 const text = z.string().refine((value) => value.trim().length > 0)
-const entry = { id, bxr: text, ru: text, tags: z.array(z.string()), needsReview: z.boolean().optional() }
+const entry = {
+  explanation: z.string().max(500).optional(),
+  recording: z.strictObject({ file: z.string().regex(voiceName), text }).optional(),
+  id,
+  bxr: text,
+  ru: text,
+  tags: z.array(z.string()),
+  needsReview: z.boolean().optional(),
+}
 const title = { id, title: text, titleBxr: text }
 const scene = z.strictObject({ prompt: text, choices: z.array(id).min(3), partnerId: id.optional() })
 const lesson = z.strictObject({
@@ -66,6 +75,10 @@ export function validate(input: unknown, previous?: Content) {
     for (const item of old ?? [])
       if (!ids.includes(item.id)) errors.push(name + ': нельзя удалить опубликованный ID ' + item.id)
   }
+  for (const item of [...data.vocab, ...data.sentences]) {
+    if (item.recording && item.recording.text !== item.bxr)
+      errors.push(item.id + ' · После изменения текста замените или уберите запись.')
+  }
   const learned = new Set<string>()
   for (const u of data.units) {
     if (
@@ -110,6 +123,20 @@ export function validate(input: unknown, previous?: Content) {
             Math.max(4, fresh.length) +
             '. Добавьте слова или включите другие типы заданий.',
         )
+      for (const id of fresh) {
+        const first = tasks.findIndex((t) => exerciseVocabIds(t, course).includes(id))
+        if (first < 0) continue
+        const task = tasks[first]
+        if (task.kind !== 'select' || task.vocabId !== id || task.promptLang !== 'bxr' || task.sentenceId) {
+          errors.push(name + ': для знакомства со словом ' + id + ' нужен выбор перевода')
+          continue
+        }
+        const gap = tasks.slice(first + 1).findIndex((t) => exerciseVocabIds(t, course).includes(id))
+        if (gap < 2 || gap > 4)
+          errors.push(
+            name + ': не удалось закрепить ' + id + ' через 2–4 задания. Добавьте слова для тренировки.',
+          )
+      }
       const covered = new Set(tasks.flatMap((t) => exerciseVocabIds(t, course)))
       const missing = fresh.filter((key) => !covered.has(key))
       if (missing.length) errors.push(name + ': без задания — ' + missing.join(', '))

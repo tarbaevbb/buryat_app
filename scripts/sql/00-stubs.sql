@@ -51,3 +51,16 @@ stable
 as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
+
+-- Only the bucket settings and the object policy are exercised in local PostgreSQL.
+create schema if not exists storage;
+create table if not exists storage.buckets (
+  id text primary key, name text not null, public boolean not null default false,
+  file_size_limit bigint, allowed_mime_types text[]
+);
+create table if not exists storage.objects (
+  bucket_id text references storage.buckets(id), name text not null, primary key(bucket_id,name)
+);
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated,anon;
+grant insert,update,delete,select on storage.objects to authenticated,anon;

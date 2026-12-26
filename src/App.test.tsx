@@ -78,7 +78,7 @@ it('после вводного раздела открывает один но�
       useProgress.getState().awardLesson({ lessonId:id, score:100, accuracy:100, xp:20 })
     }
     const {container} = renderAt('/')
-    const unlocked = Array.from(container.querySelectorAll('main button:not(:disabled)'))
+    const unlocked = Array.from(container.querySelectorAll('main button[aria-label^="Урок "]:not(:disabled)'))
     expect(unlocked).toHaveLength(intro.length + 2)
     expect(unlocked[intro.length].getAttribute('aria-label')).toContain(course.lessons[intro.length].title)
   } finally {

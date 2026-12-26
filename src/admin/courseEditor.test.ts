@@ -92,3 +92,24 @@ it('совмещает сборку предложений с диалогами
   expect(generate().some((t) => t.kind === 'build')).toBe(false)
   expect(generate().filter((t) => t.kind === 'select' && t.context)).toHaveLength(lesson.scenes!.length)
 })
+
+it('каждая карточка ведёт к прямому переводу и повторной проверке через 2–4 задания', () => {
+  const preview = buildCourse(structuredClone(original))
+  for (const source of [course, preview]) {
+    for (const lesson of source.lessons) {
+      for (const attempt of [0, 1, 2, 7]) {
+        const tasks = generateExercises(lesson.id, 10, { attempt }, source)
+        const cards = introductions(source, lesson, tasks)
+        expect(cards.flat()).toHaveLength(lesson.newVocabIds.length)
+        cards.forEach((words, index) => {
+          expect(words.length).toBeLessThanOrEqual(1)
+          for (const word of words) {
+            expect(tasks[index]).toMatchObject({kind:'select',promptLang:'bxr',prompt:word.bxr,vocabId:word.id})
+            const gap = tasks.slice(index+1).findIndex(t => exerciseVocabIds(t,source).includes(word.id))
+            expect([2,3,4], lesson.id+' '+word.id+' gap='+gap).toContain(gap)
+          }
+        })
+      }
+    }
+  }
+})

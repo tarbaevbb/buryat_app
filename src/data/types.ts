@@ -10,7 +10,12 @@ export type Pos =
   | 'sound'
   | 'letter'
 
-export interface VocabItem {
+export interface TeachingNotes {
+  explanation?: string
+  recording?: { file: string; text: string }
+}
+
+export interface VocabItem extends TeachingNotes {
   id: string
   /** Бурятское написание (кириллица, с ө/ү/һ). */
   bxr: string
@@ -25,7 +30,7 @@ export interface VocabItem {
   needsReview?: boolean
 }
 
-export interface SentenceItem {
+export interface SentenceItem extends TeachingNotes {
   id: string
   bxr: string
   ru: string

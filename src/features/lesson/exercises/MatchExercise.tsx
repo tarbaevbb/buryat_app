@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import type { AnswerProps } from '../checkpoint'
+import { Material } from '../material'
+import { AnswerHint } from '../AnswerHint'
+import { useContext, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { MatchExercise } from '../../../data/types'
 import { shuffle, makeRng, hashString } from '../../../lib/rng'
 import { feedback, primeFeedback } from '../../../lib/feedback'
 
-interface Props {
+interface Props extends AnswerProps {
   exercise: MatchExercise
   checked: boolean
-  onWrong: () => void
+  onWrong: (wordId: string) => void
   onCorrect: () => void
 }
 
@@ -24,7 +27,8 @@ interface Slot {
  * Сопоставление пар: слева бурятские слова, справа русские переводы.
  * Все пары найдены → onCorrect(). Неверная пара подсвечивается и гаснет.
  */
-export function MatchExerciseView({ exercise, checked, onWrong, onCorrect }: Props) {
+export function MatchExerciseView({ exercise, checked, onWrong, onCorrect, draft, onDraft }: Props) {
+  const material = useContext(Material)
   const seed = useMemo(() => hashString(exercise.id), [exercise.id])
   const left = useMemo<Slot[]>(
     () =>
@@ -53,18 +57,14 @@ export function MatchExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
     [exercise.pairs, seed],
   )
 
-  const [selected, setSelected] = useState<Slot | null>(null)
-  const [matched, setMatched] = useState<number[]>([])
+  const [selected, setSelected] = useState<Slot | null>(
+    () => [...left, ...right].find((s) => s.id === draft?.selected) ?? null,
+  )
+  const [matched, setMatched] = useState<number[]>(draft?.matched ?? [])
+  const [hint, setHint] = useState(draft?.tried)
   const [wrongPair, setWrongPair] = useState<string[]>([])
   /** Ключ кадра: меняется при каждой ошибке, чтобы анимация проигрывалась снова. */
   const [shakeKey, setShakeKey] = useState(0)
-
-  useEffect(() => {
-    setSelected(null)
-    setMatched([])
-    setWrongPair([])
-    setShakeKey(0)
-  }, [exercise.id])
 
   const total = exercise.pairs.length
   const done = matched.length === total
@@ -77,10 +77,12 @@ export function MatchExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
     if (!selected || selected.side === slot.side) {
       // Повторный тап по выделенной плитке снимает выделение.
       if (selected?.id === slot.id) {
+        onDraft?.({ matched })
         setSelected(null)
         return
       }
       feedback('tap')
+      onDraft?.({ matched, selected: slot.id })
       setSelected(slot)
       return
     }
@@ -88,6 +90,8 @@ export function MatchExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
     if (selected.pairIndex === slot.pairIndex) {
       feedback('correct')
       const next = [...matched, slot.pairIndex]
+      onDraft?.({ matched: next })
+      setHint(undefined)
       setMatched(next)
       setSelected(null)
       setWrongPair([])
@@ -99,7 +103,11 @@ export function MatchExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
     setWrongPair([selected.id, slot.id])
     setShakeKey((k) => k + 1)
     setSelected(null)
-    onWrong()
+    // Первую плитку ученик выбрал как вопрос, вторую — как ответ.
+    const id = exercise.pairs[selected.pairIndex].vocabId
+    onDraft?.({ matched, tried: id })
+    setHint(id)
+    onWrong(id)
   }
 
   const slotState = (slot: Slot): string => {
@@ -116,6 +124,7 @@ export function MatchExerciseView({ exercise, checked, onWrong, onCorrect }: Pro
         Найдено {matched.length} из {total}
       </p>
 
+      {hint && <AnswerHint word={material.vocab.get(hint)} picked="pair" />}
       <div className="grid grid-cols-2 gap-3">
         {[left, right].map((column, colIndex) => (
           <div key={colIndex} className="flex flex-col gap-3">
