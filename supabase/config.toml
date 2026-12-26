@@ -445,3 +445,7 @@ content_path = "./supabase/templates/editor-invite.html"
 # JWT проверяется в PostgREST при вызове editor_users от имени администратора.
 [functions.editor-invite]
 verify_jwt = false
+
+# Проверяет подпись и контекст OIDC GitHub Actions самостоятельно.
+[functions.release-notify]
+verify_jwt = false

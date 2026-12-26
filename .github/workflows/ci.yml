@@ -1,42 +1,45 @@
 name: CI
 
-# Проверки на каждый push в main, на любой pull request и вручную.
-# Локально то же самое: npm run verify
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
 
+# Не прерывать выпуск между миграцией и публикацией. Для PR достаточно последнего запуска.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  # -------------------------------------------------------------------
-  # Валидация самих workflow. GitHub отклоняет некорректный файл молча:
-  # запуск падает без job'ов и без логов, причину искать долго.
-  # actionlint ловит такие ошибки (например, недоступный контекст
-  # `secrets` в `environment.url`).
-  # -------------------------------------------------------------------
-  workflows:
+  secrets:
+    uses: ./.github/workflows/secrets.yml
+
+  codeql:
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+      security-events: write
+
+  workflow:
     name: Валидация workflow
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - name: actionlint
-        uses: docker://rhysd/actionlint:latest
-        with:
-          args: -color
+      - name: actionlint 1.7.12
+        run: |
+          archive=actionlint_1.7.12_linux_amd64.tar.gz
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v1.7.12/$archive" -o "$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum -c -
+          tar -xzf "$archive" actionlint
+          ./actionlint -color
 
-  # -------------------------------------------------------------------
-  # Линтер: ошибки стиля и потенциальные баги (react-hooks, a11y).
-  # Идёт первым — он самый быстрый и даёт обратную связь раньше остальных.
-  # -------------------------------------------------------------------
   lint:
     name: Линтер
     runs-on: ubuntu-latest
@@ -52,7 +55,7 @@ jobs:
         run: npm run lint
 
   # -------------------------------------------------------------------
-  # Типы и тесты: 170 тестов логики, курса, синхронизации и рендеринга.
+  # Типы и тесты: Проверки логики, курса, синхронизации и рендеринга.
   # -------------------------------------------------------------------
   test:
     name: Типы и тесты
@@ -67,22 +70,13 @@ jobs:
       - run: npm ci
       - name: Проверка типов приложения
         run: npm run typecheck
-      - name: Тесты
+      - name: Тесты и валидация content.json
         run: npm test
-      - name: Публикация отчёта о покрытии
-        if: always()
-        uses: actions/upload-artifact@v5
-        with:
-          name: coverage
-          path: coverage/
-          if-no-files-found: ignore
-          retention-days: 7
+      - name: Проверки релиза
+        run: node --test scripts/release/client.test.mjs
 
-  # -------------------------------------------------------------------
-  # Сборка + контроль размера бандла.
-  # -------------------------------------------------------------------
   build:
-    name: Сборка и размер бандла
+    name: Сборка и размер
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -92,23 +86,31 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Сборка
-        run: npm run build
-      - name: Лимиты размера
-        run: node scripts/check-bundle-size.mjs
-      - name: Сохранить артефакт сборки
-        uses: actions/upload-artifact@v5
+      - name: Автономная сборка
+        if: github.ref != 'refs/heads/main' || github.event_name == 'pull_request'
+        run: npm exec -- vite build
+        env:
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_ANON_KEY: ''
+      - name: Облачная сборка
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: node scripts/release/client.mjs build
+        env:
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || (github.repository == 'tarbaevbb/buryat_app' && 'hhzirdxijipjbrsimtec') || '' }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || (github.repository == 'tarbaevbb/buryat_app' && 'https://hhzirdxijipjbrsimtec.supabase.co') || '' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || (github.repository == 'tarbaevbb/buryat_app' && 'sb_publishable_0F5dLGPefLhjb7aWy6EBgA_74S780ju') || '' }}
+      - run: npm run size
+      - uses: actions/upload-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          name: dist
+          name: dist-${{ github.sha }}
           path: dist/
-          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
 
-  # -------------------------------------------------------------------
-  # Edge Function: Deno lint + проверка типов.
-  # Тесты этой функции прогоняются в job `test` (через vitest).
-  # -------------------------------------------------------------------
   deno:
-    name: Edge Function (Deno)
+    name: Edge Functions
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -116,112 +118,168 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Линтер
-        working-directory: supabase/functions/telegram-auth
-        run: deno lint
-      - name: Форматирование
-        working-directory: supabase/functions/telegram-auth
-        run: deno fmt --check
-      - name: Проверка типов
-        working-directory: supabase/functions/telegram-auth
-        run: deno check index.ts
-      - name: Editor invitations
-        working-directory: supabase/functions/editor-invite
-        run: deno fmt --check && deno lint && deno check index.ts
-      - name: Telegram bot
-        working-directory: supabase/functions/telegram-bot
-        run: deno fmt --check && deno lint && deno check index.ts
+      - name: Форматирование, линтер и типы
+        run: |
+          for dir in supabase/functions/*/; do
+            (cd "$dir" && deno fmt --check && deno lint && deno check index.ts) || exit 1
+          done
 
-  # -------------------------------------------------------------------
-  # Проверка SQL-миграций: синтаксис, повторный прогон, RLS и функции.
-  # Поднимаем Postgres и применяем миграцию дважды — она должна быть
-  # идемпотентной, иначе `db push` сломается на уже настроенном проекте.
-  # -------------------------------------------------------------------
   migrations:
-    name: Миграции Supabase
+    name: Миграции, каталог, RPC и права
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: buryat_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      PGPASSWORD: postgres
-      PGHOST: localhost
-      PGUSER: postgres
-      PGDATABASE: buryat_test
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm run check:migrations
 
-      # Заглушки объектов Supabase (auth.users, auth.uid(), роли и права
-      # по умолчанию) — те же, что использует локальный
-      # `npm run check:migrations`. Отдельные файлы, чтобы CI и локальный
-      # запуск проверяли ровно одно и то же.
-      - name: Заглушки Supabase
-        run: psql -v ON_ERROR_STOP=1 -q -f scripts/sql/00-stubs.sql
-
-      - name: Первый прогон миграций
-        run: |
-          for f in supabase/migrations/*.sql; do
-            echo "→ применяю $f"
-            psql -v ON_ERROR_STOP=1 -q -f "$f"
-          done
-
-      - name: Повторный прогон (идемпотентность)
-        run: |
-          for f in supabase/migrations/*.sql; do
-            echo "→ повторяю $f"
-            psql -v ON_ERROR_STOP=1 -q -f "$f"
-          done
-
-      - name: Схема, RLS и права
-        run: psql -v ON_ERROR_STOP=1 -q -f scripts/sql/10-schema.sql
-
-      - name: Поведение RPC
-        run: psql -v ON_ERROR_STOP=1 -q -f scripts/sql/20-behaviour.sql
-
-      # Проверки защиты: каждая попытка ниже раньше завершалась успешно
-      # и позволяла накрутить прогресс или испортить данные другому игроку.
-      - name: Защита от накрутки
-        run: psql -v ON_ERROR_STOP=1 -q -f scripts/sql/30-security.sql
-      - name: Проверка отчёта и прав бота
-        run: psql -v ON_ERROR_STOP=1 -q -f scripts/sql/40-bot.sql
-
-  # -------------------------------------------------------------------
-  # Итоговый job: один обязательный статус для branch protection.
-  # -------------------------------------------------------------------
   ci-ok:
     name: CI пройден
     if: always()
-    needs: [workflows, lint, test, build, deno, migrations]
+    needs: [workflow, lint, test, build, deno, migrations, secrets, codeql]
     runs-on: ubuntu-latest
     steps:
-      - name: Проверить результаты всех job
+      - name: Все проверки обязательны
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length == 8 and all(. == "success")' <<< "$RESULTS"
+
+  backend:
+    name: Supabase
+    needs: ci-ok
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: supabase
+      # Ссылку на конкретный проект задать здесь нельзя: `secrets`
+      # недоступны в `environment.url`. Даём общий вход в дашборд.
+      url: https://supabase.com/dashboard/projects
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || (github.repository == 'tarbaevbb/buryat_app' && 'hhzirdxijipjbrsimtec') || '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+
+      - name: Защита от повторного выпуска устаревшего коммита
         run: |
-          results=(
-            "workflows=${{ needs.workflows.result }}"
-            "lint=${{ needs.lint.result }}"
-            "test=${{ needs.test.result }}"
-            "build=${{ needs.build.result }}"
-            "deno=${{ needs.deno.result }}"
-            "migrations=${{ needs.migrations.result }}"
-          )
-          failed=0
-          for r in "${results[@]}"; do
-            echo "  $r"
-            case "$r" in *success*) ;; *) failed=1 ;; esac
-          done
-          if [ "$failed" -ne 0 ]; then
-            echo "Часть проверок не прошла."
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::error::Для выпуска выберите текущий коммит main"
             exit 1
           fi
-          echo "Все проверки прошли."
+      - name: Проверить доступ к Supabase
+        run: |
+          if [[ -z "$SUPABASE_ACCESS_TOKEN" || -z "$SUPABASE_PROJECT_ID" ]]; then
+            echo "::error::Для автоматического деплоя проверьте SUPABASE_ACCESS_TOKEN и SUPABASE_PROJECT_ID в GitHub Actions."
+            exit 1
+          fi
+
+      - name: Связать проект
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --yes
+
+      - name: Показать ожидающие миграции
+        run: supabase migration list --remote
+
+      - name: План миграций
+        run: supabase db push --remote --dry-run --yes
+
+      - name: Применить миграции
+        run: supabase db push --remote --yes
+
+      - name: Сверить рабочий каталог уроков с клиентом
+        run: |
+          node scripts/check-catalog.mjs > "$RUNNER_TEMP/catalog.sql"
+          supabase db query --remote --yes --file "$RUNNER_TEMP/catalog.sql"
+
+      - name: Оповещения о релизах
+        run: supabase functions deploy release-notify --no-verify-jwt --use-api --yes
+
+      # Функция вызывается до авторизации, поэтому verify_jwt = false
+      # (задано в supabase/config.toml и подтверждено флагом).
+      - name: Задеплоить Edge Function
+        run: supabase functions deploy telegram-auth --no-verify-jwt --use-api --yes
+
+      - name: Опубликовать Telegram-бота
+        run: supabase functions deploy telegram-bot --no-verify-jwt --use-api --yes
+
+      - name: Опубликовать приглашения редакторов
+        run: supabase functions deploy editor-invite --no-verify-jwt --use-api --yes
+
+  pages:
+    name: GitHub Pages
+    needs: backend
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: dist-${{ github.sha }}
+          path: dist
+      - run: jq -e --arg sha "$GITHUB_SHA" '.sha == $sha' dist/release.json
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+          name: pages-${{ github.run_attempt }}
+      - id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: pages-${{ github.run_attempt }}
+
+  smoke:
+    name: Проверка публикации
+    needs: pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v5
+        with:
+          name: dist-${{ github.sha }}
+          path: dist
+      - name: Приложение, редактор, версия и Supabase
+        run: node scripts/release/client.mjs smoke "$PAGES_URL"
+        env:
+          PAGES_URL: ${{ needs.pages.outputs.url }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || (github.repository == 'tarbaevbb/buryat_app' && 'hhzirdxijipjbrsimtec') || '' }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || (github.repository == 'tarbaevbb/buryat_app' && 'https://hhzirdxijipjbrsimtec.supabase.co') || '' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || (github.repository == 'tarbaevbb/buryat_app' && 'sb_publishable_0F5dLGPefLhjb7aWy6EBgA_74S780ju') || '' }}
+
+  notify:
+    name: Уведомление в Telegram
+    needs: [workflow, lint, test, build, deno, migrations, secrets, codeql, backend, pages, smoke]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'tarbaevbb/buryat_app'
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+      - name: Результат выпуска
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: node scripts/release/notify.mjs

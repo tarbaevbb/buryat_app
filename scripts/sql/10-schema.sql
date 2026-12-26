@@ -78,17 +78,7 @@ begin
   end loop;
 end $$;
 
--- Каталог уроков должен быть заполнен: без него награда не начисляется,
--- потому что fn_award_lesson требует существующий lesson_id.
-do $$
-declare n int;
-begin
-  select count(*) into n from public.lessons;
-  if n < 31 then
-    raise exception 'в каталоге уроков только %, ожидалось не меньше 31', n;
-  end if;
-end $$;
-
+-- Полная сверка уроков с content.json выполняется в scripts/check-catalog.mjs.
 -- У каждого раздела должно быть ровно одно повторение (контроль разбора
 -- в scripts/sync-lessons.mjs — если он «поедет», это заметится здесь).
 do $$

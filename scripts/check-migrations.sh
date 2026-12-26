@@ -60,9 +60,19 @@ apply_migrations() {
 
 echo "→ Применяю миграции"
 apply_migrations "прогон 1"
+node scripts/check-catalog.mjs | psql_run
 
 echo "→ Повторный прогон (миграции должны быть идемпотентны)"
 apply_migrations "прогон 2"
+node scripts/check-catalog.mjs | psql_run
+
+echo "→ Проверяю отклонение подмены ID при том же количестве уроков"
+# Подмена в ожидаемом наборе не меняет тестовую базу.
+changed=$(node scripts/check-catalog.mjs | sed 's/"id":"[a-z0-9_]*"/"id":"mismatch_fixture"/')
+if output=$(psql_run <<< "$changed" 2>&1) || [[ "$output" != *"mismatch_fixture"* ]]; then
+  echo "Проверка каталога пропустила подмену ID или вернула неожиданную ошибку"
+  exit 1
+fi
 
 echo "→ Проверяю схему, RLS и права"
 psql_file "$SQL_DIR/10-schema.sql"

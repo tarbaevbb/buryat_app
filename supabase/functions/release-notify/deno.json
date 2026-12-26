@@ -1,0 +1,5 @@
+{
+  "imports": { "jose": "npm:jose@6.3.1" },
+  "fmt": { "semiColons": false, "singleQuote": true, "lineWidth": 100 },
+  "compilerOptions": { "strict": true }
+}

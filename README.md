@@ -1,7 +1,6 @@
 # Буряад хэлэн — Telegram Mini App для изучения бурятского языка
 
 [![CI](https://github.com/tarbaevbb/buryat_app/actions/workflows/ci.yml/badge.svg)](https://github.com/tarbaevbb/buryat_app/actions/workflows/ci.yml)
-[![Deploy](https://github.com/tarbaevbb/buryat_app/actions/workflows/deploy.yml/badge.svg)](https://github.com/tarbaevbb/buryat_app/actions/workflows/deploy.yml)
 [![Демо](https://img.shields.io/badge/демо-GitHub%20Pages-58cc02)](https://tarbaevbb.github.io/buryat_app/)
 
 Мини-приложение в стиле Duolingo: карта разделов, уроки с упражнениями,
@@ -47,26 +46,51 @@ npm run verify  # всё, что проверяет CI: линтер, типы, 
 ```bash
 npm run lint             # ESLint: react-hooks и доступность (a11y)
 npm run typecheck        # проверка типов без сборки
-npm test                 # 199 тестов: логика, курс, отклик, рендеринг
+npm test                 # тесты: логика, курс, отклик, рендеринг
 npm run build            # сборка в dist/
 npm run size             # контроль размера бандла
 npm run check:migrations # миграции и защита от накрутки на Postgres (Docker)
 npm run preview          # локальный просмотр сборки
 ```
 
-## Проверки (GitHub Actions)
+## Проверки и выпуск (GitHub Actions)
 
-| Workflow | Когда запускается | Что проверяет |
-|---|---|---|
-| `ci.yml` | push в `main`, PR, вручную | валидация workflow, линтер, типы, 173 теста, сборка, размер бандла, Deno-проверка функции, миграции, защита от накрутки |
-| `secrets.yml` | push, PR | утечки секретов (gitleaks + проверки токенов Telegram и ключей Supabase) |
-| `codeql.yml` | push в `main`, PR, по расписанию | статический анализ безопасности |
-| `deploy.yml` | push в `main` | публикация на GitHub Pages |
-| `deploy-supabase.yml` | push в `main` (при изменении `supabase/**`) | миграции и Edge Function в облако |
+[`ci.yml`](.github/workflows/ci.yml) запускается для PR, при push в main и вручную.
+Для PR и других веток проверяется автономная сборка. Только main выпускает облачный клиент.
+Один запуск проверяет один коммит. Ветка main выпускается последовательно, без прерывания миграций.
 
-`ci.yml` разбит на независимые job'ы (`workflows`, `lint`, `test`, `build`,
-`deno`, `migrations`) — они идут параллельно, а `ci-ok` собирает единый
-статус для branch protection.
+1. Восемь обязательных проверок включают actionlint 1.7.12, ESLint, TypeScript и тесты
+   (включая валидацию курса), сборку с ограничениями размера, Deno, PostgreSQL,
+   Gitleaks и CodeQL. Проверки секретов и CodeQL вызываются как переиспользуемые workflow.
+2. На временном PostgreSQL миграции применяются дважды. После каждого прогона
+   `scripts/check-catalog.mjs` сверяет все ID уроков, их разделы и типы с content.json.
+   Проверяются также RPC, RLS и доступ к редактору. Итоговый статус для защиты ветки — «CI пройден».
+3. После всех проверок выполняются план и применение миграций, сверка рабочего каталога
+   и публикация Edge Functions. При любом сбое на этих этапах Pages не запускается.
+4. Pages получает тот же артефакт `dist-<SHA>`, что прошёл проверку размера.
+   Срок хранения в Actions составляет 30 дней. Внутри есть `release.json` с SHA и URL проекта.
+   После публикации проверяются обе страницы, версия из HTML, содержимое JS, CSS и иконки
+   относительно артефакта и доступность Supabase Auth. При ошибке после публикации новая
+   версия может быть уже доступна. Проверьте этап «Проверка публикации» и при необходимости откатите клиент.
+5. Результат отправляется в Telegram через `release-notify`. Выпуск не рассылает уведомления ученикам.
+   Для личного чата задайте в Supabase Edge Functions secrets `RELEASE_CHAT_ID` и `TELEGRAM_BOT_TOKEN`.
+   Функция проверяет OIDC GitHub, репозиторий, workflow, ветку и событие. Токен бота остаётся
+   в Supabase. Для другого репозитория измените разрешённые проект, репозиторий, ID и ссылки.
+   Ошибка отправки видна отдельным этапом и сама по себе не означает сбой публикации.
+
+Локально запустите `npm run verify`, `npm run check:migrations` и
+`node --test scripts/release/client.test.mjs`. Для локальной сборки без облака даже при
+наличии .env.local выполните `VITE_SUPABASE_URL='' VITE_SUPABASE_ANON_KEY='' npm run build`.
+Для проверки облачной сборки задайте публичные параметры и выполните
+
+```bash
+export GITHUB_SHA=$(git rev-parse HEAD)
+export SUPABASE_PROJECT_ID=hhzirdxijipjbrsimtec
+node --env-file=.env.local scripts/release/client.mjs build
+npm run size
+# В другом терминале запустите npm run preview
+node --env-file=.env.local scripts/release/client.mjs smoke http://localhost:4173/
+```
 
 ### Безопасность серверной логики
 
@@ -195,7 +219,7 @@ GitHub Actions Secrets — `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`.
 Старые ответы без дат попадут только в общую точность после первого запуска
 обновлённого приложения. Кнопка «Обновить итоги» запрашивает свежий отчёт.
 
-GitHub Actions публикует функции `telegram-auth` и `telegram-bot`. После первого
+GitHub Actions публикует `telegram-auth`, `telegram-bot`, `editor-invite` и `release-notify`. После первого
 деплоя администратор проекта с авторизованным Supabase CLI выполняет из корня
 `npm exec --package=supabase@3.8.0 -- node scripts/setup-bot.mjs --apply`.
 Скрипт проверяет имя бота и наличие другого webhook, регистрирует меню и команды,
@@ -233,7 +257,9 @@ npx supabase@3.8.0 login
 npx supabase@3.8.0 link --project-ref <ваш-ref>
 npx supabase@3.8.0 db push --remote --dry-run
 npx supabase@3.8.0 db push --remote
-npx supabase@3.8.0 functions deploy telegram-auth --no-verify-jwt --use-api
+for function_name in release-notify telegram-auth telegram-bot editor-invite; do
+  npx supabase@3.8.0 functions deploy "$function_name" --no-verify-jwt --use-api || break
+done
 ```
 
 Функция вызывается до входа и сама проверяет подпись Telegram `initData`.
@@ -283,11 +309,38 @@ supabase functions logs telegram-auth
 XP считает только сервер, клиент не может его подменить. Подробности
 и список закрытых уязвимостей — в разделе «Безопасность серверной логики».
 
-### Автодеплой облака из CI
+### Совместимость и восстановление
 
-При изменениях в `supabase/**` в `main` workflow `deploy-supabase.yml` проверяет
-миграции и публикует изменения. Без `SUPABASE_ACCESS_TOKEN` публикация базы
-завершается ошибкой. Workflow Pages выполняется независимо.
+Миграции выпускайте в два этапа. Сначала добавьте поля и функции, сохранив старые RPC,
+формат ответов и ID. Удаляйте устаревшие интерфейсы отдельным релизом, когда старые клиенты
+и версии для отката уже не зависят от них. Сверка каталога не доказывает совместимость всех RPC.
+Для рискованных изменений до push подготовьте резервную копию и проверьте её восстановление
+на отдельной базе.
+
+**Откат клиента**
+
+1. Откройте последний успешный запуск CI в Actions. Скачайте `dist-<SHA>`, сверьте
+   `release.json` с коммитом и проектом. Проверьте старую сборку на копии текущей схемы,
+   включая вход и запись прогресса. Выбирайте только совместимый клиент.
+2. Создайте ветку от текущего main. Восстановите из выбранного SHA только затронутые
+   файлы клиента, например `git restore --source=<SHA> -- src/screens`. Оставьте актуальные
+   миграции, каталог и серверные контракты. Проверьте diff и выпустите исправление через PR.
+   Это новый выпуск с собственным SHA. Повтор старого workflow не служит откатом.
+3. После публикации сверьте SHA в `release.json` и проверьте урок, профиль и редактор.
+
+**Сбой миграции**
+
+1. Остановите следующие выпуски. В логах найдите первую ошибку, выполните
+   `supabase migration list --remote`, сравните историю с фактической схемой и данными.
+   Предыдущие миграции уже могли примениться. Не запускайте сброс рабочей базы.
+2. На копии базы воспроизведите состояние. Исправьте ещё не применённый файл или
+   создайте новую компенсирующую миграцию для уже применённых изменений.
+   При потере данных восстановите резервную копию отдельно и сверяйте новые записи
+   перед переносом. Исправление истории миграций само по себе данные не восстанавливает.
+3. Проверьте старый и новый клиент, права и каталог, затем выполните
+   `supabase db push --remote --dry-run`. Выпустите исправление через main.
+   Если сбой произошёл после миграций при деплое функций, проверьте уже обновлённые
+   функции и повторите выпуск текущего main после устранения причины.
 
 ### Проверка миграций локально
 
