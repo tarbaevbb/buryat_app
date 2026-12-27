@@ -28,4 +28,29 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
   u1l3: { version: 2, tasks: ['spell:ulaan', 'spell:nogoon', 'scene:sagaan'] },
   u1l4: { version: 2, tasks: ['spell:huragshan', 'spell:geree', 'scene:hedi', 'build:u1s8'] },
   u1l5: { version: 2, tasks: ['build:u1s5', 'scene:boroo', 'spell:uzeg', 'scene:geree'] },
+  u2l1: {
+    version: 2,
+    tasks: [
+      'build:u2s1', 'build:u2_twelve', 'build:u2_seventeen', 'sentence-select:u2_eighteen',
+      'scene:arban_durbe', 'scene:yuhen',
+    ],
+  },
+  u2l2: { version: 2, tasks: ['build:u2_twenty_three', 'build:u2s2', 'scene:dala'] },
+  u2l3: { version: 2, tasks: ['select:usergelder', 'build:u2s5', 'scene:ugloo', 'scene:d3', 'scene:d6'] },
+  u2l4: {
+    version: 2,
+    tasks: [
+      'select:today_question',
+      'select:tomorrow_question',
+      'select:time_three',
+      'select:time_seven',
+      'scene:sag_hedy_bolozho_bainab',
+      'scene:munuu_naiman_chas',
+      'scene:time_three',
+    ],
+  },
+  u2l5: {
+    version: 2,
+    tasks: ['build:u2_nineteen', 'build:u2_twenty_four', 'build:u2_tomorrow', 'scene:d5', 'scene:time_seven'],
+  },
 }

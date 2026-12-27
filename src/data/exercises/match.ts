@@ -1,7 +1,7 @@
 import { shuffle } from '../../lib/rng'
 import { normalize } from '../../lib/normalize'
 import type { MatchExercise, VocabItem } from '../types'
-import { translationsOverlap } from './distractors'
+import { choiceGroup, translationsOverlap } from './distractors'
 
 export function buildMatch(
   rng: () => number,
@@ -9,6 +9,13 @@ export function buildMatch(
   size = 5,
   prefer?: Set<string>,
 ): MatchExercise | null {
+  if (vocab.length && vocab.every(choiceGroup)) {
+    const groups = [...new Set(vocab.map(choiceGroup))]
+      .map((group) => vocab.filter((v) => choiceGroup(v) === group))
+      .filter((items) => items.length >= 3)
+    if (!groups.length) return null
+    vocab = shuffle(groups, rng)[0]
+  }
   const seenBxr = new Set<string>()
   const seenRu = new Set<string>()
   const unique = vocab.filter((v) => {

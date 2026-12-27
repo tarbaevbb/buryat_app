@@ -65,10 +65,21 @@ export function generateExercises(
   function* phraseTasks() {
     let count = 0
     for (const sentenceId of lesson.sentenceIds) {
-      const task = buildSentenceTask(rng, course.sentences.get(sentenceId), knownVocab)
+      const sentence = course.sentences.get(sentenceId)
+      if (!sentence) continue
+      if (sentence.ruDistractors) {
+        if (lesson.exerciseKinds && !lesson.exerciseKinds.includes('select')) continue
+        const choice = buildSentenceSelect(rng, sentence, [], knownVocab)
+        if (choice) yield choice
+        continue
+      }
+      if (lesson.exerciseKinds && !lesson.exerciseKinds.includes('build')) continue
+      // Пропуски и авторские варианты не занимают места трёх обычных сборок.
+      if (count >= 3 && !sentence.gapWord) continue
+      const task = buildSentenceTask(rng, sentence, knownVocab)
       if (!task) continue
+      if (!task.gap) count++
       yield task
-      if (++count === 3) break
     }
   }
 
@@ -161,7 +172,7 @@ export function generateExercises(
 
   // 2. Сборка фраз — единственный тип, где ученик производит ответ сам,
   // поэтому идёт раньше фразового выбора и получает до трёх заданий.
-  if (exercises.length < goal && (!lesson.exerciseKinds || lesson.exerciseKinds.includes('build'))) {
+  if (exercises.length < goal) {
     for (const task of phraseTasks()) {
       push(task)
       if (exercises.length >= goal) break
@@ -174,7 +185,7 @@ export function generateExercises(
     if (exercises.filter((exercise) => exercise.kind === 'select' && exercise.sentenceId).length >= 2) break
     const sentence = course.sentences.get(sentenceId)
     // Короткая фраза вида «Мэндээ!» уже спрашивалась как слово — не дублируем.
-    if (!sentence || usedPrompts.has(normalize(sentence.bxr))) continue
+    if (!sentence || sentence.ruDistractors || usedPrompts.has(normalize(sentence.bxr))) continue
     const select = buildSentenceSelect(rng, sentence, sentencePool, knownVocab)
     if (select) push(select)
   }

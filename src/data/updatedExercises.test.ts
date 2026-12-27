@@ -10,9 +10,12 @@ it('предлагает только изменённые задания из �
   expect(updatedLessons(course, {})).toEqual([])
   const results = Object.fromEntries(course.lessons.map((l) => [l.id, legacy(l.id)]))
   const updates = updatedLessons(course, results)
-  expect(updates.map((u) => u.lesson.id)).toEqual([...course.units[0].lessonIds, ...course.units[1].lessonIds])
-  expect(updates.map((u) => u.tasks.length)).toEqual([3, 3, 3, 2, 4, 2, 5, 3, 3, 4, 4])
-  expect(updates.flatMap((u) => u.newWords)).toEqual(['hain_daa', 'minii_nere_sendeme', 'ta_khen_nereteibta', 'ulen', 'uulen', 'boro', 'boroo'])
+  expect(updates.map((u) => u.lesson.id)).toEqual(course.units.slice(0, 3).flatMap((unit) => unit.lessonIds))
+  expect(updates.map((u) => u.tasks.length)).toEqual([3, 3, 3, 2, 4, 2, 5, 3, 3, 4, 4, 6, 3, 5, 7, 5])
+  expect(updates.flatMap((u) => u.newWords)).toEqual([
+    'hain_daa', 'minii_nere_sendeme', 'ta_khen_nereteibta', 'ulen', 'uulen', 'boro', 'boroo',
+    'usergelder', 'munouder', 'today_question', 'tomorrow_question', 'time_three', 'time_seven',
+  ])
   const completed = { ...results } as Record<string, ReturnType<typeof completeUpdate>>
   for (const u of updates) {
     const id = u.lesson.id
@@ -46,4 +49,14 @@ it('старая копия с большим словарём не отменя
     expect(state.lessons.intro1.material?.words).toContain('extra')
     expect(updatedLessons(course, state.lessons)).toEqual([])
   }
+})
+
+it('предлагает «Үглөөдэр» ученику, который остановился перед старым уроком о времени', () => {
+  const previous = legacy('u2l3')
+  const [update] = updatedLessons(course, { u2l3: previous })
+  expect(update.newWords).toEqual(['usergelder', 'munouder', 'ugloo'])
+  const result = completeUpdate(update, previous)
+  expect(result).toMatchObject(previous)
+  expect(missingWords(course, { u2l3: result })).toEqual([])
+  expect(updatedLessons(course, { u2l3: result })).toEqual([])
 })

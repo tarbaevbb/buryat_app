@@ -1,3 +1,4 @@
+import { HourClock } from './HourClock'
 import { Pronunciation } from '../../../components/Pronunciation'
 import type { AnswerProps } from '../checkpoint'
 import { Material } from '../material'
@@ -29,6 +30,7 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
   const [selected, setSelected] = useState(draft?.selected)
   /** Плитка, которую нужно «тряхнуть» — ключ кадра анимации. */
   const [shaking, setShaking] = useState<{ option: string; key: number } | null>(null)
+  const explanation = exercise.context?.explanation || entry?.explanation
   const acceptedAnswers = exercise.acceptedAnswers ?? [exercise.answer]
   const keyText =
     acceptedAnswers[0] === acceptedAnswers.slice(1).join(' / ')
@@ -69,7 +71,7 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
         ? 'Продолжите разговор'
         : 'Выберите подходящий вариант'
       : exercise.sentenceId
-        ? 'Как понять эту фразу?'
+        ? /^\d+$/.test(exercise.answer) ? 'Какое это число?' : 'Как понять эту фразу?'
         : exercise.promptLang === 'bxr'
           ? 'Что это значит?'
           : 'Как сказать по-бурятски?'
@@ -85,6 +87,7 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
         </div>
       )}
       <div className="mb-6 rounded-2xl bg-tg-secondary-bg p-5 text-center">
+        {exercise.context?.clockHour && <HourClock hour={exercise.context.clockHour} />}
         {exercise.spelling && (
           <p lang="bxr" className="mb-1 text-3xl font-black">
             {checked ? exercise.spelling.full : exercise.spelling.mask}
@@ -108,7 +111,12 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
       </div>
 
       {!checked && (
-        <AnswerHint word={entry} picked={wrongPicks.at(-1)} reverse={exercise.promptLang === 'ru'} />
+        <AnswerHint
+          word={entry}
+          picked={wrongPicks.at(-1)}
+          reverse={exercise.promptLang === 'ru'}
+          explanation={explanation}
+        />
       )}
       <div className="grid gap-3">
         {exercise.options.map((option, i) => {
@@ -153,8 +161,8 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
           ) : (
             exercise.prompt + ' — ' + keyText
           )}
-          {entry?.explanation && (
-            <span className="mt-2 block font-normal text-tg-text">{entry.explanation}</span>
+          {explanation && (
+            <span className="mt-2 block font-normal text-tg-text">{explanation}</span>
           )}
         </p>
       )}

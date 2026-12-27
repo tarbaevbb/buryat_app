@@ -26,6 +26,7 @@ export function practiceNewWords(
   const extra = tasks.filter((t) => t.kind !== 'select' || t.context || t.sentenceId || !fresh.has(t.vocabId))
   const scenes = extra.filter((t) => t.kind === 'select' && t.context)
   const pool = [...vocab, ...learned]
+  const keepPhrases = lesson.spelling || tasks.some((t) => t.kind === 'build' && t.gap)
 
   while (queue.length) {
     // Не оставляем в хвосте один или два вопроса.
@@ -65,10 +66,10 @@ export function practiceNewWords(
       if (match) reverse.splice(0, 3, match)
     }
     // Если перевод совпадает с заданием на сборку, оставляем сборку.
-    // К этому моменту в последнем блоке введены все слова урока.
-    if (!queue.length) {
+    // В уроках с пропусками нужно сохранить и те фразы, которые уже встретились в первом блоке.
+    if (!queue.length || keepPhrases) {
       for (const task of extra) {
-        if (task.kind !== 'build') continue
+        if (task.kind !== 'build' || queue.some((word) => task.relatedVocabIds?.includes(word.id))) continue
         const index = reverse.findIndex(
           (t) =>
             t.kind === 'select' && key(t) === key(task) && normalize(t.answer) === normalize(task.answer),
@@ -84,16 +85,17 @@ export function practiceNewWords(
   // Оставляем место для авторских реплик, сборки и пар.
   const limit = scenes.length ? 12 : Math.max(target, result.length + 3)
   const priority = (task: Exercise) => {
-    if (task.kind === 'build') return 1
+    if (task.kind === 'build' || (lesson.scenes?.length && task.kind === 'select' && task.sentenceId)) return 1
     if (task.kind === 'match') return 2
     if (!task.sentenceId && !task.context && !vocab.some((v) => v.id === task.vocabId)) return 0
     return 3
   }
   for (const task of extra.sort((a, b) => priority(a) - priority(b))) {
-    // В уроках фонетики после работы с буквами закрепляем все заданные фразы.
+    // Сохраняем письменные задания и все фразы уроков с пропусками.
     const requiredBuild =
-      task.kind === 'build' && (lesson.spelling || !result.some((t) => t.kind === 'build'))
-    if (!requiredBuild && result.length + scenes.length >= limit) break
+      task.kind === 'build' && (keepPhrases || !result.some((t) => t.kind === 'build'))
+    const authoredChoice = lesson.scenes?.length && task.kind === 'select' && task.sentenceId
+    if (!requiredBuild && !authoredChoice && result.length + scenes.length >= limit) break
     if (task.kind === 'select' && task.context) continue
     if (task.kind === 'match' && result.some((t) => t.kind === 'match')) continue
     if (task.kind !== 'match') {

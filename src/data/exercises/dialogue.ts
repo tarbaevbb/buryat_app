@@ -1,7 +1,7 @@
 import { sceneAnswers } from '../scenes'
 import { shuffle } from '../../lib/rng'
 import { normalize } from '../../lib/normalize'
-import type { Exercise, Lesson, VocabItem, BuildExercise } from '../types'
+import type { Exercise, Lesson, VocabItem, BuildExercise, SelectExercise } from '../types'
 import { buildSelect } from './select'
 import { buildMatch } from './match'
 
@@ -13,7 +13,7 @@ export function dialogueTasks(
   target: number,
   attempt: number | undefined,
   rng: () => number,
-  phraseTasks: () => Iterable<BuildExercise>,
+  phraseTasks: () => Iterable<BuildExercise | SelectExercise>,
 ): Exercise[] {
   if (!lesson.scenes?.length) return []
   const tasks: Exercise[] = []
@@ -30,7 +30,7 @@ export function dialogueTasks(
   }
   const match = enabled.includes('match') && buildMatch(rng, vocab)
   if (match) tasks.push(match)
-  if (enabled.includes('build')) {
+  if (enabled.includes('build') || enabled.includes('select')) {
     const prompts = new Set(lesson.scenes.map((scene) => normalize(scene.prompt)))
     for (const task of phraseTasks()) {
       const prompt = normalize(task.prompt)
@@ -58,7 +58,12 @@ export function dialogueTasks(
           choices.map((v) => v!.bxr),
           rng,
         ),
-        context: { partner: partner?.bxr, translation: correct.ru },
+        context: {
+          partner: partner?.bxr,
+          translation: correct.ru,
+          explanation: scene.explanation,
+          clockHour: scene.clockHour,
+        },
       })
     }
   }

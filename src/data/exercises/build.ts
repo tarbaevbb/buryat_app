@@ -34,10 +34,12 @@ export function buildSentenceTask(
 ): BuildExercise | null {
   if (!sentence || sentence.needsReview) return null
   const segmentation = segmentSentence(sentence.bxr, knownVocab)
-  if (!segmentation) return null
   if (sentence.gapWord) {
     const prompt = gapPrompt(sentence.bxr, sentence.gapWord)
-    if (!prompt) return null
+    // В подсказке допустимы формы из учебника («Нэгэ, ___, гурба»).
+    // Если фраза не разбирается целиком, проверяем только знакомое слово в пропуске.
+    const target = segmentation ?? segmentSentence(sentence.gapWord, knownVocab)
+    if (!prompt || !target) return null
     return {
       kind: 'build',
       id: 'build:' + sentence.id,
@@ -47,16 +49,24 @@ export function buildSentenceTask(
       gap: { prompt, word: sentence.gapWord },
       tokens: sentence.bxr.split(/\s+/),
       sentenceId: sentence.id,
-      relatedVocabIds: segmentation.vocabIds,
+      relatedVocabIds: target.vocabIds,
     }
   }
+  if (!segmentation) return null
+  // Для составного числа даём другие единицы и десятки в том же регистре, что и в ответе.
+  const extraPool = sentence.tags.includes('number')
+    ? knownVocab.flatMap((v) => {
+        if (v.tags.includes('num1_10') && v.id !== 'arba') return [v.bxr.toLowerCase()]
+        if (v.tags.includes('num10_100') || v.id === 'arba') return [v.bxr]
+        return []
+      })
+    : knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)
   if (segmentation.chunks.length < 2) {
     // Фраза изучается целиком («Үглөөнэй мэндэ!» — одна карточка): собирать
     // по блокам нечего. Если слов немного, даём их готовыми плитками —
     // это тренирует порядок слов, а не догадку.
     const words = sentence.bxr.split(/\s+/).filter(Boolean)
     if (words.length < 2 || words.length > 4) return null
-    const extraPool = knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)
     return {
       kind: 'build',
       id: `build:${sentence.id}`,
@@ -68,7 +78,6 @@ export function buildSentenceTask(
       relatedVocabIds: segmentation.vocabIds,
     }
   }
-  const extraPool = knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)
 
   return {
     kind: 'build',

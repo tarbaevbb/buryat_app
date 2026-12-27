@@ -19,6 +19,8 @@ const entry = {
 }
 const title = { id, title: text, titleBxr: text }
 const scene = z.strictObject({
+  explanation: z.string().max(500).optional(),
+  clockHour: z.number().int().min(1).max(12).optional(),
   prompt: text, choices: z.array(id).min(3), partnerId: id.optional(),
   correct: z.array(z.boolean()).optional(),
   acceptedCount: z.number().int().positive().optional(),
@@ -52,9 +54,14 @@ const schema = z.strictObject({
       pos: z.enum(['noun', 'verb', 'adj', 'num', 'pron', 'adv', 'phrase', 'sound', 'letter']),
       note: z.string().optional(),
       ruAlternatives: z.array(text).optional(),
+      usageExamples: z.array(z.strictObject({ situation: text, bxr: text, ru: text })).optional(),
     }),
   ),
-  sentences: z.array(z.strictObject({ ...entry, gapWord: z.string().regex(/^[а-яёүөһ]+$/i).optional() })),
+  sentences: z.array(z.strictObject({
+    ...entry,
+    gapWord: z.string().regex(/^[а-яёүөһ]+$/i).optional(),
+    ruDistractors: z.array(text).min(2).max(3).optional(),
+  })),
 })
 
 export function validate(input: unknown, previous?: Content) {
@@ -87,7 +94,11 @@ export function validate(input: unknown, previous?: Content) {
       errors.push(item.id + ' · После изменения текста замените или уберите запись.')
   }
   const learned = new Set<string>()
-  for (const { id, bxr, gapWord } of data.sentences) {
+  for (const { id, bxr, ru, gapWord, ruDistractors } of data.sentences) {
+    if (ruDistractors) {
+      if (gapWord) errors.push(id + ' · Выберите один формат задания — пропуск или выбор перевода.')
+      unique([ru, ...ruDistractors].map(normalize), id)
+    }
     if (gapWord && !gapPrompt(bxr, gapWord))
       errors.push(id + ' · Для пропуска выберите одно слово, которое встречается во фразе ровно один раз.')
   }
@@ -122,6 +133,8 @@ export function validate(input: unknown, previous?: Content) {
         if (scene.correct && (scene.correct.length !== scene.choices.length || scene.acceptedCount !== undefined))
           errors.push(name + ': проверьте отметки ответов в ситуации «' + scene.prompt + '»')
         const answers = sceneAnswers(scene)
+        if (scene.clockHour && answers.length !== 1)
+          errors.push(name + ': для циферблата нужен один правильный ответ')
         if (!answers.length) errors.push(name + ': отметьте правильный ответ в ситуации «' + scene.prompt + '»')
         if (answers.length === scene.choices.length)
           errors.push(name + ': оставьте хотя бы один неверный вариант в ситуации «' + scene.prompt + '»')
@@ -131,6 +144,11 @@ export function validate(input: unknown, previous?: Content) {
       if (l.scenes?.length && l.exerciseKinds && !l.exerciseKinds.includes('select'))
         errors.push(name + ': включите выбор реплик')
       const tasks = generateExercises(l.id, 10, {}, course)
+      for (const key of l.sentenceIds) {
+        const sentence = course.sentences.get(key)
+        if (sentence?.ruDistractors && !sentence.needsReview && !tasks.some((t) => t.id === 'sentence-select:' + key))
+          errors.push(name + ' · Проверьте варианты перевода и доступность слов во фразе ' + key)
+      }
       for (const key of Object.keys(l.spelling ?? {})) {
         if (!tasks.some((t) => t.id === 'spell:' + key))
           errors.push(name + ': проверьте пропуск в слове ' + key)

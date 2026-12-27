@@ -228,10 +228,15 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                   }}
                 />
               </label>
-              {bank === 'sentences' && !('pos' in v) &&
+              {bank === 'sentences' && !('pos' in v) && !v.ruDistractors &&
                 field('Слово для ввода вместо сборки · как во фразе, без знаков препинания', v.gapWord ?? '', (value) => {
                   if (value) v.gapWord = value
                   else delete v.gapWord
+                })}
+              {bank === 'sentences' && !('pos' in v) && !v.gapWord &&
+                field('Выбор перевода · 2–3 неверных варианта через |', v.ruDistractors?.join('|') ?? '', (value) => {
+                  if (value) v.ruDistractors = value.split('|')
+                  else delete v.ruDistractors
                 })}
               <VoiceEditor
                 text={v.bxr}
@@ -338,6 +343,35 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                     >
                       <Plus size={16} aria-hidden="true" />
                       Добавить перевод
+                    </button>
+                    <strong>Таблица примеров на карточке</strong>
+                    {word.usageExamples?.map((row, i) => (
+                      <div className="line" key={i}>
+                        {field('Ситуация', row.situation, (x) => (row.situation = x))}
+                        {field('Бурятский', row.bxr, (x) => (row.bxr = x))}
+                        {field('Перевод', row.ru, (x) => (row.ru = x))}
+                        <button
+                          aria-label={'Удалить пример ' + (i + 1)}
+                          onClick={() => {
+                            word.usageExamples!.splice(i, 1)
+                            if (!word.usageExamples!.length) delete word.usageExamples
+                            commit()
+                          }}
+                        >
+                          <Trash2 size={17} aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      className="addTranslation"
+                      onClick={() => {
+                        const rows = (word.usageExamples ??= [])
+                        rows.push({ situation: '', bxr: '', ru: '' })
+                        commit()
+                      }}
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                      Добавить пример
                     </button>
                     {field('Заметка для редактора', word.note ?? '', (x) => (word.note = x))}
                     <p>Ученики эту заметку не видят.</p>
@@ -637,6 +671,22 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                       s.partnerId ?? '',
                       (x) => (s.partnerId = x || undefined),
                     )}
+                    {field('Пояснение к ситуации', s.explanation ?? '', (x) => (s.explanation = x || undefined))}
+                    <label className="field">
+                      Циферблат
+                      <select
+                        value={s.clockHour ?? ''}
+                        onChange={(event) => {
+                          s.clockHour = Number(event.target.value) || undefined
+                          commit()
+                        }}
+                      >
+                        <option value="">Без часов</option>
+                        {Array.from({ length: 12 }, (_, i) => (
+                          <option key={i} value={i + 1}>{i + 1}:00</option>
+                        ))}
+                      </select>
+                    </label>
                     <div className="scene-options">
                       {s.choices.map((id, j) => (
                         <div key={j}>

@@ -2,6 +2,16 @@ import { shuffle } from '../../lib/rng'
 import { normalize } from '../../lib/normalize'
 import type { VocabItem } from '../types'
 
+// Явная группа нужна, когда форму ответа легко угадать, например по знаку вопроса.
+export function choiceGroup(word: VocabItem) {
+  return word.tags.find((tag) => tag.startsWith('choice:'))
+}
+
+export function comparableChoices(word: VocabItem, options: VocabItem[]) {
+  const group = choiceGroup(word)
+  return group ? options.filter((other) => other.tags.includes(group)) : options
+}
+
 /**
  * Дистракторы из текущего и уже пройденных уроков.
  *
@@ -16,6 +26,7 @@ export function distractorPool(
   learnedVocab: VocabItem[],
   anchor?: VocabItem,
 ): VocabItem[] {
+  if (anchor && choiceGroup(anchor)) return comparableChoices(anchor, anyPosPool(lessonVocab, learnedVocab))
   const seen = new Set<string>()
   const pool = [...lessonVocab, ...learnedVocab].filter((v) => {
     if (v.pos !== pos || v.needsReview || seen.has(v.id)) return false

@@ -23,6 +23,8 @@ export interface VocabItem extends TeachingNotes {
   ru: string
   /** Допустимые варианты перевода, которые тоже считаются правильными. */
   ruAlternatives?: string[]
+  /** Сравнение форм в разных ситуациях на карточке нового слова. */
+  usageExamples?: { situation: string; bxr: string; ru: string }[]
   pos: Pos
   tags: string[]
   note?: string
@@ -33,6 +35,8 @@ export interface VocabItem extends TeachingNotes {
 export interface SentenceItem extends TeachingNotes {
   /** Слово для письменного восстановления вместо сборки из плиток. */
   gapWord?: string
+  /** Варианты для выбора перевода вместо сборки. Верный ответ берётся из ru. */
+  ruDistractors?: string[]
   id: string
   bxr: string
   ru: string
@@ -54,6 +58,8 @@ export interface Unit {
 }
 
 export interface Scene {
+  explanation?: string
+  clockHour?: number
   prompt: string
   choices: string[]
   /** По одной отметке для каждого варианта в редакторе. */
@@ -86,7 +92,7 @@ export type ExerciseKind = 'select' | 'build' | 'match'
 
 export interface SelectExercise {
   spelling?: { mask: string; full: string }
-  context?: { partner?: string; translation: string }
+  context?: { partner?: string; translation: string; explanation?: string; clockHour?: number }
   kind: 'select'
   id: string
   promptLang: 'ru' | 'bxr'

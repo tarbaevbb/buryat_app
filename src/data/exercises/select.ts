@@ -1,7 +1,7 @@
 import { shuffle } from '../../lib/rng'
 import { normalize } from '../../lib/normalize'
 import type { SelectExercise, VocabItem, SentenceItem } from '../types'
-import { phraseAndCompletion, takeTop, translationKeys, translationsOverlap, uniqueTranslations } from './distractors'
+import { comparableChoices, phraseAndCompletion, takeTop, translationKeys, translationsOverlap, uniqueTranslations } from './distractors'
 import { segmentSentence } from './segment'
 
 export function buildSelect(
@@ -15,7 +15,7 @@ export function buildSelect(
   const answers = uniqueTranslations(vocab)
   const seen = new Set(answers.map(normalize))
   const pool: VocabItem[] = []
-  for (const option of options) {
+  for (const option of comparableChoices(vocab, options)) {
     if (option.id === vocab.id || translationsOverlap(vocab, option) || phraseAndCompletion(vocab, option)) continue
     const keys = translationKeys(option)
     if (keys.some((key) => seen.has(key))) continue
@@ -50,7 +50,7 @@ export function buildReverseSelect(
   const seen = new Set([answerKey])
   const answers = [vocab.bxr]
   const prompt = normalize(vocab.ru)
-  const pool = options.filter((option) => {
+  const pool = comparableChoices(vocab, options).filter((option) => {
     if (option.id === vocab.id || option.needsReview) return false
     const key = normalize(option.bxr)
     if (seen.has(key)) return false
@@ -92,9 +92,30 @@ export function buildSentenceSelect(
     if (wholePhrase?.pos === 'phrase') meaningAnswers.push(...(wholePhrase.ruAlternatives ?? []))
   }
   const acceptedAnswers = [...new Map(meaningAnswers.map((answer) => [normalize(answer), answer])).values()]
+  const task = {
+    kind: 'select' as const,
+    id: `sentence-select:${sentence.id}`,
+    promptLang: 'bxr' as const,
+    prompt: sentence.bxr,
+    answer: acceptedAnswers[0],
+    acceptedAnswers,
+    vocabId: segmentation.vocabIds[0],
+    sentenceId: sentence.id,
+    relatedVocabIds: segmentation.vocabIds,
+  }
+  if (sentence.ruDistractors) {
+    const options = [sentence.ru, ...sentence.ruDistractors.map((value) => value.trim())]
+    const keys = new Set(acceptedAnswers.map(normalize))
+    for (const option of options.slice(1)) {
+      const key = normalize(option)
+      if (!key || keys.has(key)) return null
+      keys.add(key)
+    }
+    return { ...task, options: shuffle(options, rng) }
+  }
   const seen = new Set(acceptedAnswers.map(normalize))
   const distractors = shuffle(sentencePool, rng).filter((candidate) => {
-    if (candidate.id === sentence.id || candidate.needsReview) return false
+    if (candidate.id === sentence.id || candidate.needsReview || candidate.ruDistractors) return false
     const candidateSegmentation = segmentSentence(candidate.bxr, knownVocab)
     if (!candidateSegmentation) return false
     const candidateMeanings = [candidate.ru]
@@ -115,16 +136,5 @@ export function buildSentenceSelect(
     [acceptedAnswers[0], ...distractors.slice(0, wrongCount).map((item) => item.ru)],
     rng,
   )
-  return {
-    kind: 'select',
-    id: `sentence-select:${sentence.id}`,
-    promptLang: 'bxr',
-    prompt: sentence.bxr,
-    answer: acceptedAnswers[0],
-    acceptedAnswers,
-    options,
-    vocabId: segmentation.vocabIds[0],
-    sentenceId: sentence.id,
-    relatedVocabIds: segmentation.vocabIds,
-  }
+  return { ...task, options }
 }
