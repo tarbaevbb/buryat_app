@@ -20,4 +20,12 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
     ],
   },
   intro6: { version: 2, tasks: ['build:intro_thanks', 'build:intro_news'] },
+  u1l1: {
+    version: 2,
+    tasks: ['spell:hun', 'spell:huen', 'spell:ulen', 'spell:uulen', 'spell:ugluuney_mende'],
+  },
+  u1l2: { version: 2, tasks: ['spell:sai', 'spell:boro', 'spell:boroo'] },
+  u1l3: { version: 2, tasks: ['spell:ulaan', 'spell:nogoon', 'scene:sagaan'] },
+  u1l4: { version: 2, tasks: ['spell:huragshan', 'spell:geree', 'scene:hedi', 'build:u1s8'] },
+  u1l5: { version: 2, tasks: ['build:u1s5', 'scene:boroo', 'spell:uzeg', 'scene:geree'] },
 }

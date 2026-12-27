@@ -24,7 +24,7 @@ const illustrations: Record<string, [string, string]> = {
   sai: ['сай', '🍵'],
   usun: ['уһан', '💧'],
   huen: ['һүн', '🥛'],
-  talha: ['талха', '🍞'],
+  talha: ['талхан', '🍞'],
   zagahan: ['загаһан', '🐟'],
   dabsan: ['дабһан', '🧂'],
   halbaga: ['халбага', '🥄'],
@@ -63,7 +63,7 @@ export function extraQuestions(topic: ExtraTopic, seed: number, source: Course =
   if (topic === 'pictures') {
     const illustrated = words.flatMap((entry) => {
       const pair = illustrations[entry.word.id]
-      return pair && pair[0] === entry.word.bxr ? [{ ...entry, answer: pair[1] }] : []
+      return pair && pair[0] === entry.word.bxr.toLowerCase() ? [{ ...entry, answer: pair[1] }] : []
     })
     if (illustrated.length < 3) return []
     return shuffle(illustrated, rng)

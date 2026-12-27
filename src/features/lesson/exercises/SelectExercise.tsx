@@ -62,15 +62,17 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
     onWrong()
   }
 
-  const title = exercise.context
-    ? exercise.context.partner
-      ? 'Продолжите разговор'
-      : 'Что вы скажете?'
-    : exercise.sentenceId
-      ? 'Как понять эту фразу?'
-      : exercise.promptLang === 'bxr'
-        ? 'Что это значит?'
-        : 'Как сказать по-бурятски?'
+  const title = exercise.spelling
+    ? 'Вставьте букву или сочетание'
+    : exercise.context
+      ? exercise.context.partner
+        ? 'Продолжите разговор'
+        : 'Выберите подходящий вариант'
+      : exercise.sentenceId
+        ? 'Как понять эту фразу?'
+        : exercise.promptLang === 'bxr'
+          ? 'Что это значит?'
+          : 'Как сказать по-бурятски?'
 
   return (
     <div className="animate-pop-in">
@@ -83,7 +85,12 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
         </div>
       )}
       <div className="mb-6 rounded-2xl bg-tg-secondary-bg p-5 text-center">
-        <p className="text-2xl font-black leading-snug">{exercise.prompt}</p>
+        {exercise.spelling && (
+          <p lang="bxr" className="mb-1 text-3xl font-black">
+            {checked ? exercise.spelling.full : exercise.spelling.mask}
+          </p>
+        )}
+        <p className={exercise.spelling ? 'text-lg' : 'text-2xl font-black leading-snug'}>{exercise.prompt}</p>
         {multiple && !checked && (
           <p className="mt-2 text-base font-semibold">
             {correctOptions.length === 2
@@ -95,7 +102,7 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
           <Pronunciation
             kind={exercise.sentenceId ? 'sentence' : 'word'}
             id={exercise.sentenceId ?? exercise.vocabId}
-            text={exercise.promptLang === 'bxr' ? exercise.prompt : exercise.answer}
+            text={exercise.promptLang === 'bxr' ? exercise.prompt : exercise.spelling?.full ?? exercise.answer}
           />
         )}
       </div>
@@ -139,6 +146,8 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
                 .
               </span>
             </>
+          ) : exercise.spelling ? (
+            exercise.spelling.full + ' — ' + exercise.prompt
           ) : exercise.context ? (
             keyText + ' — ' + exercise.context.translation
           ) : (

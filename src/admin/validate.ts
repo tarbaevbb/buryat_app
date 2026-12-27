@@ -27,6 +27,7 @@ const lesson = z.strictObject({
   ...title,
   goal: text.optional(),
   scenes: z.array(scene).optional(),
+  spelling: z.record(id, text).optional(),
   kind: z.enum(['lesson', 'review']).optional(),
   vocabIds: z.array(id),
   sentenceIds: z.array(id),
@@ -130,6 +131,10 @@ export function validate(input: unknown, previous?: Content) {
       if (l.scenes?.length && l.exerciseKinds && !l.exerciseKinds.includes('select'))
         errors.push(name + ': включите выбор реплик')
       const tasks = generateExercises(l.id, 10, {}, course)
+      for (const key of Object.keys(l.spelling ?? {})) {
+        if (!tasks.some((t) => t.id === 'spell:' + key))
+          errors.push(name + ': проверьте пропуск в слове ' + key)
+      }
       const fresh = course.lessons.find((item) => item.id === l.id)!.newVocabIds
       if (tasks.length < Math.max(4, fresh.length))
         errors.push(

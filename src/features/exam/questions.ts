@@ -99,7 +99,7 @@ export function practiceQuestions(topic: Topic, seed: number): Question[] {
       if (/^[а-яёүөһ]{2,10}$/i.test(word.bxr) && /[үөһ]/i.test(word.bxr)) {
         // Подсказка «семья» допускает и одно слово, и выражение «гэр бүлэ».
         const alternatives = words
-          .filter((other) => other.id !== word.id && other.ru === word.ru)
+          .filter((other) => other.id !== word.id && normalize(other.ru) === normalize(word.ru))
           .map((other) => other.bxr)
         questions.push({ word, lessonId, prompt: word.ru, answer: word.bxr, alternatives })
       }

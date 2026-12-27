@@ -103,7 +103,7 @@ export const examples = [
   ['сай', 'u5s1'],
   ['мяһан', 'u5s6'],
 ].flatMap(([term, id]) => {
-  const v = content.vocab.find((v) => v.bxr === term && !v.needsReview)
+  const v = content.vocab.find((v) => v.bxr.toLowerCase() === term && !v.needsReview)
   const s = content.sentences.find((s) => s.id === id && !s.needsReview)
   const l = v && lessons.find((l) => l.vocabIds.includes(v.id))
   if (!v?.ru || !s?.ru || !l || !s.bxr.toLowerCase().includes(term)) return []

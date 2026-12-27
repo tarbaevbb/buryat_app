@@ -10,9 +10,9 @@ it('предлагает только изменённые задания из �
   expect(updatedLessons(course, {})).toEqual([])
   const results = Object.fromEntries(course.lessons.map((l) => [l.id, legacy(l.id)]))
   const updates = updatedLessons(course, results)
-  expect(updates.map((u) => u.lesson.id)).toEqual(course.units[0].lessonIds)
-  expect(updates.map((u) => u.tasks.length)).toEqual([3, 3, 3, 2, 4, 2])
-  expect(updates.flatMap((u) => u.newWords)).toEqual(['hain_daa', 'minii_nere_sendeme', 'ta_khen_nereteibta'])
+  expect(updates.map((u) => u.lesson.id)).toEqual([...course.units[0].lessonIds, ...course.units[1].lessonIds])
+  expect(updates.map((u) => u.tasks.length)).toEqual([3, 3, 3, 2, 4, 2, 5, 3, 3, 4, 4])
+  expect(updates.flatMap((u) => u.newWords)).toEqual(['hain_daa', 'minii_nere_sendeme', 'ta_khen_nereteibta', 'ulen', 'uulen', 'boro', 'boroo'])
   const completed = { ...results } as Record<string, ReturnType<typeof completeUpdate>>
   for (const u of updates) {
     const id = u.lesson.id

@@ -14,7 +14,7 @@ export const courseVersion = hashString(JSON.stringify(original)).toString(16)
 export const allVocabItems = original.vocab
 export const allSentenceItems = original.sentences
 
-export interface LessonSpec extends Pick<Lesson, 'goal' | 'scenes'> {
+export interface LessonSpec extends Pick<Lesson, 'goal' | 'scenes' | 'spelling'> {
   id: string
   title: string
   titleBxr: string
@@ -63,6 +63,7 @@ export function buildCourse({ units: unitSpecs, vocab, sentences }: Content): Co
         exerciseKinds: l.exerciseKinds,
         goal: l.goal,
         scenes: l.scenes,
+        spelling: l.spelling,
       }
     })
 

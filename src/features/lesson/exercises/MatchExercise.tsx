@@ -140,13 +140,24 @@ export function MatchExerciseView({ exercise, checked, onWrong, onCorrect, draft
       </div>
 
       {done && (
-        <motion.p
+        <motion.div
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           className="mt-5 rounded-xl bg-brand/10 p-3 text-center text-sm font-bold text-brand"
         >
           Все пары найдены 🎉
-        </motion.p>
+          {exercise.pairs.some((pair) => material.vocab.get(pair.vocabId)?.explanation) && (
+            <details className="mt-2 text-left font-normal text-tg-text">
+              <summary className="cursor-pointer font-bold">Ответы и пояснения</summary>
+              {exercise.pairs.map((pair) => (
+                <p className="mt-2" key={pair.vocabId}>
+                  <strong>{pair.bxr} — {pair.ru}</strong>{' '}
+                  {material.vocab.get(pair.vocabId)?.explanation}
+                </p>
+              ))}
+            </details>
+          )}
+        </motion.div>
       )}
     </div>
   )

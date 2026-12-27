@@ -1,3 +1,4 @@
+import { spellingMasks } from '../data/exercises/spelling'
 import { sceneFlags } from '../data/scenes'
 import { VoiceEditor } from './VoiceEditor'
 import { ChevronDown, Settings, SlidersHorizontal, Plus, Trash2 } from 'lucide-react'
@@ -186,8 +187,10 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                 {field('Русский', v.ru, (x) => (v.ru = x))}
                 <button
                   onClick={() => {
-                    if (list.includes(v.id)) list.splice(list.indexOf(v.id), 1)
-                    else list.push(v.id)
+                    if (list.includes(v.id)) {
+                      list.splice(list.indexOf(v.id), 1)
+                      if (word && l.spelling) delete l.spelling[v.id]
+                    } else list.push(v.id)
                     commit()
                   }}
                 >
@@ -270,6 +273,25 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                       </select>
                     </label>
                     <p>Помогает подобрать варианты ответа той же части речи.</p>
+                    {list.includes(word.id) && (
+                      <label className="field">
+                        Пропуск в этом уроке
+                        <select
+                          value={l.spelling?.[word.id] ?? ''}
+                          onChange={(e) => {
+                            if (e.target.value) {
+                              l.spelling = { ...l.spelling, [word.id]: e.target.value }
+                            } else if (l.spelling) delete l.spelling[word.id]
+                            commit()
+                          }}
+                        >
+                          <option value="">Без пропуска</option>
+                          {Array.from(spellingMasks(word.bxr), ([answer, mask]) => (
+                            <option key={answer} value={answer}>{mask} · {answer}</option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     <h3>Допустимые переводы</h3>
                     <p>Каждый вариант засчитывается как правильный при переводе на русский.</p>
                     {word.ruAlternatives?.map((value, i) => (
@@ -556,7 +578,7 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                     <strong>{labels[k]}</strong>
                     <small>
                       {k === 'select'
-                        ? 'Выбрать перевод или ответить собеседнику.'
+                        ? 'Выбрать перевод, вставить буквы или ответить собеседнику.'
                         : k === 'match'
                           ? 'Соединить слова с переводами. Нужны хотя бы три однозначные пары.'
                           : 'Составить предложение из перемешанных слов.'}

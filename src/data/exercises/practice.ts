@@ -90,7 +90,9 @@ export function practiceNewWords(
     return 3
   }
   for (const task of extra.sort((a, b) => priority(a) - priority(b))) {
-    const requiredBuild = task.kind === 'build' && !result.some((t) => t.kind === 'build')
+    // В уроках фонетики после работы с буквами закрепляем все заданные фразы.
+    const requiredBuild =
+      task.kind === 'build' && (lesson.spelling || !result.some((t) => t.kind === 'build'))
     if (!requiredBuild && result.length + scenes.length >= limit) break
     if (task.kind === 'select' && task.context) continue
     if (task.kind === 'match' && result.some((t) => t.kind === 'match')) continue

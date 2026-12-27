@@ -64,6 +64,7 @@ export interface Scene {
 }
 
 export interface Lesson {
+  spelling?: Record<string, string>
   goal?: string
   scenes?: Scene[]
   exerciseKinds?: ExerciseKind[]
@@ -84,6 +85,7 @@ export interface Lesson {
 export type ExerciseKind = 'select' | 'build' | 'match'
 
 export interface SelectExercise {
+  spelling?: { mask: string; full: string }
   context?: { partner?: string; translation: string }
   kind: 'select'
   id: string

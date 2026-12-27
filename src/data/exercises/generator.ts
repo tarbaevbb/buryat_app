@@ -1,3 +1,4 @@
+import { practiceSpelling } from './spelling'
 import { practiceNewWords } from './practice'
 import { isWeak } from '../../lib/wordSchedule'
 import type { WordStat } from '../../lib/progress'
@@ -72,7 +73,12 @@ export function generateExercises(
   }
 
   const arrange = (tasks: Exercise[]) =>
-    practiceNewWords(lesson, tasks, vocab, learnedVocab, rng, options.attempt ?? 0, target)
+    practiceSpelling(
+      lesson,
+      practiceNewWords(lesson, tasks, vocab, learnedVocab, rng, options.attempt ?? 0, target),
+      vocab,
+      rng,
+    )
   if (lesson.scenes?.length) {
     return arrange(dialogueTasks(lesson, vocab, knownVocabById, target, options.attempt, rng, phraseTasks))
   }

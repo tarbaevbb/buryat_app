@@ -38,7 +38,7 @@ it('показывает сводку, места остановок и ошиб
   expect(screen.getByText('87%')).toBeTruthy()
   expect(screen.getByText('С ошибкой · 9 из 30 заданий (30%)')).toBeTruthy()
   expect(screen.getByText(/№3 · 1 из 2/)).toBeTruthy()
-  expect(screen.getByText('На русский · гэр')).toBeTruthy()
+  expect(screen.getByText('На русский · Гэр')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '30 дней' }))
   expect((await screen.findByRole('alert')).textContent).toContain('Нет доступа')
   expect(screen.queryByText('87%')).toBeNull()
