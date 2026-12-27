@@ -1,8 +1,10 @@
+import { sceneAnswers } from '../data/scenes'
 import { voiceName } from '../lib/recording'
 import { z } from 'zod'
 import { buildCourse, type Content } from '../data/course'
 import { generateExercises, exerciseVocabIds } from '../data/exercises'
 import { normalize } from '../lib/normalize'
+import { gapPrompt } from '../data/exercises/build'
 
 const id = z.string().regex(/^[a-z0-9_]+$/)
 const text = z.string().refine((value) => value.trim().length > 0)
@@ -16,7 +18,11 @@ const entry = {
   needsReview: z.boolean().optional(),
 }
 const title = { id, title: text, titleBxr: text }
-const scene = z.strictObject({ prompt: text, choices: z.array(id).min(3), partnerId: id.optional() })
+const scene = z.strictObject({
+  prompt: text, choices: z.array(id).min(3), partnerId: id.optional(),
+  correct: z.array(z.boolean()).optional(),
+  acceptedCount: z.number().int().positive().optional(),
+})
 const lesson = z.strictObject({
   ...title,
   goal: text.optional(),
@@ -47,7 +53,7 @@ const schema = z.strictObject({
       ruAlternatives: z.array(text).optional(),
     }),
   ),
-  sentences: z.array(z.strictObject(entry)),
+  sentences: z.array(z.strictObject({ ...entry, gapWord: z.string().regex(/^[а-яёүөһ]+$/i).optional() })),
 })
 
 export function validate(input: unknown, previous?: Content) {
@@ -80,6 +86,10 @@ export function validate(input: unknown, previous?: Content) {
       errors.push(item.id + ' · После изменения текста замените или уберите запись.')
   }
   const learned = new Set<string>()
+  for (const { id, bxr, gapWord } of data.sentences) {
+    if (gapWord && !gapPrompt(bxr, gapWord))
+      errors.push(id + ' · Для пропуска выберите одно слово, которое встречается во фразе ровно один раз.')
+  }
   for (const u of data.units) {
     if (
       u.lessons.length < 2 ||
@@ -108,7 +118,14 @@ export function validate(input: unknown, previous?: Content) {
           scene.choices.map((key) => normalize(course.vocab.get(key)?.bxr ?? '')),
           name,
         )
-        if (!l.vocabIds.includes(scene.choices[0])) errors.push(name + ': добавьте ответ в словарь урока')
+        if (scene.correct && (scene.correct.length !== scene.choices.length || scene.acceptedCount !== undefined))
+          errors.push(name + ': проверьте отметки ответов в ситуации «' + scene.prompt + '»')
+        const answers = sceneAnswers(scene)
+        if (!answers.length) errors.push(name + ': отметьте правильный ответ в ситуации «' + scene.prompt + '»')
+        if (answers.length === scene.choices.length)
+          errors.push(name + ': оставьте хотя бы один неверный вариант в ситуации «' + scene.prompt + '»')
+        if (answers.some((key) => !l.vocabIds.includes(key)))
+          errors.push(name + ': добавьте ответ в словарь урока')
       }
       if (l.scenes?.length && l.exerciseKinds && !l.exerciseKinds.includes('select'))
         errors.push(name + ': включите выбор реплик')

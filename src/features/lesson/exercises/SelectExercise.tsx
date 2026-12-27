@@ -22,12 +22,23 @@ interface Props extends AnswerProps {
  */
 export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draft, onDraft }: Props) {
   const material = useContext(Material)
+  const entry = exercise.sentenceId
+    ? material.sentences.get(exercise.sentenceId)
+    : material.vocab.get(exercise.vocabId)
   const [wrongPicks, setWrongPicks] = useState<string[]>(draft?.wrongPicks ?? [])
+  const [selected, setSelected] = useState(draft?.selected)
   /** Плитка, которую нужно «тряхнуть» — ключ кадра анимации. */
   const [shaking, setShaking] = useState<{ option: string; key: number } | null>(null)
   const acceptedAnswers = exercise.acceptedAnswers ?? [exercise.answer]
+  const keyText =
+    acceptedAnswers[0] === acceptedAnswers.slice(1).join(' / ')
+      ? acceptedAnswers[0]
+      : acceptedAnswers.join(' / ')
   const isAcceptedAnswer = (option: string) =>
     acceptedAnswers.some((answer) => normalize(option) === normalize(answer))
+  const correctOptions = exercise.options.filter(isAcceptedAnswer)
+  const multiple = correctOptions.length > 1
+  const chosen = selected ?? (multiple ? undefined : exercise.answer)
 
   const pick = (option: string) => {
     if (checked || wrongPicks.includes(option)) return
@@ -37,6 +48,8 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
     primeFeedback()
 
     if (isAcceptedAnswer(option)) {
+      setSelected(option)
+      onDraft?.({ wrongPicks, selected: option })
       feedback('correct')
       onCorrect()
       return
@@ -71,6 +84,13 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
       )}
       <div className="mb-6 rounded-2xl bg-tg-secondary-bg p-5 text-center">
         <p className="text-2xl font-black leading-snug">{exercise.prompt}</p>
+        {multiple && !checked && (
+          <p className="mt-2 text-base font-semibold">
+            {correctOptions.length === 2
+              ? 'Выберите один из двух правильных ответов.'
+              : 'Подходят несколько ответов. Выберите один.'}
+          </p>
+        )}
         {(exercise.promptLang === 'bxr' || checked) && (
           <Pronunciation
             kind={exercise.sentenceId ? 'sentence' : 'word'}
@@ -81,28 +101,12 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
       </div>
 
       {!checked && (
-        <AnswerHint
-          word={
-            exercise.sentenceId
-              ? material.sentences.get(exercise.sentenceId)
-              : material.vocab.get(exercise.vocabId)
-          }
-          picked={wrongPicks.at(-1)}
-          reverse={exercise.promptLang === 'ru'}
-        />
+        <AnswerHint word={entry} picked={wrongPicks.at(-1)} reverse={exercise.promptLang === 'ru'} />
       )}
       <div className="grid gap-3">
         {exercise.options.map((option, i) => {
           const isWrong = wrongPicks.includes(option)
-          const state = checked
-            ? isAcceptedAnswer(option)
-              ? 'correct'
-              : isWrong
-                ? 'wrong'
-                : 'idle'
-            : isWrong
-              ? 'wrong'
-              : 'idle'
+          const state = checked && option === chosen ? 'correct' : isWrong ? 'wrong' : 'idle'
           const shouldShake = shaking?.option === option
           return (
             <motion.div
@@ -123,9 +127,26 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
 
       {checked && (
         <p className="mt-4 rounded-xl bg-brand/10 p-3 text-sm font-semibold text-brand">
-          {exercise.context
-            ? exercise.answer + ' — ' + exercise.context.translation
-            : exercise.prompt + ' — ' + acceptedAnswers.join(' / ')}
+          {multiple && chosen ? (
+            <>
+              Ваш ответ — «{chosen}».
+              <span className="mt-1 block font-normal text-tg-text">
+                Также подходит{' '}
+                {correctOptions
+                  .filter((option) => option !== chosen)
+                  .map((option) => '«' + option + '»')
+                  .join(' или ')}
+                .
+              </span>
+            </>
+          ) : exercise.context ? (
+            keyText + ' — ' + exercise.context.translation
+          ) : (
+            exercise.prompt + ' — ' + keyText
+          )}
+          {entry?.explanation && (
+            <span className="mt-2 block font-normal text-tg-text">{entry.explanation}</span>
+          )}
         </p>
       )}
     </div>

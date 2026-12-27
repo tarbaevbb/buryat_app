@@ -1,3 +1,4 @@
+import { phraseAndCompletion } from '../data/exercises/distractors'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useBackButton } from '../telegram/hooks'
 import { useToday } from '../hooks/useToday'
@@ -80,7 +81,7 @@ function ReviewRound() {
     const acceptedAnswers = [current.ru, ...(current.ruAlternatives ?? [])]
     const answerKeys = new Set(acceptedAnswers.map(normalize))
     const pool = [...course.vocab.values()].filter((v) => {
-      if (v.needsReview || (wordStats[v.id]?.seen ?? 0) === 0) return false
+      if (v.needsReview || (wordStats[v.id]?.seen ?? 0) === 0 || phraseAndCompletion(current, v)) return false
       return ![v.ru, ...(v.ruAlternatives ?? [])].some((translation) =>
         answerKeys.has(normalize(translation)),
       )

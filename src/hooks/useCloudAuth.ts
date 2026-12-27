@@ -92,6 +92,7 @@ function hasLessonChanges(local: ProgressSnapshot, remote: ProgressSnapshot): bo
       !saved ||
       score > saved.score ||
       accuracy > saved.accuracy ||
+      (material?.exerciseVersion ?? 1) > (saved.material?.exerciseVersion ?? 1) ||
       (!!material && (!saved.material || material.words.some((id) => !saved.material!.words.includes(id))))
     )
   })

@@ -1,12 +1,14 @@
 import type { Course, Lesson } from './types'
 import type { LessonResult } from '../lib/progress'
 import { hashString } from '../lib/rng'
+import { exerciseVersions } from './exerciseVersions'
 import baseline from './legacyLessons.json'
 
 // Immutable snapshot of 6db8fa7. Results without a manifest predate lesson versions.
 const legacy: Record<string, string[]> = baseline
 
 export interface LessonMaterial {
+  exerciseVersion?: number
   version: string
   words: string[]
 }
@@ -17,7 +19,9 @@ function manifest(ids: Iterable<string>): LessonMaterial {
 }
 
 export function materialFor(lesson: Lesson) {
-  return manifest(lesson.newVocabIds)
+  const revision = exerciseVersions[lesson.id]
+  const material = manifest(lesson.newVocabIds)
+  return revision ? { ...material, exerciseVersion: revision.version } : material
 }
 
 // A late response from a device with fewer words cannot downgrade a completed version.
@@ -27,17 +31,28 @@ export function mergeMaterial(local: LessonResult, remote: LessonResult) {
   const complete = [local.material, remote.material].find(
     (item) => item?.words.length === words.size && item.version !== 'legacy',
   )
-  return complete ?? manifest(words)
+  const exerciseVersion = Math.max(
+    local.material?.exerciseVersion ?? 1,
+    remote.material?.exerciseVersion ?? 1,
+  )
+  const merged = complete ?? manifest(words)
+  return exerciseVersion > 1 ? { ...merged, exerciseVersion } : merged
 }
 
 export function completedWords(result: LessonResult) {
   return result.material?.words ?? legacy[result.lessonId] ?? []
 }
 
-export function addWords(lesson: Lesson, previous?: LessonResult, ids = lesson.newVocabIds): LessonMaterial {
+// Изучение отдельных карточек не закрывает обновление заданий.
+export function addWords(lesson: Lesson, previous?: LessonResult, ids?: string[]): LessonMaterial {
   const current = materialFor(lesson)
-  const words = new Set([...(previous ? completedWords(previous) : []), ...ids])
+  const words = new Set([...(previous ? completedWords(previous) : []), ...(ids ?? lesson.newVocabIds)])
+  const exerciseVersion = Math.max(
+    previous?.material?.exerciseVersion ?? 1,
+    ids ? 1 : (current.exerciseVersion ?? 1),
+  )
   return {
+    ...(exerciseVersion > 1 ? { exerciseVersion } : {}),
     version: current.words.every((id) => words.has(id))
       ? current.version
       : (previous?.material?.version ?? 'legacy'),

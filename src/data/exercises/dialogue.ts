@@ -1,3 +1,4 @@
+import { sceneAnswers } from '../scenes'
 import { shuffle } from '../../lib/rng'
 import { normalize } from '../../lib/normalize'
 import type { Exercise, Lesson, VocabItem, BuildExercise } from '../types'
@@ -41,7 +42,8 @@ export function dialogueTasks(
   if (enabled.includes('select')) {
     for (const [i, scene] of lesson.scenes.entries()) {
       const choices = scene.choices.map((id) => knownVocabById.get(id))
-      const correct = choices[0]
+      const answers = sceneAnswers(scene).map((id) => knownVocabById.get(id))
+      const correct = answers[0]
       const partner = scene.partnerId ? knownVocabById.get(scene.partnerId) : undefined
       if (!correct || choices.some((v) => !v) || (scene.partnerId && !partner)) continue
       tasks.push({
@@ -50,6 +52,7 @@ export function dialogueTasks(
         promptLang: 'ru',
         prompt: scene.prompt,
         answer: correct.bxr,
+        acceptedAnswers: answers.map((v) => v!.bxr),
         vocabId: correct.id,
         options: shuffle(
           choices.map((v) => v!.bxr),

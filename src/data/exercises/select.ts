@@ -1,7 +1,7 @@
 import { shuffle } from '../../lib/rng'
 import { normalize } from '../../lib/normalize'
 import type { SelectExercise, VocabItem, SentenceItem } from '../types'
-import { takeTop, translationKeys, translationsOverlap, uniqueTranslations } from './distractors'
+import { phraseAndCompletion, takeTop, translationKeys, translationsOverlap, uniqueTranslations } from './distractors'
 import { segmentSentence } from './segment'
 
 export function buildSelect(
@@ -16,7 +16,7 @@ export function buildSelect(
   const seen = new Set(answers.map(normalize))
   const pool: VocabItem[] = []
   for (const option of options) {
-    if (option.id === vocab.id || translationsOverlap(vocab, option)) continue
+    if (option.id === vocab.id || translationsOverlap(vocab, option) || phraseAndCompletion(vocab, option)) continue
     const keys = translationKeys(option)
     if (keys.some((key) => seen.has(key))) continue
     keys.forEach((key) => seen.add(key))
@@ -48,22 +48,31 @@ export function buildReverseSelect(
 ): SelectExercise | null {
   const answerKey = normalize(vocab.bxr)
   const seen = new Set([answerKey])
+  const answers = [vocab.bxr]
+  const prompt = normalize(vocab.ru)
   const pool = options.filter((option) => {
-    if (option.id === vocab.id || translationsOverlap(vocab, option)) return false
+    if (option.id === vocab.id || option.needsReview) return false
     const key = normalize(option.bxr)
     if (seen.has(key)) return false
     seen.add(key)
+    // Совпасть должен именно заданный перевод, а не любое общее значение.
+    if (translationKeys(option).includes(prompt)) {
+      answers.push(option.bxr)
+      return false
+    }
+    if (translationsOverlap(vocab, option) || phraseAndCompletion(vocab, option)) return false
     return true
   })
   if (pool.length < 2) return null
-  const wrong = takeTop(pool, 3, rng)
+  const wrong = takeTop(pool, answers.length > 1 ? 2 : 3, rng)
   return {
     kind: 'select',
     id: `reverse:${vocab.id}`,
     promptLang: 'ru',
     prompt: vocab.ru,
     answer: vocab.bxr,
-    options: shuffle([vocab, ...wrong], rng).map((option) => option.bxr),
+    acceptedAnswers: answers,
+    options: shuffle([...answers.slice(0, 2), ...wrong.map((option) => option.bxr)], rng),
     vocabId: vocab.id,
   }
 }

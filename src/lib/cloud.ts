@@ -229,12 +229,19 @@ function parseSnapshot(data: unknown): ProgressSnapshot | null {
     for (const item of rawLessons as Record<string, unknown>[]) {
       const id = String(item.lessonId ?? '')
       if (!id) continue
-      const material = item.material as { version?: unknown; words?: unknown } | null
+      const material = item.material as { version?: unknown; words?: unknown; exerciseVersion?: unknown } | null
       lessons[id] = {
         ...(typeof material?.version === 'string' &&
         Array.isArray(material.words) &&
         material.words.every((w) => typeof w === 'string')
-          ? { material: { version: material.version, words: material.words } }
+          ? {
+              material: {
+                version: material.version,
+                words: material.words,
+                ...(typeof material.exerciseVersion === 'number' && Number.isSafeInteger(material.exerciseVersion) &&
+                  material.exerciseVersion > 1 ? { exerciseVersion: material.exerciseVersion } : {}),
+              },
+            }
           : {}),
         lessonId: id,
         score: num(item.score),

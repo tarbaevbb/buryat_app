@@ -17,41 +17,35 @@
           "vocabIds": [
             "mendee_greet",
             "sain_baina_greet",
-            "bayarla",
-            "bayartai"
+            "hain_daa",
+            "bayartai",
+            "bayarla"
           ],
-          "sentenceIds": [],
+          "sentenceIds": [
+            "u3s1"
+          ],
           "scenes": [
-            {
-              "prompt": "Встречаешь друга. Скажи «Привет!»",
-              "choices": [
-                "mendee_greet",
-                "bayarla",
-                "bayartai"
-              ]
-            },
             {
               "prompt": "Поздоровайся с учителем.",
               "choices": [
                 "sain_baina_greet",
                 "bayartai",
-                "bayarla"
+                "hain_daa"
               ]
             },
             {
-              "prompt": "Тебе помогли. Поблагодари за помощь.",
+              "prompt": "Тебе помогли донести вещи. Как сказать «спасибо»?",
               "choices": [
                 "bayarla",
+                "hain_daa",
                 "sain_baina_greet",
-                "mendee_greet"
-              ]
-            },
-            {
-              "prompt": "Пора уходить. Что скажешь на прощание?",
-              "choices": [
-                "bayartai",
-                "mendee_greet",
-                "sain_baina_greet"
+                "bayartai"
+              ],
+              "correct": [
+                true,
+                true,
+                false,
+                false
               ]
             }
           ],
@@ -74,10 +68,14 @@
             "mendee_greet",
             "bayartai"
           ],
-          "sentenceIds": [],
+          "sentenceIds": [
+            "u3s3",
+            "u3s4",
+            "u3s5"
+          ],
           "scenes": [
             {
-              "prompt": "Встреча за завтраком. Пожелай доброго утра.",
+              "prompt": "Сейчас семь утра. Как поздороваться за завтраком?",
               "choices": [
                 "ugluuney_mende",
                 "uderey_mende",
@@ -105,7 +103,7 @@
               "choices": [
                 "honin_yuun_be",
                 "bayartai",
-                "bayarla"
+                "hain_daa"
               ],
               "partnerId": "mendee_greet"
             }
@@ -121,10 +119,13 @@
             "minii_nere",
             "nere",
             "neree_khelys",
+            "minii_nere_sendeme",
             "mendee_greet",
             "honin_yuun_be"
           ],
-          "sentenceIds": [],
+          "sentenceIds": [
+            "intro_name_answer"
+          ],
           "scenes": [
             {
               "prompt": "Узнай имя нового друга вопросом.",
@@ -135,7 +136,7 @@
               ]
             },
             {
-              "prompt": "Попроси назвать имя словами «Назови своё имя».",
+              "prompt": "Попроси друга назвать своё имя. Начни со слова «Нэрээ».",
               "choices": [
                 "neree_khelys",
                 "mendee_greet",
@@ -143,13 +144,13 @@
               ]
             },
             {
-              "prompt": "Начни ответ и добавь своё имя вслух.",
+              "partnerId": "shii_khen_nereteibshi",
+              "prompt": "Представься от имени Баира. Ответь полным предложением.",
               "choices": [
-                "minii_nere",
-                "shii_khen_nereteibshi",
+                "minii_nere_sendeme",
+                "neree_khelys",
                 "honin_yuun_be"
-              ],
-              "partnerId": "shii_khen_nereteibshi"
+              ]
             }
           ]
         },
@@ -157,47 +158,42 @@
           "id": "intro4",
           "title": "Вежливые слова",
           "titleBxr": "Хүлисэгты",
-          "goal": "Извиниться, согласиться или ответить отказом",
+          "goal": "Извиниться, вежливо спросить имя и ответить на вопрос",
           "vocabIds": [
             "khulisegty",
             "tiim",
             "ugui",
             "zaa",
-            "bayarla",
+            "ta_khen_nereteibta",
+            "hain_daa",
             "bayartai"
           ],
-          "sentenceIds": [],
+          "sentenceIds": [
+            "intro_polite_name"
+          ],
           "scenes": [
             {
-              "prompt": "Случайно задели прохожего. Извинитесь.",
+              "prompt": "Ты случайно задел прохожего. Извинись.",
               "choices": [
                 "khulisegty",
                 "ugui",
-                "bayarla"
+                "hain_daa"
               ]
             },
             {
-              "prompt": "Тебя спросили, всё ли верно. Подтверди.",
+              "prompt": "Спроси имя взрослого собеседника на «вы».",
               "choices": [
-                "tiim",
-                "ugui",
-                "bayartai"
+                "ta_khen_nereteibta",
+                "shii_khen_nereteibshi",
+                "neree_khelys"
               ]
             },
             {
-              "prompt": "Хочешь ответить «нет». Как это сказать?",
+              "prompt": "Тебя спрашивают, остались ли билеты. Их больше нет. Что ответишь?",
               "choices": [
                 "ugui",
                 "tiim",
                 "zaa"
-              ]
-            },
-            {
-              "prompt": "Друг предлагает встретиться позже. Скажи «Ладно».",
-              "choices": [
-                "zaa",
-                "bayartai",
-                "ugui"
               ]
             }
           ]
@@ -206,54 +202,56 @@
           "id": "intro5",
           "title": "Мой первый разговор",
           "titleBxr": "Түрүүшымни хөөрэлдөөн",
-          "goal": "Поддержать разговор от приветствия до прощания",
+          "goal": "Поздороваться, представиться, узнать имя собеседника и попрощаться",
           "vocabIds": [
-            "mendee_greet",
-            "shii_khen_nereteibshi",
-            "minii_nere",
-            "bayarla",
+            "sain_baina_greet",
+            "ta_khen_nereteibta",
+            "minii_nere_sendeme",
+            "hain_daa",
             "bayartai",
             "honin_yuun_be",
-            "tiim",
-            "ugui"
+            "khulisegty",
+            "shii_khen_nereteibshi"
           ],
-          "sentenceIds": [],
+          "sentenceIds": [
+            "intro_name_answer",
+            "intro_polite_name"
+          ],
           "scenes": [
             {
-              "prompt": "Ответь на приветствие друга.",
+              "partnerId": "sain_baina_greet",
+              "prompt": "Ты играешь роль Баира. Ответь на приветствие нового знакомого.",
               "choices": [
-                "mendee_greet",
+                "sain_baina_greet",
                 "bayartai",
-                "bayarla"
-              ],
-              "partnerId": "mendee_greet"
+                "hain_daa"
+              ]
             },
             {
-              "prompt": "Представься. Произнеси своё имя после фразы.",
+              "partnerId": "ta_khen_nereteibta",
+              "prompt": "Тебя спросили, как тебя зовут. Представься от имени Баира.",
               "choices": [
-                "minii_nere",
+                "minii_nere_sendeme",
                 "honin_yuun_be",
-                "mendee_greet"
-              ],
-              "partnerId": "shii_khen_nereteibshi"
+                "ta_khen_nereteibta"
+              ]
             },
             {
-              "prompt": "Собеседник тоже представился. Спроси, что нового.",
+              "prompt": "Теперь спроси имя собеседника. Продолжай разговор на «вы».",
               "choices": [
-                "honin_yuun_be",
+                "ta_khen_nereteibta",
                 "shii_khen_nereteibshi",
-                "bayartai"
-              ],
-              "partnerId": "minii_nere"
+                "honin_yuun_be"
+              ]
             },
             {
-              "prompt": "Разговор окончен. Попрощайся в ответ.",
+              "partnerId": "bayartai",
+              "prompt": "Вы познакомились. Попрощайся в ответ.",
               "choices": [
                 "bayartai",
                 "sain_baina_greet",
-                "mendee_greet"
-              ],
-              "partnerId": "bayartai"
+                "hain_daa"
+              ]
             }
           ]
         },
@@ -265,7 +263,7 @@
           "vocabIds": [
             "mendee_greet",
             "sain_baina_greet",
-            "bayarla",
+            "hain_daa",
             "bayartai",
             "ugluuney_mende",
             "uderey_mende",
@@ -278,9 +276,15 @@
             "khulisegty",
             "tiim",
             "ugui",
-            "zaa"
+            "zaa",
+            "minii_nere_sendeme",
+            "ta_khen_nereteibta",
+            "bayarla"
           ],
-          "sentenceIds": [],
+          "sentenceIds": [
+            "intro_thanks",
+            "intro_news"
+          ],
           "scenes": [
             {
               "prompt": "Как поздороваться утром?",
@@ -291,20 +295,28 @@
               ]
             },
             {
-              "prompt": "Начни представляться.",
+              "partnerId": "shii_khen_nereteibshi",
+              "prompt": "Представься от имени Баира.",
               "choices": [
-                "minii_nere",
-                "honin_yuun_be",
-                "bayartai"
-              ],
-              "partnerId": "shii_khen_nereteibshi"
+                "minii_nere_sendeme",
+                "neree_khelys",
+                "honin_yuun_be"
+              ]
             },
             {
-              "prompt": "Как поблагодарить за подарок?",
+              "prompt": "Как спросить имя ровесника, с которым вы на «ты»?",
               "choices": [
-                "bayarla",
-                "khulisegty",
-                "mendee_greet"
+                "shii_khen_nereteibshi",
+                "ta_khen_nereteibta",
+                "neree_khelys"
+              ]
+            },
+            {
+              "prompt": "Друг предлагает встретиться позже. Скажи «Ладно».",
+              "choices": [
+                "zaa",
+                "bayartai",
+                "ugui"
               ]
             },
             {
@@ -875,7 +887,7 @@
             "uderey_mende",
             "udesyn_mende",
             "khulisegty",
-            "bayarla",
+            "hain_daa",
             "bayartai",
             "honin_yuun_be",
             "minii_nere",
@@ -929,7 +941,7 @@
               "choices": [
                 "minii_nere",
                 "famili_mini",
-                "bayarla"
+                "hain_daa"
               ],
               "partnerId": "shii_khen_nereteibshi"
             },
@@ -1581,7 +1593,8 @@
       "pos": "phrase",
       "tags": [
         "polite"
-      ]
+      ],
+      "explanation": "Так подтверждают слова собеседника. В тиимэ пишется долгое ии."
     },
     {
       "id": "ugui",
@@ -1590,7 +1603,8 @@
       "pos": "phrase",
       "tags": [
         "polite"
-      ]
+      ],
+      "explanation": "В ответ на вопрос үгы означает «нет». Первая буква — ү."
     },
     {
       "id": "muu",
@@ -1612,7 +1626,8 @@
       "note": "",
       "ruAlternatives": [
         "хорошо (выражение согласия)"
-      ]
+      ],
+      "explanation": "Так можно принять предложение собеседника. В конце слова пишется долгое аа."
     },
     {
       "id": "khen_be",
@@ -2125,7 +2140,8 @@
       "pos": "phrase",
       "tags": [
         "greet_day"
-      ]
+      ],
+      "explanation": "Так можно поздороваться с учителем или незнакомым человеком. Сайн и байна пишутся отдельно."
     },
     {
       "id": "mendee_greet",
@@ -2137,7 +2153,8 @@
       "pos": "phrase",
       "tags": [
         "greet_day"
-      ]
+      ],
+      "explanation": "Так можно поздороваться с другом. В конце слова пишется долгое ээ."
     },
     {
       "id": "ugluuney_mende",
@@ -2146,7 +2163,8 @@
       "pos": "phrase",
       "tags": [
         "greet_day"
-      ]
+      ],
+      "explanation": "Это утреннее приветствие. Обрати внимание на долгое өө в слове Үглөөнэй."
     },
     {
       "id": "uderey_mende",
@@ -2155,7 +2173,8 @@
       "pos": "phrase",
       "tags": [
         "greet_day"
-      ]
+      ],
+      "explanation": "Так здороваются днём. Үдэр означает «день». Во всех трёх приветствиях второе слово одинаковое — мэндэ."
     },
     {
       "id": "udesyn_mende",
@@ -2164,7 +2183,8 @@
       "pos": "phrase",
       "tags": [
         "greet_day"
-      ]
+      ],
+      "explanation": "Так здороваются вечером. Сравни первые слова двух приветствий. Үдэрэй относится ко дню, Үдэшын — к вечеру."
     },
     {
       "id": "khulisegty",
@@ -2173,16 +2193,18 @@
       "pos": "phrase",
       "tags": [
         "greet_day"
-      ]
+      ],
+      "explanation": "Так можно извиниться или вежливо привлечь внимание перед вопросом."
     },
     {
       "id": "bayarla",
       "bxr": "Баярлаа",
       "ru": "Спасибо",
-      "pos": "noun",
+      "pos": "phrase",
       "tags": [
         "greet_day"
-      ]
+      ],
+      "explanation": "«Баярлаа!» и «Һайн даа!» означают «Спасибо!». Так можно поблагодарить за помощь, подарок или угощение. «Һайн даа!» также может означать «Хорошо!» в зависимости от ситуации."
     },
     {
       "id": "bayartai",
@@ -2191,25 +2213,28 @@
       "pos": "phrase",
       "tags": [
         "greet_day"
-      ]
+      ],
+      "explanation": "«Баяртай!» говорят на прощание. Сравни с «Баярлаа!» — так благодарят."
     },
     {
       "id": "honin_yuun_be",
-      "bxr": "һонин юун бэ?",
+      "bxr": "Һонин юун бэ?",
       "ru": "Что нового?",
       "pos": "phrase",
       "tags": [
         "greet_day"
-      ]
+      ],
+      "explanation": "Этот вопрос можно задать после приветствия. Һонин здесь означает «новость». Частица бэ пишется отдельно."
     },
     {
       "id": "minii_nere",
       "bxr": "Минии нэрэ",
-      "ru": "Меня зовут",
+      "ru": "Моё имя",
       "pos": "phrase",
       "tags": [
         "intro_name"
-      ]
+      ],
+      "explanation": "Минии — «моё», нэрэ — «имя». Добавь имя, чтобы представиться. Например, «Минии нэрэ Баир.» — «Меня зовут Баир»."
     },
     {
       "id": "famili_mini",
@@ -2236,7 +2261,8 @@
       "pos": "phrase",
       "tags": [
         "intro_name"
-      ]
+      ],
+      "explanation": "Ши означает «ты». Вопрос другу начинается с Ши и заканчивается на -бши."
     },
     {
       "id": "shii_khen_famili",
@@ -2249,7 +2275,7 @@
     },
     {
       "id": "khen_obogtoibshi",
-      "bxr": "Хэн гэжэ обогтойбши?",
+      "bxr": "Хэн гэжэ обогтойбта?",
       "ru": "Как ваше отчество?",
       "pos": "phrase",
       "tags": [
@@ -2263,7 +2289,8 @@
       "pos": "phrase",
       "tags": [
         "intro_name"
-      ]
+      ],
+      "explanation": "Это просьба назвать имя. Если хочешь задать вопрос другу, скажи «Ши хэн гэжэ нэрэтэйбши?»."
     },
     {
       "id": "neree_beshegdedeg",
@@ -2290,7 +2317,8 @@
       "pos": "noun",
       "tags": [
         "intro_name"
-      ]
+      ],
+      "explanation": "Нэрэ означает «имя». В сочетании Минии нэрэ перед ним стоит слово со значением «моё»."
     },
     {
       "id": "shii_khedyteibshi",
@@ -2348,7 +2376,7 @@
     },
     {
       "id": "bi_1994",
-      "bxr": "Би арбан юһэн дүшэн дүрбэн ондо түрэһэнби",
+      "bxr": "Би арбан юһэн ерэн дүрбэн ондо түрэһэнби",
       "ru": "Я родился в тысяча девятьсот девяносто четвёртом году",
       "pos": "phrase",
       "tags": [
@@ -2671,7 +2699,7 @@
     {
       "id": "ger_bule",
       "bxr": "гэр бүлэ",
-      "ru": "семья (дом-семья)",
+      "ru": "семья",
       "pos": "phrase",
       "tags": [
         "family"
@@ -2836,7 +2864,7 @@
     },
     {
       "id": "buhler",
-      "bxr": "бүүзэ",
+      "bxr": "бууза",
       "ru": "буузы",
       "pos": "noun",
       "tags": [
@@ -2935,7 +2963,7 @@
     {
       "id": "oron",
       "bxr": "орон",
-      "ru": "кровать, постель, страна (в завимости от контекста)",
+      "ru": "кровать, постель, страна (в зависимости от контекста)",
       "pos": "noun",
       "tags": [
         "home",
@@ -3026,6 +3054,40 @@
       "tags": [
         "quality"
       ]
+    },
+    {
+      "id": "hain_daa",
+      "bxr": "Һайн даа",
+      "ru": "Спасибо / Хорошо",
+      "pos": "phrase",
+      "tags": [
+        "greet_day"
+      ],
+      "explanation": "За помощь можно сказать «Һайн даа!» или «Баярлаа!». Если говорящий одобряет что-то, «Һайн даа!» может означать «Хорошо!».",
+      "ruAlternatives": [
+        "Спасибо",
+        "Хорошо"
+      ]
+    },
+    {
+      "id": "minii_nere_sendeme",
+      "bxr": "Минии нэрэ Баир.",
+      "ru": "Меня зовут Баир.",
+      "pos": "phrase",
+      "tags": [
+        "intro_name"
+      ],
+      "explanation": "Сначала идут слова Минии нэрэ («моё имя»), затем само имя. При знакомстве замени Баир своим именем."
+    },
+    {
+      "id": "ta_khen_nereteibta",
+      "bxr": "Та хэн гэжэ нэрэтэйбта?",
+      "ru": "Как вас зовут?",
+      "pos": "phrase",
+      "tags": [
+        "intro_name"
+      ],
+      "explanation": "Та означает «вы». Сравни вопрос другу «Ши хэн гэжэ нэрэтэйбши?» и вежливый вопрос «Та хэн гэжэ нэрэтэйбта?». Меняются и начало, и конец реплики."
     }
   ],
   "sentences": [
@@ -3174,7 +3236,8 @@
       "tags": [
         "greet_day",
         "u3"
-      ]
+      ],
+      "explanation": "Так можно поздороваться с учителем или незнакомым человеком. Сайн и байна пишутся отдельно."
     },
     {
       "id": "u3s2",
@@ -3192,7 +3255,8 @@
       "tags": [
         "greet_day",
         "u3"
-      ]
+      ],
+      "explanation": "Это утреннее приветствие. Обрати внимание на долгое өө в слове Үглөөнэй."
     },
     {
       "id": "u3s4",
@@ -3201,7 +3265,8 @@
       "tags": [
         "greet_day",
         "u3"
-      ]
+      ],
+      "explanation": "Так здороваются днём. Үдэр означает «день». Во всех трёх приветствиях второе слово одинаковое — мэндэ."
     },
     {
       "id": "u3s5",
@@ -3210,7 +3275,8 @@
       "tags": [
         "greet_day",
         "u3"
-      ]
+      ],
+      "explanation": "Так здороваются вечером. Сравни первые слова двух приветствий. Үдэрэй относится ко дню, Үдэшын — к вечеру."
     },
     {
       "id": "u3s6",
@@ -3452,6 +3518,44 @@
         "food",
         "u5"
       ]
+    },
+    {
+      "id": "intro_name_answer",
+      "bxr": "Минии нэрэ Баир.",
+      "ru": "Меня зовут Баир.",
+      "tags": [
+        "intro_name"
+      ],
+      "explanation": "Сначала идут слова Минии нэрэ («моё имя»), затем само имя. При знакомстве замени Баир своим именем."
+    },
+    {
+      "id": "intro_polite_name",
+      "bxr": "Та хэн гэжэ нэрэтэйбта?",
+      "ru": "Как вас зовут?",
+      "tags": [
+        "intro_name"
+      ],
+      "explanation": "Та означает «вы». Сравни вопрос другу «Ши хэн гэжэ нэрэтэйбши?» и вежливый вопрос «Та хэн гэжэ нэрэтэйбта?». Меняются и начало, и конец реплики."
+    },
+    {
+      "id": "intro_thanks",
+      "bxr": "Һайн даа",
+      "ru": "Спасибо",
+      "tags": [
+        "greet_day"
+      ],
+      "explanation": "В выражении «Һайн даа!» первое слово начинается с Һ. За помощь также можно сказать «Баярлаа!». В другом контексте «Һайн даа!» может означать «Хорошо!».",
+      "gapWord": "Һайн"
+    },
+    {
+      "id": "intro_news",
+      "bxr": "Һонин юун бэ?",
+      "ru": "Что нового?",
+      "tags": [
+        "greet_day"
+      ],
+      "explanation": "Этот вопрос можно задать после приветствия. Һонин здесь означает «новость». Частица бэ пишется отдельно.",
+      "gapWord": "юун"
     }
   ]
 }

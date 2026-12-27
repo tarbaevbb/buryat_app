@@ -12,6 +12,7 @@ export function WordCard({ word }: { word: VocabItem }) {
         <p className="text-3xl font-black">{word.bxr}</p>
         <p className="mt-3 text-xl">{word.ru}</p>
         <Pronunciation kind="word" id={word.id} text={word.bxr} />
+        {word.explanation && <p className="mt-4 text-base leading-relaxed">{word.explanation}</p>}
       </div>
       {letters.length > 0 && (
         <div className="mt-6 rounded-2xl bg-sky/10 p-4">

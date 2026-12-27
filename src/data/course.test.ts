@@ -229,3 +229,24 @@ it('предпросмотр и приложение строят одинако
     }
   }
 })
+
+it('различает «Моё имя» и представление с именем в обе стороны перевода', () => {
+  const initial = generateExercises('intro3')
+  expect(initial[1]).toMatchObject({ prompt: 'Минии нэрэ', answer: 'Моё имя' })
+  expect(initial).toContainEqual(expect.objectContaining({
+    kind: 'build', prompt: 'Меня зовут Баир.', answer: 'Минии нэрэ Баир.',
+  }))
+  for (let attempt = 0; attempt < 10; attempt++) {
+    for (const task of generateExercises('intro3', 10, { attempt })) {
+      if (task.kind !== 'select' || task.context) continue
+      if (task.vocabId === 'minii_nere') {
+        expect(task.options).not.toContain('Минии нэрэ Баир.')
+        expect(task.options).not.toContain('Меня зовут Баир.')
+      }
+      if (task.vocabId === 'minii_nere_sendeme') {
+        expect(task.options).not.toContain('Минии нэрэ')
+        expect(task.options).not.toContain('Моё имя')
+      }
+    }
+  }
+})

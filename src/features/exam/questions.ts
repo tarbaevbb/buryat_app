@@ -12,6 +12,13 @@ export interface Question {
   hint?: string
   options?: string[]
   answer: string
+  alternatives?: string[]
+}
+
+export function isCorrectAnswer(question: Question, input: string): boolean {
+  const value = normalize(input)
+  return normalize(question.answer) === value ||
+    (question.alternatives ?? []).some((answer) => normalize(answer) === value)
 }
 
 export function medal(percent: number) {
@@ -53,6 +60,7 @@ export function examQuestions(unit: Unit, seed: number): Question[] {
           prompt: task.prompt,
           options: task.options,
           answer: task.answer,
+          alternatives: task.acceptedAnswers?.slice(1),
         })
         seen.add(normalize(word.bxr))
         seen.add(normalize(word.ru))
@@ -88,8 +96,13 @@ export function practiceQuestions(topic: Topic, seed: number): Question[] {
   for (const word of shuffle(words, rng)) {
     const lessonId = course.lessons.find((l) => l.newVocabIds.includes(word.id))!.id
     if (topic === 'typing') {
-      if (/^[а-яёүөһ]{2,10}$/i.test(word.bxr) && /[үөһ]/i.test(word.bxr))
-        questions.push({ word, lessonId, prompt: word.ru, answer: word.bxr })
+      if (/^[а-яёүөһ]{2,10}$/i.test(word.bxr) && /[үөһ]/i.test(word.bxr)) {
+        // Подсказка «семья» допускает и одно слово, и выражение «гэр бүлэ».
+        const alternatives = words
+          .filter((other) => other.id !== word.id && other.ru === word.ru)
+          .map((other) => other.bxr)
+        questions.push({ word, lessonId, prompt: word.ru, answer: word.bxr, alternatives })
+      }
       continue
     }
     const { pattern, choices } = gaps[topic]

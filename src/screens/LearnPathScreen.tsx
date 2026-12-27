@@ -1,5 +1,7 @@
 import { ChevronRight, GraduationCap, Languages } from 'lucide-react'
 import { DailyGoal } from '../components/DailyGoal'
+import { useMemo } from 'react'
+import { updatedLessons } from '../data/updatedExercises'
 import { missingWords } from '../data/courseUpdates'
 import { ResumeLesson } from '../features/lesson/ResumeLesson'
 import { examBests } from '../features/exam/records'
@@ -29,6 +31,8 @@ export function LearnPathScreen() {
   // Сохранённые результаты старой версии могут идти с пропусками.
   // Повторение доступно для пройденных уроков, новый урок только один.
   const missing = missingWords(course, lessons)
+  const updates = useMemo(() => updatedLessons(course, lessons), [lessons])
+  const updatedIds = new Set(updates.map((u) => u.lesson.id))
   const firstUnfinished = course.lessons.find((lesson) => !lessons[lesson.id])?.id
 
   return (
@@ -42,6 +46,22 @@ export function LearnPathScreen() {
 
         <ResumeLesson />
         <DailyGoal />
+
+        {!!updates.length && (
+          <section className="mb-5 rounded-2xl border-2 border-sky/30 bg-sky/10 p-4">
+            <h2 className="font-black">Обновлено уроков · {updates.length}</h2>
+            <p className="mt-2 text-sm">
+              Тренировка по новым материалам. Ваш прогресс сохранён. Сердца не расходуются, XP не начисляются.
+            </p>
+            <button
+              type="button"
+              className="mt-3 min-h-11 w-full rounded-xl bg-teal-700 px-3 py-2 font-bold text-white"
+              onClick={() => navigate('/updated-exercises')}
+            >
+              Пройти обновлённые задания · {updates.reduce((n, u) => n + u.tasks.length, 0)}
+            </button>
+          </section>
+        )}
 
         {!!missing.length && (
           <section className="mb-5 rounded-2xl bg-sky/10 p-4">
@@ -127,6 +147,7 @@ export function LearnPathScreen() {
                     <SkillNode
                       lesson={lesson}
                       index={i}
+                      updated={updatedIds.has(lesson.id)}
                       result={lessons[lesson.id]}
                       unlocked={Boolean(lessons[lesson.id]) || lesson.id === firstUnfinished}
                       active={lesson.id === firstUnfinished}

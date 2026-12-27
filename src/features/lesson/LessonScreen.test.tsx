@@ -71,7 +71,10 @@ it.each(['bxr', 'ru'] as const)('ошибка в паре с первой пли
   fireEvent.click(screen.getByText('Завершить'))
   expect(screen.getByText('Работа над ошибками · 1 из 1')).toBeTruthy()
   const before = useProgress.getState()
-  fireEvent.click(screen.getByText(second.bxr))
+  // Из пяти пар тренировка выбирает только три отвлекающих варианта.
+  const wrong = match.pairs.slice(1).find((pair) => screen.queryByRole('button', { name: pair.bxr }))
+  if (!wrong) throw Error('Нет неверного варианта для работы над ошибками')
+  fireEvent.click(screen.getByRole('button', { name: wrong.bxr }))
   fireEvent.click(screen.getByText(first.bxr))
   fireEvent.click(screen.getByText('К результатам'))
   expect(useProgress.getState()).toBe(before)
@@ -165,4 +168,67 @@ it('начинает новую попытку по выбору ученика,
   useProgress.getState().reset()
   open()
   expect(screen.queryByText('Продолжить урок?')).toBeNull()
+})
+
+it('в повторении сохраняет ввод, различает с и һ и позволяет исправить ответ', () => {
+  const open = () => render(<LessonScreen lessonId="intro6" onExit={vi.fn()} />)
+  open()
+  const session = useSession.getState()
+  const index = session.exercises.findIndex((task) => task.kind === 'build' && task.gap?.word === 'Һайн')
+  expect(index).toBeGreaterThanOrEqual(0)
+  act(() => {
+    for (const task of session.exercises.slice(0, index)) {
+      session.submitCorrect([task.id])
+      session.next()
+    }
+  })
+  const input = () => screen.getByLabelText<HTMLInputElement>('Пропущенное слово')
+  fireEvent.change(input(), { target: { value: 'Сайн' } })
+  fireEvent.click(screen.getByText('Проверить'))
+  expect(screen.getByText(/Впишите «Һайн»/)).toBeTruthy()
+  expect(useSession.getState().mistakes).toBe(1)
+  cleanup()
+  open()
+  fireEvent.click(screen.getByText('Продолжить'))
+  expect(input().value).toBe('Сайн')
+  input().setSelectionRange(0, 1)
+  fireEvent.click(screen.getByText('һ'))
+  expect(input().value).toBe('һайн')
+  fireEvent.click(screen.getByText('Проверить'))
+  expect(useSession.getState()).toMatchObject({ phase: 'checked', mistakes: 1 })
+  expect(screen.getByText('Һайн даа')).toBeTruthy()
+  fireEvent.click(screen.getByText('Продолжить'))
+  expect(input().value).toBe('')
+  fireEvent.change(input(), { target: { value: ' ЮУН ' } })
+  fireEvent.click(screen.getByText('Проверить'))
+  expect(screen.getByText('Һонин юун бэ?')).toBeTruthy()
+})
+
+it.each(['Баярлаа', 'Һайн даа'])('засчитывает «%s» за перевод и в ситуации благодарности', (answer) => {
+  render(<LessonScreen lessonId="intro1" onExit={vi.fn()} />)
+  const session = useSession.getState()
+  const tasks = session.exercises.filter((task) =>
+    task.kind === 'select' && task.promptLang === 'ru' && task.vocabId === 'bayarla')
+  expect(tasks).toHaveLength(2)
+  const hearts = useProgress.getState().hearts
+  for (const [index, task] of tasks.entries()) {
+    act(() => {
+      for (const previous of session.exercises.slice(useSession.getState().index, session.exercises.indexOf(task))) {
+        session.submitCorrect([previous.id])
+        session.next()
+      }
+    })
+    if (task.kind !== 'select') throw Error('Нужен выбор ответа')
+    expect(task.options).toEqual(expect.arrayContaining(['Баярлаа', 'Һайн даа']))
+    expect(screen.getByText('Выберите один из двух правильных ответов.')).toBeTruthy()
+    const other = answer === 'Баярлаа' ? 'Һайн даа' : 'Баярлаа'
+    fireEvent.click(screen.getByRole('button', { name: answer }))
+    expect(screen.getByRole('button', { name: answer }).classList.contains('border-brand')).toBe(true)
+    expect(screen.getByRole('button', { name: other }).classList.contains('border-brand')).toBe(false)
+    expect(screen.getByText('Также подходит «' + other + '».')).toBeTruthy()
+    expect(useSession.getState()).toMatchObject({ phase: 'checked', mistakes: 0 })
+    expect(screen.getByText(/может означать «Хорошо!»/)).toBeTruthy()
+    if (!index) fireEvent.click(screen.getByText('Продолжить'))
+  }
+  expect(useProgress.getState().hearts).toBe(hearts)
 })

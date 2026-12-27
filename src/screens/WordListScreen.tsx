@@ -276,7 +276,7 @@ export function WordListScreen({ kind }: { kind: 'known' | 'weak' }) {
                             {item.bxr}
                           </span>
                           <span className="block text-sm opacity-80">
-                            {[item.ru, ...(item.ruAlternatives ?? [])].join(', ')}
+                            {[...new Set([...item.ru.split(' / '), ...(item.ruAlternatives ?? [])])].join(', ')}
                           </span>
                         </span>
                         <span className="shrink-0 text-right text-xs font-semibold tabular-nums">

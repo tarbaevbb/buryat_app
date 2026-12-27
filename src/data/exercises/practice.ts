@@ -40,7 +40,6 @@ export function practiceNewWords(
       result.push(first)
       used.add(key(first))
       reverse.push(recall)
-      used.add(key(recall))
     }
     for (let n = block.length; n < 3; n++) {
       const index = extra.findIndex(
@@ -77,6 +76,8 @@ export function practiceNewWords(
         if (index >= 0) reverse[index] = task
       }
     }
+    // Учитываем только оставшиеся вопросы. Пары могли заменить выбор перевода.
+    for (const task of reverse) if (task.kind !== 'match') used.add(key(task))
     result.push(...reverse)
   }
 

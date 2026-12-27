@@ -3,13 +3,14 @@ import { buildCourse, course, original } from '../data/course'
 import { exerciseVocabIds, generateExercises } from '../data/exercises'
 import { introductions } from '../features/lesson/introductions'
 import { validate } from './validate'
+import { sceneAnswers } from '../data/scenes'
 import { parseTable, attach } from './model'
 import source from '../../Уроки/Знакомство.csv?raw'
 
 describe('Разговорный раздел', () => {
   it('начинается с приветствия, сохраняет порядок реплик и нагрузку', () => {
     const intro = course.lessons.slice(0, 6)
-    expect(intro.map((l) => l.newVocabIds.length)).toEqual([4, 4, 4, 4, 0, 0])
+    expect(intro.map((l) => l.newVocabIds.length)).toEqual([5, 4, 5, 5, 0, 0])
     const firstId = intro[0].newVocabIds[0]
     expect(generateExercises(intro[0].id)[0]).toMatchObject({
       vocabId: firstId,
@@ -25,7 +26,9 @@ describe('Разговорный раздел', () => {
         for (const [i, task] of scenes.entries()) {
           const scene = lesson.scenes![i]
           expect(task.context?.partner).toBe(course.vocab.get(scene.partnerId ?? '')?.bxr)
-          expect(task.answer).toBe(course.vocab.get(scene.choices[0])?.bxr)
+          const answers = sceneAnswers(scene).map((id) => course.vocab.get(id)?.bxr)
+          expect(task.answer).toBe(answers[0])
+          expect(task.acceptedAnswers).toEqual(answers)
           expect(new Set(task.options).size).toBeGreaterThanOrEqual(3)
         }
       }
@@ -72,8 +75,9 @@ describe('Редактор', () => {
     const rows = parseTable(source)
     expect(rows[0].ru).toBe('Знакомство')
     const intro = data.units[0].lessons[0]
+    const before = [...intro.vocabIds]
     attach(data, intro, 'vocab', rows.slice(1, 3))
-    expect(intro.vocabIds).toHaveLength(4)
+    expect(intro.vocabIds).toEqual(before)
     expect(parseTable('"а, б","в, г"')).toEqual([{ bxr: 'а, б', ru: 'в, г' }])
   })
 })
@@ -112,4 +116,31 @@ it('каждая карточка ведёт к прямому переводу 
       }
     }
   }
+})
+
+it('даёт ключи для первого раздела и включает обе формы благодарности', () => {
+  for (const lesson of course.lessons.filter((l) => l.unitId === 'intro')) {
+    for (const id of lesson.vocabIds) {
+      expect(course.vocab.get(id)?.explanation, id).toBeTruthy()
+    }
+    for (const id of lesson.sentenceIds) expect(course.sentences.get(id)?.explanation, id).toBeTruthy()
+    for (const attempt of [0, 1, 2, 3, 4]) {
+      const tasks = generateExercises(lesson.id, 10, { attempt })
+      const phrases = tasks.flatMap((task) => task.kind === 'build' ? [task.sentenceId] : [])
+      expect(phrases.sort(), lesson.id).toEqual([...lesson.sentenceIds].sort())
+    }
+  }
+  expect(course.lessons[0].newVocabIds).toEqual(expect.arrayContaining(['bayarla', 'hain_daa']))
+})
+
+it('проверяет, что пропуск обозначает одно целое слово из предложения', () => {
+  const data = structuredClone(original)
+  const sentence = data.sentences.find((s) => s.id === 'intro_thanks')!
+  for (const word of ['Һай', 'юун']) {
+    sentence.gapWord = word
+    expect(validate(data).join()).toContain('Для пропуска')
+  }
+  sentence.gapWord = 'Һайн'
+  sentence.bxr = 'Һайн Һайн'
+  expect(validate(data).join()).toContain('Для пропуска')
 })

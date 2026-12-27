@@ -64,6 +64,14 @@ export function translationKeys(vocab: VocabItem): string[] {
   return [vocab.ru, ...(vocab.ruAlternatives ?? [])].map(normalize)
 }
 
+/** Не противопоставляем начало реплики и ту же реплику с подставленным именем. */
+export function phraseAndCompletion(left: VocabItem, right: VocabItem): boolean {
+  if (left.pos !== 'phrase' || right.pos !== 'phrase') return false
+  const a = normalize(left.bxr)
+  const b = normalize(right.bxr)
+  return (a.includes(' ') && b.startsWith(a + ' ')) || (b.includes(' ') && a.startsWith(b + ' '))
+}
+
 export function translationsOverlap(left: VocabItem, right: VocabItem): boolean {
   const rightKeys = new Set(translationKeys(right))
   return translationKeys(left).some((key) => rightKeys.has(key))

@@ -10,6 +10,7 @@ type Position = Pick<
   'lessonId' | 'attemptId' | 'index' | 'phase' | 'results' | 'hadError' | 'mistakes' | 'firstTry'
 >
 export interface AnswerDraft {
+  typed?: string
   wrongPicks?: string[]
   matched?: number[]
   selected?: string
@@ -38,10 +39,16 @@ function validAnswer(task: Exercise, draft: AnswerDraft) {
     return false
   const valid = <T>(items: T[] = [], check: (item: T) => boolean) =>
     Array.isArray(items) && new Set(items).size === items.length && items.every(check)
-  if (task.kind === 'select')
-    return valid(draft.wrongPicks, (option) => task.options.includes(option) && option !== task.answer)
+  if (task.kind === 'select') {
+    const accepted = task.acceptedAnswers ?? [task.answer]
+    return (
+      (draft.selected === undefined || (task.options.includes(draft.selected) && accepted.includes(draft.selected))) &&
+      valid(draft.wrongPicks, (option) => task.options.includes(option) && !accepted.includes(option))
+    )
+  }
   if (task.kind === 'match')
     return valid(draft.matched, (index) => Number.isInteger(index) && !!task.pairs[index])
+  if (task.gap) return draft.typed === undefined || (typeof draft.typed === 'string' && draft.typed.length <= 64)
   const tiles = task.tokens.map((token, i) => i + ':' + token)
   return valid(draft.line, (id) => tiles.includes(id))
 }

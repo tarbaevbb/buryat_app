@@ -24,10 +24,13 @@ begin
   state := public.fn_push_progress('{"dailyGoal":40,"lessons":[{"lessonId":"intro1","material":{"version":"def","words":["a","b","c","d","e","f","g","h"]}}]}');
   if not state @> '{"xp":20,"dailyGoal":40,"goalProgress":{"xp":20},"lessons":[{"lessonId":"intro1","material":{"version":"def","words":["h"]}}]}'
     then raise exception 'material not stored %',state; end if;
+  perform public.fn_push_progress('{"lessons":[{"lessonId":"intro1","material":{"version":"def","exerciseVersion":2,"words":["h"]}}]}');
   perform public.fn_push_progress('{"lessons":[{"lessonId":"intro1","material":{"version":"abc","words":["a","b","c","d","e"]}}]}');
   state := public.fn_sync_progress(gen_random_uuid(),0,0,0,0);
   if not state @> '{"xp":20,"lessons":[{"lessonId":"intro1","material":{"version":"def","words":["a","b","c","d","e","f","g","h"]}}]}'
     then raise exception 'older device replaced coverage %',state; end if;
+  if not state @> '{"lessons":[{"lessonId":"intro1","material":{"exerciseVersion":2}}]}'
+    then raise exception 'older device replaced exercise revision %',state; end if;
   if public.fn_review_attempt(attempt,10,10,null)<>15 then raise exception 'review reward'; end if;
   perform public.fn_review_attempt(attempt,10,10,null);
   if (public.fn_fetch_progress()->>'xp')::int <>35 then raise exception 'duplicate review'; end if;

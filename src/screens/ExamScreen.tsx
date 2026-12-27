@@ -8,6 +8,7 @@ import { Button, OptionCard } from '../components/Button'
 import { getLesson, getUnit } from '../data/course'
 import {
   examQuestions,
+  isCorrectAnswer,
   medal,
   practiceQuestions,
   topics,
@@ -136,7 +137,7 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
   const input = useRef<HTMLInputElement>(null)
   const question = questions[answers.length]
   const incorrect = questions.filter(
-    (q, i) => i < answers.length && normalize(answers[i]) !== normalize(q.answer),
+    (q, i) => i < answers.length && !isCorrectAnswer(q, answers[i]),
   )
   const percent = Math.round((100 * (questions.length - incorrect.length)) / questions.length)
   const recommendationIds = Array.from(new Set(incorrect.map((q) => q.lessonId)))
@@ -147,7 +148,7 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
       return
     }
     if (unitId && answers.length + 1 === questions.length) {
-      const mistakes = incorrect.length + Number(normalize(selected) !== normalize(question.answer))
+      const mistakes = incorrect.length + Number(!isCorrectAnswer(question, selected))
       recordExam(unitId, Math.round((100 * (questions.length - mistakes)) / questions.length))
     }
     setAnswers([...answers, selected])
@@ -209,7 +210,7 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
                 <OptionCard
                   key={option}
                   state={
-                    checked && option === question.answer
+                    checked && isCorrectAnswer(question, option)
                       ? 'correct'
                       : option === selected
                         ? checked
@@ -265,7 +266,7 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
           {checked && (
             <div role="status" className="rounded-xl bg-tg-secondary-bg p-4">
               <p className="font-black">
-                {normalize(selected) === normalize(question.answer) ? 'Верно!' : 'Вспомните написание'}
+                {isCorrectAnswer(question, selected) ? 'Верно!' : 'Вспомните написание'}
               </p>
               <p>
                 {question.word.bxr} — {question.word.ru}

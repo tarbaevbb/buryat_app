@@ -6,6 +6,7 @@ import type { LessonResult } from '../store/progressStore'
 interface Props {
   lesson: Lesson
   index: number
+  updated?: boolean
   result?: LessonResult
   unlocked: boolean
   active: boolean
@@ -22,6 +23,7 @@ export function SkillNode({
   lesson,
   index,
   result,
+  updated,
   unlocked,
   active,
   color,
@@ -61,6 +63,9 @@ export function SkillNode({
       <span className="mt-2 max-w-[130px] text-center text-xs font-bold leading-tight text-tg-hint">
         {lesson.title}
       </span>
+      {updated && (
+        <span className="mt-1 rounded-full bg-sky/10 px-2 py-1 text-xs font-bold text-sky">Обновлён</span>
+      )}
     </div>
   )
 }

@@ -19,6 +19,14 @@ function buildTiles(chunks: string[], rng: () => number, extraPool: string[]): s
   return shuffle([...chunks, ...distractors], rng)
 }
 
+export function gapPrompt(bxr: string, word: string) {
+  const parts = bxr.split(/([а-яёүөһ]+)/gi)
+  const i = parts.indexOf(word)
+  if (parts.length < 5 || i < 0 || i !== parts.lastIndexOf(word)) return
+  parts[i] = '___'
+  return parts.join('')
+}
+
 export function buildSentenceTask(
   rng: () => number,
   sentence: SentenceItem | undefined,
@@ -27,6 +35,21 @@ export function buildSentenceTask(
   if (!sentence || sentence.needsReview) return null
   const segmentation = segmentSentence(sentence.bxr, knownVocab)
   if (!segmentation) return null
+  if (sentence.gapWord) {
+    const prompt = gapPrompt(sentence.bxr, sentence.gapWord)
+    if (!prompt) return null
+    return {
+      kind: 'build',
+      id: 'build:' + sentence.id,
+      promptLang: 'ru',
+      prompt: sentence.ru,
+      answer: sentence.bxr,
+      gap: { prompt, word: sentence.gapWord },
+      tokens: sentence.bxr.split(/\s+/),
+      sentenceId: sentence.id,
+      relatedVocabIds: segmentation.vocabIds,
+    }
+  }
   if (segmentation.chunks.length < 2) {
     // Фраза изучается целиком («Үглөөнэй мэндэ!» — одна карточка): собирать
     // по блокам нечего. Если слов немного, даём их готовыми плитками —

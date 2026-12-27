@@ -1,3 +1,4 @@
+import { sceneFlags } from '../data/scenes'
 import { VoiceEditor } from './VoiceEditor'
 import { ChevronDown, Settings, SlidersHorizontal, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -212,7 +213,7 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                 </small>
               </div>
               <label className="field">
-                Объяснение ошибки · необязательно
+                Пояснение к ответу · необязательно
                 <input
                   value={v.explanation ?? ''}
                   maxLength={500}
@@ -224,6 +225,11 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                   }}
                 />
               </label>
+              {bank === 'sentences' && !('pos' in v) &&
+                field('Слово для ввода вместо сборки · как во фразе, без знаков препинания', v.gapWord ?? '', (value) => {
+                  if (value) v.gapWord = value
+                  else delete v.gapWord
+                })}
               <VoiceEditor
                 text={v.bxr}
                 recording={v.recording}
@@ -575,10 +581,11 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
             <section>
               <h2>Ситуации и диалоги</h2>
               <p>
-                Реплики идут после тренировки слов и сборки фраз. Первый вариант правильный. При прохождении
-                ответы перемешиваются.
+                Отметьте все подходящие реплики. Ученику достаточно выбрать одну из них.
+                При прохождении варианты перемешиваются.
               </p>
               {l.scenes?.map((s, i) => {
+                const flags = sceneFlags(s)
                 function choice(label: string, value: string, change: (id: string) => void) {
                   return (
                     <label className="field">
@@ -608,13 +615,28 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                       s.partnerId ?? '',
                       (x) => (s.partnerId = x || undefined),
                     )}
-                    <div className="line">
+                    <div className="scene-options">
                       {s.choices.map((id, j) => (
                         <div key={j}>
-                          {choice(j ? 'Вариант ' + j : 'Ответ', id, (x) => (s.choices[j] = x))}
+                          {choice('Вариант ' + (j + 1), id, (x) => (s.choices[j] = x))}
+                          <label>
+                            <input
+                              type="checkbox"
+                              aria-label={`Правильный ответ · ситуация ${i + 1}, вариант ${j + 1}`}
+                              checked={flags[j] ?? false}
+                              onChange={(event) => {
+                                s.correct = s.choices.map((_, k) => k === j ? event.target.checked : !!flags[k])
+                                delete s.acceptedCount
+                                commit()
+                              }}
+                            />
+                            Правильный ответ
+                          </label>
                         </div>
                       ))}
                     </div>
+                    {!flags.some(Boolean) && <p role="alert">Отметьте хотя бы один правильный ответ.</p>}
+                    {flags.every(Boolean) && <p role="alert">Оставьте хотя бы один неверный вариант.</p>}
                     <button
                       onClick={() => {
                         l.scenes!.splice(i, 1)
@@ -628,7 +650,7 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
               })}
               <button
                 onClick={() => {
-                  ;(l.scenes ??= []).push({ prompt: '', choices: ['', '', ''] })
+                  ;(l.scenes ??= []).push({ prompt: '', choices: ['', '', ''], correct: [false, false, false] })
                   commit()
                 }}
               >

@@ -344,3 +344,18 @@ it('синхронизирует цель и новые слова даже бе
   expect(await flushProgress()).toBe(true)
   expect(useProgress.getState()).toMatchObject({dailyGoal:40,goalPending:false,lessons:{intro1:{material:updated.material}}})
 })
+
+it('передаёт выполненное обновление без изменения словаря, XP или оценки', async () => {
+  const lesson = { lessonId: 'intro6', score: 90, accuracy: 90, xp: 18, completedAt: 42 }
+  const material = { version: 'abc', words: [] }
+  remoteState = { xp: 18, lessons: [{ ...lesson, material }] }
+  const updated = { ...lesson, material: { ...material, exerciseVersion: 2 } }
+  useProgress.setState({ xp: 18, lessons: { intro6: updated } })
+  expect(await flushProgress()).toBe(true)
+  expect(calls.find((c) => c.fn === 'fn_push_progress')?.args.payload).toMatchObject({
+    lessons: [{ lessonId: 'intro6', material: updated.material }],
+  })
+  useProgress.getState().clearLocal()
+  expect(await flushProgress()).toBe(true)
+  expect(useProgress.getState().lessons.intro6.material).toEqual(updated.material)
+})

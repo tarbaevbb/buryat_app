@@ -31,6 +31,8 @@ export interface VocabItem extends TeachingNotes {
 }
 
 export interface SentenceItem extends TeachingNotes {
+  /** Слово для письменного восстановления вместо сборки из плиток. */
+  gapWord?: string
   id: string
   bxr: string
   ru: string
@@ -53,8 +55,11 @@ export interface Unit {
 
 export interface Scene {
   prompt: string
-  /** Первый ID — правильная реплика, остальные — варианты ответа. */
   choices: string[]
+  /** По одной отметке для каждого варианта в редакторе. */
+  correct?: boolean[]
+  /** Старые черновики задавали количество верных вариантов в начале списка. */
+  acceptedCount?: number
   partnerId?: string
 }
 
@@ -95,6 +100,7 @@ export interface SelectExercise {
 }
 
 export interface BuildExercise {
+  gap?: { prompt: string; word: string }
   kind: 'build'
   id: string
   promptLang: 'ru' | 'bxr'

@@ -126,20 +126,16 @@ export function MatchExerciseView({ exercise, checked, onWrong, onCorrect, draft
 
       {hint && <AnswerHint word={material.vocab.get(hint)} picked="pair" />}
       <div className="grid grid-cols-2 gap-3">
-        {[left, right].map((column, colIndex) => (
-          <div key={colIndex} className="flex flex-col gap-3">
-            {column.map((slot) => (
-              <motion.button
-                key={`${slot.id}:${wrongPair.includes(slot.id) ? shakeKey : 0}`}
-                type="button"
-                disabled={checked || matched.includes(slot.pairIndex)}
-                onClick={() => tap(slot)}
-                className={`card-3d no-select px-2 py-3 text-center text-sm font-bold ${slotState(slot)}`}
-              >
-                {slot.text}
-              </motion.button>
-            ))}
-          </div>
+        {left.flatMap((slot, i) => [slot, right[i]]).map((slot) => (
+          <motion.button
+            key={`${slot.id}:${wrongPair.includes(slot.id) ? shakeKey : 0}`}
+            type="button"
+            disabled={checked || matched.includes(slot.pairIndex)}
+            onClick={() => tap(slot)}
+            className={`card-3d no-select min-w-0 [overflow-wrap:anywhere] px-2 py-3 text-center text-sm font-bold ${slotState(slot)}`}
+          >
+            {slot.text}
+          </motion.button>
         ))}
       </div>
 

@@ -33,7 +33,10 @@ function taskName(id: string, lesson: string) {
   const [kind, key, scene] = id.split(':')
   if (kind === 'match') return 'Сопоставление пар'
   if (key === 'scene') return 'Диалог · ' + (getLesson(lesson)?.scenes?.[Number(scene)]?.prompt ?? id)
-  if (kind === 'build') return 'Сборка · ' + (getSentence(key)?.ru ?? id)
+  if (kind === 'build') {
+    const sentence = getSentence(key)
+    return (sentence?.gapWord ? 'Ввод слова · ' : 'Сборка · ') + (sentence?.ru ?? id)
+  }
   if (kind === 'sentence-select') return 'Перевод фразы · ' + (getSentence(key)?.bxr ?? id)
   if (kind === 'reverse') return 'На бурятский · ' + (getVocab(key)?.ru ?? id)
   return 'На русский · ' + (getVocab(key)?.bxr ?? id)

@@ -50,7 +50,7 @@ it('закрывает обновление после обратного пер
       <App />
     </MemoryRouter>,
   )
-  expect(screen.getByText(/Новых слов в пройденных уроках · 3/)).toBeTruthy()
+  expect(screen.getByText(`Новых слов в пройденных уроках · ${words.length}`)).toBeTruthy()
   fireEvent.click(screen.getByText('Изучить новые слова'))
   for (const word of words) {
     fireEvent.click(screen.getByText('Запомнил'))
@@ -59,7 +59,7 @@ it('закрывает обновление после обратного пер
   }
   for (const [i, word] of words.entries()) {
     fireEvent.click(screen.getByText(word.bxr))
-    fireEvent.click(screen.getByText(i === 2 ? 'Завершить' : 'Дальше'))
+    fireEvent.click(screen.getByText(i === words.length - 1 ? 'Завершить' : 'Дальше'))
   }
   fireEvent.click(screen.getByText('К урокам'))
   expect(screen.queryByText('Изучить новые слова')).toBeNull()
@@ -71,4 +71,44 @@ it('закрывает обновление после обратного пер
     pendingLessons: [],
   })
   expect(Object.keys(progress.wordStats)).toEqual(words.map((w) => w.id))
+})
+
+it('показывает отметку до последнего задания и сохраняет прежние результаты даже при ошибке', () => {
+  const intro1 = { lessonId: 'intro1', score: 90, accuracy: 85, xp: 18, completedAt: 42 }
+  useProgress.setState({ lessons: { intro1 }, xp: 18, hearts: 12, streak: 4, dailyGoal: 20 })
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  )
+  const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  expect(screen.getAllByText('Обновлён')).toHaveLength(1)
+  tap(/Пройти обновлённые задания/)
+  tap('Запомнил')
+  tap('До свидания')
+  tap('Спасибо / Хорошо')
+  tap('Дальше')
+  tap('К урокам')
+  expect(screen.getByText('Обновлён')).toBeTruthy()
+  tap(/Пройти обновлённые задания/)
+  tap('Запомнил')
+  tap('Спасибо / Хорошо')
+  tap('Дальше')
+  tap('Сайн')
+  tap('байна!')
+  tap('Проверить')
+  tap('Дальше')
+  tap('Һайн даа')
+  tap('Завершить')
+  tap('К урокам')
+  expect(screen.queryByText('Обновлён')).toBeNull()
+  expect(screen.queryByText('Изучить новые слова')).toBeNull()
+  expect(useProgress.getState()).toMatchObject({
+    lessons: { intro1: { ...intro1, material: { exerciseVersion: 2 } } },
+    xp: 18,
+    hearts: 12,
+    streak: 4,
+    pendingLessons: [],
+    pendingReviews: [],
+  })
 })

@@ -287,6 +287,7 @@ export function fullSignature(snapshot: ProgressSnapshot): string {
   return [
     snapshot.xp,
     Object.keys(snapshot.lessons).length,
+    Object.values(snapshot.lessons).reduce((n, l) => n + (l.material?.exerciseVersion ?? 1), 0),
     Object.values(snapshot.dailyXp).reduce((a, b) => a + b, 0),
     stateSignature(snapshot),
   ].join('|')

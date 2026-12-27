@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
+import { sceneAnswers } from '../data/scenes'
 import { course } from '../data/course'
 import type { Pos, VocabItem } from '../data/types'
 import { examplesFor } from '../lib/dictionary'
@@ -22,7 +23,7 @@ export function DictionaryCard({ word, stat, review }: { word: VocabItem; stat: 
   const examples = examplesFor(word)
   const scene =
     !examples.length &&
-    course.lessons.flatMap((lesson) => lesson.scenes ?? []).find((scene) => scene.choices[0] === word.id)
+    course.lessons.flatMap((lesson) => lesson.scenes ?? []).find((scene) => sceneAnswers(scene).includes(word.id))
   return (
     <section
       id={'word-' + word.id}

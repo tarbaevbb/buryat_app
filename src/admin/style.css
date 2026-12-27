@@ -227,6 +227,31 @@ body {
   border-color: #83caba;
   background: #f3fcf9;
 }
+.editor .scene-options {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  margin: 12px 0;
+}
+.editor .scene-options > div {
+  min-width: 0;
+  padding: 0 12px 8px;
+  border: 1px solid #cbd8e6;
+  border-radius: 12px;
+}
+.editor .scene-options > div:has(:checked) {
+  border-color: #83caba;
+  background: #f3fcf9;
+}
+.editor .scene-options label:not(.field) {
+  display: block;
+  padding: 6px 0;
+  cursor: pointer;
+  font-size: 14px;
+}
+.editor .scene-options + [role='alert'] {
+  color: #a23116;
+}
 .editor input[type='checkbox'] {
   accent-color: #087864;
   vertical-align: middle;

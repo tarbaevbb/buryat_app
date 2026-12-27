@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { course, getLesson } from '../../data/course'
 import { normalize } from '../../lib/normalize'
-import { examQuestions, medal, practiceQuestions, topics, type Topic } from './questions'
+import { examQuestions, isCorrectAnswer, medal, practiceQuestions, topics, type Topic } from './questions'
 
 describe('Экзамены разделов', () => {
   it.each(course.units)('12 разных вопросов из пройденных тем · $title', (unit) => {
@@ -28,6 +28,14 @@ describe('Экзамены разделов', () => {
   })
 })
 describe('Специальные упражнения', () => {
+  it('принимает обе формы со значением «семья» при вводе', () => {
+    const task = Array.from({ length: 20 }, (_, seed) => practiceQuestions('typing', seed))
+      .flat()
+      .find((q) => q.prompt === 'семья')!
+    expect(isCorrectAnswer(task, 'бүлэ')).toBe(true)
+    expect(isCorrectAnswer(task, 'Гэр бүлэ')).toBe(true)
+    expect(isCorrectAnswer(task, 'гэр')).toBe(false)
+  })
   it.each(Object.keys(topics) as Topic[])('%s берёт только формы из курса', (topic) => {
     for (let seed = 0; seed < 10; seed++) {
       const tasks = practiceQuestions(topic, seed)
@@ -47,4 +55,13 @@ describe('Специальные упражнения', () => {
       if (topic === 'length') expect(new Set(tasks.map((t) => t.answer.length))).toEqual(new Set([1, 2]))
     }
   })
+})
+
+it('принимает обе формы благодарности при переводе на бурятский на экзамене', () => {
+  const task = Array.from({ length: 20 }, (_, seed) => examQuestions(course.units[0], seed))
+    .flat().find((q) => q.prompt === 'Спасибо')!
+  expect(task.options).toEqual(expect.arrayContaining(['Баярлаа', 'Һайн даа']))
+  expect(isCorrectAnswer(task, 'Баярлаа!')).toBe(true)
+  expect(isCorrectAnswer(task, 'һайн даа!')).toBe(true)
+  expect(isCorrectAnswer(task, 'Баяртай!')).toBe(false)
 })
