@@ -1,4 +1,6 @@
 import { ChevronRight, GraduationCap, Languages } from 'lucide-react'
+import { DailyGoal } from '../components/DailyGoal'
+import { missingWords } from '../data/courseUpdates'
 import { ResumeLesson } from '../features/lesson/ResumeLesson'
 import { examBests } from '../features/exam/records'
 import { medal } from '../features/exam/questions'
@@ -26,6 +28,7 @@ export function LearnPathScreen() {
 
   // Сохранённые результаты старой версии могут идти с пропусками.
   // Повторение доступно для пройденных уроков, новый урок только один.
+  const missing = missingWords(course, lessons)
   const firstUnfinished = course.lessons.find((lesson) => !lessons[lesson.id])?.id
 
   return (
@@ -38,6 +41,17 @@ export function LearnPathScreen() {
         </div>
 
         <ResumeLesson />
+        <DailyGoal />
+
+        {!!missing.length && (
+          <section className="mb-5 rounded-2xl bg-sky/10 p-4">
+            <h2 className="font-black">Новых слов в пройденных уроках · {missing.length}</h2>
+            <p className="my-2 text-sm">До пяти слов за подход. Результаты уроков сохранятся.</p>
+            <button className="min-h-11 font-bold text-tg-link" onClick={() => navigate('/new-words')}>
+              Изучить новые слова
+            </button>
+          </section>
+        )}
 
         {due > 0 && (
           <button
@@ -58,7 +72,9 @@ export function LearnPathScreen() {
           <Languages className="shrink-0 text-brand" size={24} aria-hidden />
           <span className="flex-1">
             <span className="block font-bold">Бурятский тренажёр</span>
-            <span className="block text-xs text-tg-hint">Ү, Ө, Һ · гласные · окончания · ввод</span>
+            <span className="block text-xs text-tg-hint">
+              Буквы · ввод · картинки · пропуски · аудирование
+            </span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-tg-hint" aria-hidden />
         </button>

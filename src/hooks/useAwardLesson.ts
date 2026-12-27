@@ -1,10 +1,9 @@
 import { useCallback } from 'react'
-import { awardReviewRemote } from '../lib/cloud'
 import { account } from '../lib/accountStorage'
 import { isCloudEnabled } from '../lib/supabase'
-import { mergeProgress, stateSignature, type ProgressSnapshot } from '../lib/progress'
-import { progressSnapshot, useProgress } from '../store/progressStore'
-import { cloudStatus, flushProgress, trackAward } from './useCloudAuth'
+import { mergeProgress, stateSignature, reviewXp } from '../lib/progress'
+import { useProgress } from '../store/progressStore'
+import { flushProgress } from './useCloudAuth'
 import type { Summary } from '../features/lesson/LessonResultSheet'
 
 export interface AwardInput {
@@ -23,22 +22,24 @@ export const syncLessons = isCloudEnabled && account.owner !== null
 
 export function useAwardLesson() {
   return useCallback(({ lessonId, summary, attemptId }: AwardInput) => {
-    useProgress.getState().awardLesson({
-      lessonId,
-      score: summary.score,
-      accuracy: summary.accuracy,
-      xp: summary.xp,
-    }, syncLessons ? attemptId : undefined)
+    useProgress.getState().awardLesson(
+      {
+        lessonId,
+        score: summary.score,
+        accuracy: summary.accuracy,
+        xp: summary.xp,
+      },
+      syncLessons ? attemptId : undefined,
+    )
 
     if (syncLessons) void flushProgress()
   }, [])
 }
 
 export interface ReviewAwardInput {
+  id: string
   correct: number
   total: number
-  /** Статистика только по словам подхода. */
-  wordStats: ProgressSnapshot['wordStats']
 }
 
 /**
@@ -46,32 +47,15 @@ export interface ReviewAwardInput {
  * локально, затем подтверждение на сервере.
  */
 export function useAwardReview(): (input: ReviewAwardInput) => Promise<AwardResult> {
-  return useCallback(async ({ correct, total }) => {
-    const local = useProgress.getState()
-    local.awardReview(correct, total)
-    const localXp = localXpFor(correct, total)
-
-    if (!isCloudEnabled || cloudStatus() === 'disabled') {
-      return { xp: localXp, cloud: false }
-    }
-
-    const server = await trackAward(awardReviewRemote(
-      correct,
-      total,
-      progressSnapshot(useProgress.getState()).wordStats,
-    ))
-    if (!server) return { xp: localXp, cloud: false }
-
-    await flushProgress()
-    return { xp: server.xp, cloud: true }
+  return useCallback(async ({ correct, total, id: attempt }) => {
+    const id = syncLessons ? attempt : undefined
+    useProgress.getState().awardReview(correct, total, id)
+    if (id) await flushProgress()
+    const award = useProgress.getState().lastAward
+    return id && award?.id === id
+      ? { xp: award.xp, cloud: true }
+      : { xp: reviewXp(correct, total), cloud: false }
   }, [])
-}
-
-/** Локальная формула XP за повторение — совпадает с fn_award_review. */
-function localXpFor(correct: number, total: number): number {
-  const safeCorrect = Math.max(0, Math.min(Math.floor(correct), Math.max(0, total)))
-  const perfect = total > 0 && safeCorrect >= total
-  return Math.min(20, 2 + safeCorrect + (perfect ? 3 : 0))
 }
 
 /** Хелпер для тестов: слияние снимков. */

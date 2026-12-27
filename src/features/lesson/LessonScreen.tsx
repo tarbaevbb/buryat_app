@@ -8,6 +8,7 @@ import {
 } from './checkpoint'
 import { hashString } from '../../lib/rng'
 import { useLessonAnalytics } from '../../hooks/useLessonAnalytics'
+import { CourseReport } from '../../components/CourseReport'
 import { rememberMistake, type Mistakes } from './mistakes'
 import { MistakeDrill } from './MistakeDrill'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -417,6 +418,23 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
             )}
           </>
         )}
+        <CourseReport
+          key={session.index + '-' + (card?.id ?? 'task')}
+          lesson={lessonId}
+          task={
+            card
+              ? 'Карточка · ' + card.id + ' · ' + card.bxr + ' — ' + card.ru
+              : current.id +
+                ' · ' +
+                (current.kind === 'match'
+                  ? current.pairs.map((p) => p.bxr + ' — ' + p.ru).join(', ')
+                  : current.prompt +
+                    ' → ' +
+                    current.answer +
+                    ' · ' +
+                    (current.kind === 'select' ? current.options : current.tokens).join(', '))
+          }
+        />
       </main>
 
       <footer className="pb-safe sticky bottom-0 border-t-2 border-tg-secondary-bg bg-tg-bg px-4 py-3">

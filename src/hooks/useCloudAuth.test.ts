@@ -13,6 +13,7 @@ interface Call {
 const calls: Call[] = []
 let online = true
 let onAttempt: ((args: Record<string, unknown>) => number | null) | undefined
+let reviewReceipt: number|null=null
 let failPush = false
 let onFetch: (() => void) | undefined
 let remoteState: Record<string, unknown> = {}
@@ -30,7 +31,10 @@ vi.mock('../lib/supabase', () => ({
     rpc: (fn: string, args: Record<string, unknown> = {}) => {
       calls.push({ fn, args })
       if (!online) return Promise.resolve({ data: null, error: { message: 'offline' } })
-      if (fn === 'fn_award_attempt') return Promise.resolve({ data: onAttempt?.(args), error: null })
+      if (fn === 'fn_award_attempt' || fn === 'fn_award_material') return Promise.resolve({ data: onAttempt?.(args), error: null })
+      if (fn === 'fn_review_attempt') {
+        return Promise.resolve({data:reviewReceipt,error:null})
+      }
       if (fn === 'fn_sync_progress') {
         const mistakes = Number(args.p_wrong) + Number(args.p_imported_wrong)
         const data = {
@@ -65,6 +69,7 @@ const { useProgress, progressSnapshot } = await import('../store/progressStore')
 beforeEach(() => {
   calls.length = 0
   online = true
+  reviewReceipt=null
   failPush = false
   onFetch = undefined
   onAttempt = undefined
@@ -154,7 +159,7 @@ describe('flushProgress', () => {
       onFetch = undefined
       const lesson = { lessonId: 'intro2', score: 0, accuracy: 48, xp: 11 }
       useProgress.getState().awardLesson(lesson)
-      remoteState = { lessons: [lesson], xp: 11 }
+      remoteState = { lessons: [useProgress.getState().lessons.intro2], xp: 11 }
     }
     await flushProgress()
     expect(useProgress.getState().xp).toBe(11)
@@ -288,12 +293,12 @@ it('повторяет потерянный запрос с прежним ID и
   const today=new Date().toISOString().slice(0,10)
   let loseResponse=true
   online=true
-  onAttempt=({p_attempt_id})=>{
+  onAttempt=({p_attempt_id,p_material})=>{
     const id=String(p_attempt_id)
     if(!receipts.has(id)){
       receipts.set(id,receipts.size ? 16 : 20)
       const xp=[...receipts.values()].reduce((a,b)=>a+b)
-      remoteState={xp,lessons:[{...result,xp}],dailyXp:{[today]:xp}}
+      remoteState={xp,lessons:[{...result,material:p_material,xp}],dailyXp:{[today]:xp}}
     }
     if(loseResponse){loseResponse=false;return null}
     return receipts.get(id)!
@@ -302,9 +307,40 @@ it('повторяет потерянный запрос с прежним ID и
   expect(useProgress.getState().pendingLessons).toHaveLength(2)
   expect(await flushProgress()).toBe(true)
   expect(await flushProgress()).toBe(true)
-  expect(calls.filter(c=>c.fn==='fn_award_attempt').map(c=>c.args.p_attempt_id)).toEqual(['first','first','second'])
+  expect(calls.filter(c=>c.fn==='fn_award_material').map(c=>c.args.p_attempt_id)).toEqual(['first','first','second'])
   expect(useProgress.getState()).toMatchObject({
     xp:36, dailyXp:{[today]:36}, pendingLessons:[],lastAward:{id:'second',xp:16},lessons:{intro1:{xp:36}},
   })
   expect(calls.some(c=>c.fn==='fn_push_progress')).toBe(false)
+})
+
+it('после обрыва сохраняет ID повторения до подтверждения и принимает XP сервера один раз',async()=>{
+  online=false
+  useProgress.getState().awardReview(10,10,'review')
+  useProgress.getState().awardReview(10,10,'review')
+  expect(useProgress.getState().xp).toBe(15)
+  expect(await flushProgress()).toBe(false)
+  online=true
+  expect(await flushProgress()).toBe(false)
+  expect(useProgress.getState().pendingReviews).toHaveLength(1)
+  reviewReceipt=15
+  remoteState={xp:15,lessons:[]}
+  expect(await flushProgress()).toBe(true)
+  expect(await flushProgress()).toBe(true)
+  expect(calls.filter(c=>c.fn==='fn_review_attempt').map(c=>c.args.p_id)).toEqual(['review','review'])
+  expect(useProgress.getState()).toMatchObject({xp:15,pendingReviews:[]})
+})
+
+it('синхронизирует цель и новые слова даже без изменения XP и оценки',async()=>{
+  const lesson={lessonId:'intro1',score:90,accuracy:90,xp:18,completedAt:42}
+  remoteState={xp:18,dailyGoal:10,lessons:[{...lesson,material:{version:'a',words:['one']}}]}
+  const updated={...lesson,material:{version:'b',words:['one','two']}}
+  useProgress.setState({xp:18,lessons:{intro1:updated},dailyGoal:40,goalPending:true})
+  expect(await flushProgress()).toBe(true)
+  expect(calls.find(c=>c.fn==='fn_push_progress')?.args.payload).toMatchObject({
+    dailyGoal:40,lessons:[{lessonId:'intro1',material:updated.material}],
+  })
+  useProgress.getState().clearLocal()
+  expect(await flushProgress()).toBe(true)
+  expect(useProgress.getState()).toMatchObject({dailyGoal:40,goalPending:false,lessons:{intro1:{material:updated.material}}})
 })

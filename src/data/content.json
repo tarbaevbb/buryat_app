@@ -342,7 +342,17 @@
             "hain"
           ],
           "sentenceIds": [],
-          "goal": "Произносить ү и һ"
+          "goal": "Узнавать буквы ү и һ в знакомых словах",
+          "scenes": [
+            {
+              "prompt": "После прогулки хочется воды. Назовите напиток.",
+              "choices": [
+                "usun",
+                "huen",
+                "ughe"
+              ]
+            }
+          ]
         },
         {
           "id": "u1l2",
@@ -362,7 +372,8 @@
           "sentenceIds": [
             "u1s1",
             "u1s2"
-          ]
+          ],
+          "goal": "Назвать предметы и животных вокруг себя"
         },
         {
           "id": "u1l3",
@@ -382,7 +393,18 @@
             "nogoon",
             "shara"
           ],
-          "sentenceIds": []
+          "sentenceIds": [],
+          "goal": "Описать размер и цвет предмета",
+          "scenes": [
+            {
+              "prompt": "На ветке созрели красные ягоды. Назовите их цвет.",
+              "choices": [
+                "ulaan",
+                "shara",
+                "nogoon"
+              ]
+            }
+          ]
         },
         {
           "id": "u1l4",
@@ -408,7 +430,8 @@
           "sentenceIds": [
             "u1s7",
             "u1s8"
-          ]
+          ],
+          "goal": "Выбрать вопрос о человеке, месте или количестве"
         },
         {
           "id": "u1l5",
@@ -463,6 +486,25 @@
             "u1s1",
             "u1s5",
             "u1s7"
+          ],
+          "goal": "Узнать знакомые слова в коротких фразах о доме и школе",
+          "scenes": [
+            {
+              "prompt": "Одноклассник не может найти книгу. С какого слова начать вопрос о месте?",
+              "choices": [
+                "khaana",
+                "hedi",
+                "yamar"
+              ]
+            },
+            {
+              "prompt": "В класс вошёл учитель. Назовите его профессию.",
+              "choices": [
+                "bagsha",
+                "huragshan",
+                "hun"
+              ]
+            }
           ]
         }
       ]
@@ -520,6 +562,17 @@
           ],
           "sentenceIds": [
             "u2s2"
+          ],
+          "goal": "Назвать цену в десятках до ста",
+          "scenes": [
+            {
+              "prompt": "Билет стоит пятьдесят рублей. Назовите число.",
+              "choices": [
+                "tabi",
+                "zhara",
+                "guchi"
+              ]
+            }
           ]
         },
         {
@@ -537,6 +590,17 @@
           ],
           "sentenceIds": [
             "u2s5"
+          ],
+          "goal": "Выбрать день недели для встречи",
+          "scenes": [
+            {
+              "prompt": "Предложите встретиться в первый день выходных, в субботу.",
+              "choices": [
+                "d6",
+                "d5",
+                "d7"
+              ]
+            }
           ]
         },
         {
@@ -555,6 +619,26 @@
           "sentenceIds": [
             "u2s3",
             "u2s4"
+          ],
+          "goal": "Спросить и сказать, который час",
+          "scenes": [
+            {
+              "prompt": "Вы оставили часы дома. Узнайте время.",
+              "choices": [
+                "sag_hedy_bolozho_bainab",
+                "munuu_naiman_chas",
+                "ugloo"
+              ]
+            },
+            {
+              "prompt": "Посмотрите на часы и ответьте, что сейчас восемь.",
+              "choices": [
+                "munuu_naiman_chas",
+                "sag_hedy_bolozho_bainab",
+                "ude"
+              ],
+              "partnerId": "sag_hedy_bolozho_bainab"
+            }
           ]
         },
         {
@@ -607,6 +691,25 @@
             "u2s4",
             "u2s5",
             "u2s7"
+          ],
+          "goal": "Понять число, день и время встречи",
+          "scenes": [
+            {
+              "prompt": "Встреча в пятницу. Уточните день недели.",
+              "choices": [
+                "d5",
+                "d2",
+                "d4"
+              ]
+            },
+            {
+              "prompt": "Для встречи нужно десять стульев. Назовите количество.",
+              "choices": [
+                "arba",
+                "naima",
+                "arban_neg"
+              ]
+            }
           ]
         }
       ]
@@ -656,6 +759,26 @@
           ],
           "sentenceIds": [
             "u3s6"
+          ],
+          "goal": "Спросить фамилию и отчество собеседника",
+          "scenes": [
+            {
+              "prompt": "Вы записываете участника на занятия. Спросите, как пишется его имя.",
+              "choices": [
+                "neree_beshegdedeg",
+                "khen_obogtoibshi",
+                "shii_khen_famili"
+              ]
+            },
+            {
+              "prompt": "Начните ответ со слов «Моя фамилия…».",
+              "choices": [
+                "famili_mini",
+                "minii_nere",
+                "obogtoib"
+              ],
+              "partnerId": "shii_khen_famili"
+            }
           ]
         },
         {
@@ -677,6 +800,26 @@
           "sentenceIds": [
             "u3s7",
             "u3s8"
+          ],
+          "goal": "Спросить о возрасте и дате рождения",
+          "scenes": [
+            {
+              "prompt": "Представьте, что вам десять. Ответьте на вопрос.",
+              "choices": [
+                "bi_arbataib",
+                "bi_1994",
+                "bi_usheo"
+              ],
+              "partnerId": "shii_khedyteibshi"
+            },
+            {
+              "prompt": "Узнайте, когда поздравить собеседника с днём рождения.",
+              "choices": [
+                "turehen_uderi",
+                "ta_nahaa_khusenkhei",
+                "shii_khedyteibshi"
+              ]
+            }
           ]
         },
         {
@@ -698,6 +841,26 @@
             "u3s9",
             "u3s10",
             "u3s11"
+          ],
+          "goal": "Спросить собеседника, откуда он родом",
+          "scenes": [
+            {
+              "prompt": "Гость только приехал. Спросите, откуда он прибыл.",
+              "choices": [
+                "ta_khaanahaa",
+                "ta_yamar_yahanaipta",
+                "holiin_turel"
+              ]
+            },
+            {
+              "prompt": "Ваш персонаж — бурят. Ответьте от его лица.",
+              "choices": [
+                "bi_buryaad",
+                "bi_orod",
+                "turel_beshe"
+              ],
+              "partnerId": "ta_yamar_yahanaipta"
+            }
           ]
         },
         {
@@ -750,6 +913,34 @@
             "u3s3",
             "u3s7",
             "u3s9"
+          ],
+          "goal": "Поддержать разговор при знакомстве и рассказать о себе",
+          "scenes": [
+            {
+              "prompt": "В начале встречи вежливо поздоровайтесь.",
+              "choices": [
+                "sain_baina_greet",
+                "bayartai",
+                "khulisegty"
+              ]
+            },
+            {
+              "prompt": "Вас спросили об имени. Начните представляться.",
+              "choices": [
+                "minii_nere",
+                "famili_mini",
+                "bayarla"
+              ],
+              "partnerId": "shii_khen_nereteibshi"
+            },
+            {
+              "prompt": "Скажите, что рады знакомству.",
+              "choices": [
+                "tanilhan_bayartai",
+                "bi_usheo",
+                "bayartai"
+              ]
+            }
           ]
         }
       ]
@@ -781,6 +972,17 @@
           "sentenceIds": [
             "u4s7",
             "u4s9"
+          ],
+          "goal": "Назвать родителей и представить дедушку",
+          "scenes": [
+            {
+              "prompt": "Вы показываете семейное фото. Назовите маму.",
+              "choices": [
+                "ezhy",
+                "aba",
+                "khugshe_ezhy"
+              ]
+            }
           ]
         },
         {
@@ -801,7 +1003,8 @@
           "sentenceIds": [
             "u4s6",
             "u4s8"
-          ]
+          ],
+          "goal": "Назвать братьев и сестёр и представить друга"
         },
         {
           "id": "u4l3",
@@ -815,6 +1018,17 @@
           ],
           "sentenceIds": [
             "u4s5"
+          ],
+          "goal": "Описать, кто изображён на семейной фотографии",
+          "scenes": [
+            {
+              "prompt": "На снимке — маленькая девочка. Кто это?",
+              "choices": [
+                "basagan",
+                "khubun",
+                "zaluu"
+              ]
+            }
           ]
         },
         {
@@ -826,7 +1040,8 @@
             "durakhai",
             "khundete"
           ],
-          "sentenceIds": []
+          "sentenceIds": [],
+          "goal": "Подобрать слова для разговора о встрече с близкими"
         },
         {
           "id": "u4l5",
@@ -865,6 +1080,25 @@
             "u4s7",
             "u4s8",
             "u4s9"
+          ],
+          "goal": "Представить близких и различить старших и младших в семье",
+          "scenes": [
+            {
+              "prompt": "Представьте своего друга Бадму.",
+              "choices": [
+                "ene_minii_nukher_badma",
+                "ene_munuu_ubgen_aba",
+                "bide_ubgen_aba_haa_huraataibdi"
+              ]
+            },
+            {
+              "prompt": "Покажите на снимке младшего брата. Как его назвать?",
+              "choices": [
+                "duu_hubuun",
+                "aha",
+                "duu_basagan"
+              ]
+            }
           ]
         }
       ]
@@ -895,7 +1129,18 @@
             "eezgei",
             "khuruud"
           ],
-          "sentenceIds": []
+          "sentenceIds": [],
+          "goal": "Назвать продукты из списка покупок",
+          "scenes": [
+            {
+              "prompt": "На рынке вы ищете рыбу. Какой продукт спросить?",
+              "choices": [
+                "zagahan",
+                "malhan",
+                "buuda"
+              ]
+            }
+          ]
         },
         {
           "id": "u5l2",
@@ -913,6 +1158,25 @@
           ],
           "sentenceIds": [
             "u5s7"
+          ],
+          "goal": "Предложить гостю чай и назвать традиционные блюда",
+          "scenes": [
+            {
+              "prompt": "Предложите гостю чай.",
+              "choices": [
+                "sai_uukha_gut",
+                "hutai_sai",
+                "airag"
+              ]
+            },
+            {
+              "prompt": "Гость хочет чай с молоком. Назовите напиток.",
+              "choices": [
+                "hutai_sai",
+                "sai",
+                "airag"
+              ]
+            }
           ]
         },
         {
@@ -934,6 +1198,17 @@
           ],
           "sentenceIds": [
             "u5s3"
+          ],
+          "goal": "Назвать мебель и выбрать нужную посуду",
+          "scenes": [
+            {
+              "prompt": "Для супа понадобилась ложка. Назовите нужный предмет.",
+              "choices": [
+                "halbaga",
+                "heree",
+                "tabag"
+              ]
+            }
           ]
         },
         {
@@ -961,6 +1236,26 @@
             "u5s8",
             "u5s9",
             "u5s10"
+          ],
+          "goal": "Спросить о вкусе блюда и похвалить угощение",
+          "scenes": [
+            {
+              "prompt": "Похвалите блюдо в ответ на вопрос.",
+              "choices": [
+                "ehe_amtatai",
+                "ene_amtatai_gu",
+                "muu"
+              ],
+              "partnerId": "ene_amtatai_gu"
+            },
+            {
+              "prompt": "Расскажите, что очень любите буузы.",
+              "choices": [
+                "buuzada_durataib",
+                "ehe_amtatai",
+                "ene_amtatai_gu"
+              ]
+            }
           ]
         },
         {
@@ -1011,6 +1306,26 @@
             "u5s8",
             "u5s9",
             "u5s10"
+          ],
+          "goal": "Угостить гостя и рассказать о любимой еде",
+          "scenes": [
+            {
+              "prompt": "Гость за столом. Предложите ему чай.",
+              "choices": [
+                "sai_uukha_gut",
+                "buuzada_durataib",
+                "ene_amtatai_gu"
+              ]
+            },
+            {
+              "prompt": "Вас спрашивают, вкусно ли. Ответьте, что очень вкусно.",
+              "choices": [
+                "ehe_amtatai",
+                "sai_uukha_gut",
+                "ene_amtatai_gu"
+              ],
+              "partnerId": "ene_amtatai_gu"
+            }
           ]
         }
       ]

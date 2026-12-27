@@ -6,6 +6,7 @@ import { makeRng, shuffle } from '../../lib/rng'
 
 export interface Question {
   word: VocabItem
+  sentence?: boolean
   lessonId: string
   prompt: string
   hint?: string

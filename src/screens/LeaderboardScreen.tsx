@@ -1,3 +1,4 @@
+import { Friends } from '../components/Friends'
 import { useEffect, useMemo, useState } from 'react'
 import { Trophy, RefreshCw } from 'lucide-react'
 import { TopBar } from '../components/TopBar'
@@ -57,10 +58,12 @@ export function LeaderboardScreen() {
           <h1 className="text-lg font-black">Рейтинг недели</h1>
         </div>
 
+        <Friends online={cloud.status === 'online'} />
+        {isCloudEnabled && <h2 className="mb-3 font-bold">Общий рейтинг</h2>}
         {!isCloudEnabled && (
           <p className="mb-4 rounded-2xl bg-tg-secondary-bg p-3 text-xs text-tg-hint">
-            Облако не подключено: показан ваш локальный результат. Добавьте
-            VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY, чтобы соревноваться с другими.
+            Облако не подключено: показан ваш локальный результат. Добавьте VITE_SUPABASE_URL и
+            VITE_SUPABASE_ANON_KEY, чтобы соревноваться с другими.
           </p>
         )}
 
@@ -97,9 +100,7 @@ export function LeaderboardScreen() {
                   {row.firstName || row.username || 'Игрок'}
                   {row.isMe && <span className="ml-1 text-brand">(вы)</span>}
                 </p>
-                {row.username && (
-                  <p className="truncate text-xs text-tg-hint">@{row.username}</p>
-                )}
+                {row.username && <p className="truncate text-xs text-tg-hint">@{row.username}</p>}
               </div>
               <span className="shrink-0 font-black text-gold">{row.weekXp} XP</span>
             </li>

@@ -1,3 +1,5 @@
+import { extraTopics, extraQuestions, type ExtraTopic } from '../features/exam/extraPractice'
+import { CourseReport } from '../components/CourseReport'
 import { Pronunciation } from '../components/Pronunciation'
 import { useCallback, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
@@ -18,7 +20,12 @@ import { useProgress } from '../store/progressStore'
 import { useBackButton } from '../telegram/hooks'
 
 const pageStyle = 'pt-safe pb-safe mx-auto max-w-lg px-4'
-const instructions: Record<Topic, string> = {
+const allTopics = { ...topics, ...extraTopics }
+type PracticeTopic = Topic | ExtraTopic
+const instructions: Record<PracticeTopic, string> = {
+  pictures: 'Выберите картинку к слову',
+  missing: 'Вставьте слово по переводу',
+  listening: 'Послушайте запись и выберите перевод',
   letters: 'Вставьте пропущенную букву',
   length: 'Выберите одну или две гласные',
   harmony: 'Подберите подходящий вариант по гласным слова',
@@ -46,17 +53,22 @@ export function ExamScreen() {
 }
 
 export function LanguagePracticeScreen() {
-  const [topic, setTopic] = useState<Topic | null>(null)
+  const [topic, setTopic] = useState<PracticeTopic | null>(null)
   const navigate = useNavigate()
   const back = useCallback(() => navigate('/', { replace: true }), [navigate])
   const toTopics = useCallback(() => setTopic(null), [])
   useBackButton(true, topic ? toTopics : back)
+  const listeningAvailable = extraQuestions('listening', 0).length > 0
   if (topic)
     return (
       <Quiz
         topic={topic}
-        title={topics[topic]}
-        makeQuestions={() => practiceQuestions(topic, Date.now())}
+        title={allTopics[topic]}
+        makeQuestions={() =>
+          topic in extraTopics
+            ? extraQuestions(topic as ExtraTopic, Date.now())
+            : practiceQuestions(topic as Topic, Date.now())
+        }
         back={toTopics}
       />
     )
@@ -65,19 +77,24 @@ export function LanguagePracticeScreen() {
     <main className={pageStyle}>
       <Header title="Бурятский тренажёр" back={back} />
       <p className="mb-5 text-sm text-tg-hint">
-        Упражнения на написание слов и фраз из всех разделов. Можно заниматься без потери сердец.
+        Слова и фразы из всех разделов. Можно заниматься без потери сердец.
       </p>
       <div className="grid gap-3">
-        {(Object.keys(topics) as Topic[]).map((key) => (
+        {(Object.keys(allTopics) as PracticeTopic[]).map((key) => (
           <button
             key={key}
+            disabled={key === 'listening' && !listeningAvailable}
             type="button"
             onClick={() => setTopic(key)}
             className="flex items-center justify-between gap-3 rounded-2xl bg-tg-secondary-bg p-4 text-left"
           >
             <span>
-              <span className="block font-black">{topics[key]}</span>
-              <span className="text-sm text-tg-hint">{instructions[key]}</span>
+              <span className="block font-black">{allTopics[key]}</span>
+              <span className="text-sm text-tg-hint">
+                {key === 'listening' && !listeningAvailable
+                  ? 'Откроется после добавления записей носителей'
+                  : instructions[key]}
+              </span>
             </span>
             <ChevronRight size={18} className="shrink-0 text-tg-hint" aria-hidden />
           </button>
@@ -104,7 +121,7 @@ function Header({ title, back }: { title: string; back: () => void }) {
 }
 
 interface QuizProps {
-  topic?: Topic
+  topic?: PracticeTopic
   unitId?: string
   title: string
   makeQuestions: () => Question[]
@@ -151,7 +168,11 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
     <main className={pageStyle}>
       <Header title={title} back={back} />
       {questions.length === 0 ? (
-        <p>В этой теме пока нет заданий.</p>
+        <p>
+          {topic === 'listening'
+            ? 'Аудирование появится, когда в курсе будут записи носителей. Пока попробуйте задания по картинкам.'
+            : 'В этой теме пока нет заданий.'}
+        </p>
       ) : question ? (
         <div className="grid gap-4 pb-8">
           <div>
@@ -167,11 +188,23 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
           </div>
           <div className="rounded-2xl bg-tg-secondary-bg p-5 text-center">
             <p className="text-sm text-tg-hint">{topic ? instructions[topic] : 'Выберите перевод'}</p>
-            <p className="mt-2 break-words text-xl font-black">{question.prompt}</p>
+            {topic === 'listening' ? (
+              <div className="mt-3">
+                <Pronunciation
+                  key={answers.length}
+                  hideText
+                  kind={question.sentence ? 'sentence' : 'word'}
+                  id={question.word.id}
+                  text={question.word.bxr}
+                />
+              </div>
+            ) : (
+              <p className="mt-2 break-words text-xl font-black">{question.prompt}</p>
+            )}
             {question.hint && <p className="mt-2 text-sm">{question.hint}</p>}
           </div>
           {question.options ? (
-            <div className="grid gap-3">
+            <div className={topic === 'pictures' ? 'grid grid-cols-2 gap-3' : 'grid gap-3'}>
               {question.options.map((option) => (
                 <OptionCard
                   key={option}
@@ -187,7 +220,11 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
                   disabled={checked}
                   onClick={() => setSelected(option)}
                 >
-                  {option}
+                  {topic === 'pictures' ? (
+                    <span className="block py-3 text-center text-5xl">{option}</span>
+                  ) : (
+                    option
+                  )}
                 </OptionCard>
               ))}
             </div>
@@ -233,7 +270,13 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
               <p>
                 {question.word.bxr} — {question.word.ru}
               </p>
-              <Pronunciation kind="word" id={question.word.id} text={question.word.bxr} />
+              {topic !== 'listening' && (
+                <Pronunciation
+                  kind={question.sentence ? 'sentence' : 'word'}
+                  id={question.word.id}
+                  text={question.word.bxr}
+                />
+              )}
               {question.word.explanation && <p className="mt-2 text-sm">{question.word.explanation}</p>}
             </div>
           )}
@@ -244,6 +287,13 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
                 ? 'К результатам'
                 : 'Дальше'}
           </Button>
+          <CourseReport
+            key={answers.length}
+            lesson={question.lessonId}
+            task={
+              (topic ?? 'exam') + ' · ' + question.word.id + ' · ' + question.prompt + ' → ' + question.answer
+            }
+          />
           {unitId && (
             <p className="text-center text-sm text-tg-hint">
               Одна попытка на вопрос. Разбор в конце, без изменения XP и сердец.
@@ -303,7 +353,7 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
                     </p>
                     <p className="text-sm text-tg-hint">Ваш ответ — {answers[index]}</p>
                     {q.word.explanation && <p className="mt-2 text-sm">{q.word.explanation}</p>}
-                    <Pronunciation kind="word" id={q.word.id} text={q.word.bxr} />
+                    <Pronunciation kind={q.sentence ? 'sentence' : 'word'} id={q.word.id} text={q.word.bxr} />
                   </div>
                 ),
               )}

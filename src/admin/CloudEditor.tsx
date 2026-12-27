@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { BookOpenText } from 'lucide-react'
 import { original, type Content } from '../data/course'
 import { Editor, type Snapshot } from './Editor'
+import { EditorReports } from './EditorReports'
 import { EditorAnalytics } from './EditorAnalytics'
 import { EditorUsers } from './EditorUsers'
 import { editorSessionKey } from './editorClient'
@@ -165,6 +166,7 @@ export function CloudEditor({ client }: { client: SupabaseClient }) {
             })
             if (error) throw Error('Не удалось загрузить запись. Проверьте подключение и доступ к хранилищу.')
           },
+          reports: <EditorReports client={client} />,
           analytics: <EditorAnalytics client={client} />,
           users: access.admin ? <EditorUsers client={client} /> : null,
           email: access.email,

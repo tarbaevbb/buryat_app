@@ -1,3 +1,5 @@
+import { getLesson } from '../data/course'
+import { addWords } from '../data/courseUpdates'
 import { clearCheckpoint } from '../features/lesson/checkpoint'
 import { clearFavorites } from '../lib/favorites'
 import { clearExamResults } from '../features/exam/records'
@@ -10,6 +12,7 @@ import {
   MAX_HEARTS,
   computeHearts,
   nextStreak,
+  reviewXp,
   type LessonResult,
   type ProgressSnapshot,
 } from '../lib/progress'
@@ -33,22 +36,35 @@ export interface AnswerCounters {
 
 /** Старые ответы учитываем в профиле, не приписывая им дату обновления приложения. */
 export function localAnswers(state: ProgressState): AnswerCounters {
-  return state.answers ?? {
-    source: crypto.randomUUID(),
-    importedOk: state.totalExercises - state.totalMistakes,
-    importedWrong: state.totalMistakes,
-    ok: 0,
-    wrong: 0,
-  }
+  return (
+    state.answers ?? {
+      source: crypto.randomUUID(),
+      importedOk: state.totalExercises - state.totalMistakes,
+      importedWrong: state.totalMistakes,
+      ok: 0,
+      wrong: 0,
+    }
+  )
 }
 
 export interface PendingLesson {
+  material?: LessonResult['material']
   id: string
   lessonId: string
   score: number
 }
 
+export interface PendingReview {
+  id: string
+  correct: number
+  total: number
+}
+
 interface LessonAwards {
+  goalProgress: { xp: number; until: number } | null
+  dailyGoal: number | null
+  goalPending: boolean
+  pendingReviews: PendingReview[]
   pendingLessons: PendingLesson[]
   lastAward: { id: string; xp: number } | null
 }
@@ -78,7 +94,7 @@ export interface ProgressState extends ProgressSnapshot, LessonAwards {
   heartsNow: () => number
   regenHearts: () => void
   awardLesson: (result: Omit<LessonResult, 'completedAt'>, attemptId?: string) => void
-  awardReview: (correct: number, total: number) => void
+  awardReview: (correct: number, total: number, id?: string) => void
   loseHeart: () => void
   recordWord: (wordId: string, correct: boolean) => void
   /**
@@ -125,15 +141,18 @@ export interface PersistedState extends XpCarrier, LessonAwards {
 
 /** Сохраняет пройденные уроки при перенумерации первых трёх разделов. */
 function remapReorderedLessonProgress(lessons: Record<string, LessonResult>): Record<string, LessonResult> {
-  const remapId = (id: string) => id
-    .replace(/^u1l/, 'tmp-l')
-    .replace(/^u2l/, 'u1l')
-    .replace(/^u3l/, 'u2l')
-    .replace(/^tmp-l/, 'u3l')
-  return Object.fromEntries(Object.entries(lessons).map(([id, result]) => {
-    const lessonId = remapId(id)
-    return [lessonId, { ...result, lessonId }]
-  }))
+  const remapId = (id: string) =>
+    id
+      .replace(/^u1l/, 'tmp-l')
+      .replace(/^u2l/, 'u1l')
+      .replace(/^u3l/, 'u2l')
+      .replace(/^tmp-l/, 'u3l')
+  return Object.fromEntries(
+    Object.entries(lessons).map(([id, result]) => {
+      const lessonId = remapId(id)
+      return [lessonId, { ...result, lessonId }]
+    }),
+  )
 }
 
 function emptyPersisted(): PersistedState {
@@ -144,6 +163,10 @@ function emptyPersisted(): PersistedState {
     streak: 0,
     lastActiveDay: null,
     lessons: {},
+    dailyGoal: null,
+    goalProgress: null,
+    goalPending: false,
+    pendingReviews: [],
     pendingLessons: [],
     lastAward: null,
     dailyXp: {},
@@ -205,18 +228,24 @@ export const useProgress = create<ProgressState>()(
       awardLesson: (result, attemptId) => {
         const today = dayKey()
         set((state) => {
-          if (attemptId && state.pendingLessons.some(item => item.id === attemptId)) return state
+          if (attemptId && state.pendingLessons.some((item) => item.id === attemptId)) return state
           const prev = state.lessons[result.lessonId]
+          const lesson = getLesson(result.lessonId)
+          const material = lesson ? addWords(lesson, prev) : undefined
           const bestScore = Math.max(prev?.score ?? 0, result.score)
           return {
             // Одна запись в хранилище для результата и очереди, в том числе при закрытии Mini App.
             pendingLessons: attemptId
-              ? [...state.pendingLessons, { id: attemptId, lessonId: result.lessonId, score: result.score }]
+              ? [
+                  ...state.pendingLessons,
+                  { id: attemptId, lessonId: result.lessonId, score: result.score, material },
+                ]
               : state.pendingLessons,
             lessons: {
               ...state.lessons,
               [result.lessonId]: {
                 lessonId: result.lessonId,
+                ...(material ? { material } : {}),
                 score: bestScore,
                 accuracy: Math.max(prev?.accuracy ?? 0, result.accuracy),
                 xp: (prev?.xp ?? 0) + result.xp,
@@ -238,16 +267,15 @@ export const useProgress = create<ProgressState>()(
         })
       },
 
-      awardReview: (correct, total) => {
+      awardReview: (correct, total, id) => {
         const today = dayKey()
         set((state) => {
-          const xp = reviewXpLocal(correct, total)
-          return grantXp(
-            state,
-            xp,
-            nextStreak(state.streak, state.lastActiveDay, today, daysBetween),
-            today,
-          )
+          if (id && state.pendingReviews.some((item) => item.id === id)) return state
+          const xp = reviewXp(correct, total)
+          return {
+            pendingReviews: id ? [...state.pendingReviews, { id, correct, total }] : state.pendingReviews,
+            ...grantXp(state, xp, nextStreak(state.streak, state.lastActiveDay, today, daysBetween), today),
+          }
         })
       },
 
@@ -346,13 +374,6 @@ export const useProgress = create<ProgressState>()(
     },
   ),
 )
-
-/** Локальный XP за подход в «Повторении» — формула из lib/progress. */
-function reviewXpLocal(correct: number, total: number): number {
-  const safeCorrect = Math.max(0, Math.min(Math.floor(correct), Math.max(0, total)))
-  const perfect = total > 0 && safeCorrect >= total
-  return Math.min(20, 2 + safeCorrect + (perfect ? 3 : 0))
-}
 
 /** Размер недельного и общего XP — реэкспорт удобных хелперов. */
 export { levelFromXp, weekXp, reviewXp } from '../lib/progress'

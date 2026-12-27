@@ -1,3 +1,5 @@
+import { DailyGoal } from '../components/DailyGoal'
+import { Achievements } from '../components/Achievements'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight, Flame, Zap, BookOpen, Target, Cloud, CloudOff, RotateCcw, Loader } from 'lucide-react'
@@ -104,6 +106,7 @@ export function ProfileScreen() {
           </div>
         </div>
 
+        <DailyGoal profile />
         {/* Метрики */}
         <div className="mb-5 grid grid-cols-2 gap-3">
           <Metric icon={<Zap size={18} className="text-gold" />} label="Всего XP" value={xp} />
@@ -141,6 +144,7 @@ export function ProfileScreen() {
           />
         </div>
 
+        <Achievements />
         {/* Активность за 2 недели */}
         <section className="mb-5 rounded-2xl border-2 border-tg-secondary-bg p-4">
           <h2 className="mb-3 text-sm font-black uppercase tracking-wide text-tg-hint">

@@ -3,6 +3,7 @@
  * состояния с облачным. Вынесено из стора, чтобы это можно было тестировать
  * без React и чтобы сервер и клиент считали одинаково.
  */
+import { type LessonMaterial, mergeMaterial } from '../data/courseUpdates'
 import { dayKey } from './dates'
 
 export interface WordStat {
@@ -13,6 +14,7 @@ export interface WordStat {
 }
 
 export interface LessonResult {
+  material?: LessonMaterial
   lessonId: string
   score: number
   accuracy: number
@@ -125,8 +127,10 @@ export function reviewXp(correct: number, total: number): number {
  * ------------------------------------------------------------------ */
 
 function mergeLesson(local: LessonResult, remote: LessonResult): LessonResult {
+  const material = mergeMaterial(local,remote)
   return {
     lessonId: local.lessonId,
+    ...(material ? { material } : {}),
     score: Math.max(local.score, remote.score),
     accuracy: Math.max(local.accuracy, remote.accuracy),
     xp: Math.max(local.xp, remote.xp),
@@ -145,10 +149,7 @@ function mergeLessons(
   return out
 }
 
-function mergeDailyXp(
-  local: Record<string, number>,
-  remote: Record<string, number>,
-): Record<string, number> {
+function mergeDailyXp(local: Record<string, number>, remote: Record<string, number>): Record<string, number> {
   const out: Record<string, number> = { ...local }
   for (const [day, xp] of Object.entries(remote)) {
     out[day] = Math.max(out[day] ?? 0, xp)

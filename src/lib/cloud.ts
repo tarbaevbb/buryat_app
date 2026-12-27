@@ -1,4 +1,4 @@
-import type { AnswerCounters, PendingLesson } from '../store/progressStore'
+import type { AnswerCounters, PendingLesson, PendingReview } from '../store/progressStore'
 import { supabase } from './supabase'
 import type { ProgressSnapshot, WordStat } from './progress'
 import { MAX_HEARTS, emptySnapshot } from './progress'
@@ -56,9 +56,13 @@ export async function fetchLeaderboard(limit = 50): Promise<LeaderboardRow[]> {
 }
 
 /** Повторный запрос с тем же ID возвращает прежнюю награду. */
-export async function awardAttemptRemote(attempt: PendingLesson, revision: string | null): Promise<number | null> {
+export async function awardAttemptRemote(
+  attempt: PendingLesson,
+  revision: string | null,
+): Promise<number | null> {
   if (!supabase) return null
-  const { data, error } = await supabase.rpc('fn_award_attempt', {
+  const { data, error } = await supabase.rpc(attempt.material ? 'fn_award_material' : 'fn_award_attempt', {
+    ...(attempt.material ? { p_material: attempt.material } : {}),
     p_attempt_id: attempt.id,
     p_lesson_id: attempt.lessonId,
     p_score: attempt.score,
@@ -66,6 +70,20 @@ export async function awardAttemptRemote(attempt: PendingLesson, revision: strin
   })
   if (error || !Number.isSafeInteger(data) || data < 0) return null
   return data
+}
+
+export async function awardReviewAttempt(
+  attempt: PendingReview,
+  revision: string | null,
+): Promise<number | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.rpc('fn_review_attempt', {
+    p_id: attempt.id,
+    p_correct: attempt.correct,
+    p_total: attempt.total,
+    p_revision: revision,
+  })
+  return error || !Number.isSafeInteger(data) || data < 0 ? null : data
 }
 
 /** Начисляет награду за подход в «Повторении». Считает БД. */
@@ -91,9 +109,18 @@ export async function awardReviewRemote(
  * Полный снимок прогресса с сервера.
  * Возвращает null, если облако недоступно (тогда работаем локально).
  */
-export async function fetchRemoteProgress(answers: AnswerCounters): Promise<(
-  ProgressSnapshot & { totalExercises: number; totalMistakes: number; progressRevision: string | null }
-) | null> {
+export async function fetchRemoteProgress(
+  answers: AnswerCounters,
+): Promise<
+  | (ProgressSnapshot & {
+      goalProgress: { xp: number; until: number } | null
+      dailyGoal: number | null
+      totalExercises: number
+      totalMistakes: number
+      progressRevision: string | null
+    })
+  | null
+> {
   if (!supabase) return null
   const { data, error } = await supabase.rpc('fn_sync_progress', {
     p_source: answers.source,
@@ -109,21 +136,38 @@ export async function fetchRemoteProgress(answers: AnswerCounters): Promise<(
   const snapshot = parseSnapshot(data)
   if (!snapshot) return null
   const { totalExercises, totalMistakes } = data
-  if (!Number.isSafeInteger(totalExercises) || !Number.isSafeInteger(totalMistakes) ||
-      totalMistakes < 0 || totalExercises < totalMistakes) return null
+  if (
+    !Number.isSafeInteger(totalExercises) ||
+    !Number.isSafeInteger(totalMistakes) ||
+    totalMistakes < 0 ||
+    totalExercises < totalMistakes
+  )
+    return null
   const progressRevision = data.progressRevision ?? null
   if (progressRevision !== null && typeof progressRevision !== 'string') return null
-  return { ...snapshot, totalExercises, totalMistakes, progressRevision }
+  const goalProgress =
+    Number.isSafeInteger(data.goalProgress?.xp) && Number.isSafeInteger(data.goalProgress?.until)
+      ? { xp: data.goalProgress.xp, until: data.goalProgress.until }
+      : null
+  return {
+    ...snapshot,
+    goalProgress,
+    dailyGoal: [10, 20, 40].includes(data.dailyGoal) ? data.dailyGoal : null,
+    totalExercises,
+    totalMistakes,
+    progressRevision,
+  }
 }
 
 /** Отправляет снимок прогресса. Идемпотентно: XP не удваивается. */
 export async function pushProgress(
   snapshot: ProgressSnapshot,
   progressRevision: string | null = null,
+  dailyGoal?: number,
 ): Promise<ProgressSnapshot | null> {
   if (!supabase) return null
   const { data, error } = await supabase.rpc('fn_push_progress', {
-    payload: { ...serializeSnapshot(snapshot), progressRevision },
+    payload: { ...serializeSnapshot(snapshot), progressRevision, ...(dailyGoal ? { dailyGoal } : {}) },
   })
   if (error) {
     console.warn('[cloud] не удалось отправить прогресс:', error.message)
@@ -164,6 +208,7 @@ function serializeSnapshot(snapshot: ProgressSnapshot) {
     heartsUpdatedAt: snapshot.heartsUpdatedAt,
     lessons: Object.values(snapshot.lessons).map((l) => ({
       lessonId: l.lessonId,
+      ...(l.material ? { material: l.material } : {}),
       score: l.score,
       accuracy: l.accuracy,
     })),
@@ -184,7 +229,13 @@ function parseSnapshot(data: unknown): ProgressSnapshot | null {
     for (const item of rawLessons as Record<string, unknown>[]) {
       const id = String(item.lessonId ?? '')
       if (!id) continue
+      const material = item.material as { version?: unknown; words?: unknown } | null
       lessons[id] = {
+        ...(typeof material?.version === 'string' &&
+        Array.isArray(material.words) &&
+        material.words.every((w) => typeof w === 'string')
+          ? { material: { version: material.version, words: material.words } }
+          : {}),
         lessonId: id,
         score: num(item.score),
         accuracy: num(item.accuracy),
@@ -199,8 +250,15 @@ function parseSnapshot(data: unknown): ProgressSnapshot | null {
   for (const [id, stat] of Object.entries(rawWords)) {
     const schedule = stat?.schedule as WordStat['schedule']
     wordStats[id] = {
-      ...(schedule && Number.isSafeInteger(schedule.at) && schedule.at > 0 && schedule.at <= 8639999999999999 &&
-        Number.isInteger(schedule.step) && schedule.step >= 0 && schedule.step <= 5 ? {schedule} : {}),
+      ...(schedule &&
+      Number.isSafeInteger(schedule.at) &&
+      schedule.at > 0 &&
+      schedule.at <= 8639999999999999 &&
+      Number.isInteger(schedule.step) &&
+      schedule.step >= 0 &&
+      schedule.step <= 5
+        ? { schedule }
+        : {}),
       errors: num(stat?.errors),
       seen: num(stat?.seen),
       lastErrorAt: num(stat?.lastErrorAt),

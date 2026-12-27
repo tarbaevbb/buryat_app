@@ -1,3 +1,4 @@
+import { NewWordsScreen } from './screens/NewWordsScreen'
 import { ExamScreen, LanguagePracticeScreen } from './screens/ExamScreen'
 import { useEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -38,6 +39,7 @@ export default function App() {
   const inLesson =
     location.pathname.startsWith('/lesson/') ||
     location.pathname.startsWith('/exam/') ||
+    location.pathname === '/new-words' ||
     location.pathname === '/language-practice'
 
   return (
@@ -47,6 +49,7 @@ export default function App() {
           <Route path="/" element={<LearnPathScreen />} />
           <Route path="/lesson/:lessonId" element={<LessonRoute />} />
           <Route path="/exam/:unitId" element={<ExamScreen />} />
+          <Route path="/new-words" element={<NewWordsScreen key={location.key} />} />
           <Route path="/language-practice" element={<LanguagePracticeScreen />} />
           <Route path="/review" element={<ReviewScreen />} />
           <Route path="/leaderboard" element={<LeaderboardScreen />} />

@@ -1,4 +1,5 @@
 import type { Course, Lesson, SentenceItem, Unit, VocabItem } from './types'
+import { hashString } from '../lib/rng'
 import content from './content.json'
 import type { ExerciseKind } from './types'
 
@@ -9,6 +10,7 @@ export interface Content {
 }
 
 export const original = content as Content
+export const courseVersion = hashString(JSON.stringify(original)).toString(16)
 export const allVocabItems = original.vocab
 export const allSentenceItems = original.sentences
 

@@ -84,6 +84,7 @@ echo "→ Проверяю защиту от накрутки"
 psql_file "$SQL_DIR/30-security.sql"
 psql_file "$SQL_DIR/40-bot.sql"
 psql_file "$SQL_DIR/50-voices.sql"
+psql_file "$SQL_DIR/60-learning.sql"
 
 echo ""
 echo "Все проверки миграций пройдены."

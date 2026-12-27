@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
+import { isCloudEnabled, signInWithTelegram, signOut, supabase, type CloudUser } from '../lib/supabase'
 import {
-  isCloudEnabled,
-  signInWithTelegram,
-  signOut,
-  supabase,
-  type CloudUser,
-} from '../lib/supabase'
-import { awardAttemptRemote, fetchRemoteProgress, pushProgress, resetRemoteProgress } from '../lib/cloud'
+  awardReviewAttempt,
+  awardAttemptRemote,
+  fetchRemoteProgress,
+  pushProgress,
+  resetRemoteProgress,
+} from '../lib/cloud'
 import {
   newerSchedule,
   fullSignature,
@@ -85,18 +85,15 @@ async function dropForeignSession(): Promise<void> {
   await signOut()
 }
 
-// Не загружаем новый урок как офлайн-результат, пока его начисляет отдельный RPC.
-const awards = new Set<Promise<unknown>>()
-
-export function trackAward<T>(request: Promise<T>): Promise<T> {
-  awards.add(request)
-  return request.finally(() => awards.delete(request))
-}
-
 function hasLessonChanges(local: ProgressSnapshot, remote: ProgressSnapshot): boolean {
-  return Object.values(local.lessons).some(({ lessonId, score, accuracy }) => {
+  return Object.values(local.lessons).some(({ lessonId, score, accuracy, material }) => {
     const saved = remote.lessons[lessonId]
-    return !saved || score > saved.score || accuracy > saved.accuracy
+    return (
+      !saved ||
+      score > saved.score ||
+      accuracy > saved.accuracy ||
+      (!!material && (!saved.material || material.words.some((id) => !saved.material!.words.includes(id))))
+    )
   })
 }
 
@@ -104,20 +101,20 @@ function needsUpload(local: ProgressSnapshot, remote: ProgressSnapshot): boolean
   if (hasLessonChanges(local, remote) || heartsNow(local) > heartsNow(remote)) return true
   return Object.entries(local.wordStats).some(([id, word]) => {
     const saved = remote.wordStats[id]
-    return !saved || word.seen > saved.seen || word.errors > saved.errors ||
+    return (
+      !saved ||
+      word.seen > saved.seen ||
+      word.errors > saved.errors ||
       word.lastErrorAt > saved.lastErrorAt ||
-      (word.schedule?.at !== saved.schedule?.at || word.schedule?.step !== saved.schedule?.step) &&
-        newerSchedule(word.schedule, saved.schedule) === word.schedule
+      ((word.schedule?.at !== saved.schedule?.at || word.schedule?.step !== saved.schedule?.step) &&
+        newerSchedule(word.schedule, saved.schedule) === word.schedule)
+    )
   })
 }
 
 async function reconcile(): Promise<boolean> {
   // Если во время запроса выдали награду или сбросили прогресс, читаем заново.
   for (;;) {
-    if (awards.size) {
-      await Promise.allSettled(awards)
-      continue
-    }
     if (useProgress.getState().resetPending) {
       if (!(await resetRemoteProgress())) return false
       useProgress.getState().markResetSynced()
@@ -128,11 +125,17 @@ async function reconcile(): Promise<boolean> {
     const answers = localAnswers(state)
     // Сохраняем идентификатор до запроса, чтобы повтор после обрыва был безопасным.
     if (!state.answers) useProgress.setState({ answers })
+    const goal = state.dailyGoal
     const local = progressSnapshot(state)
     const changed = () => {
       const state = useProgress.getState()
-      return state.resetPending || state.dailyXp !== local.dailyXp ||
-        state.answers !== answers || awards.size > 0
+      return (
+        state.resetPending ||
+        state.dailyXp !== local.dailyXp ||
+        state.answers !== answers ||
+        state.lessons !== local.lessons ||
+        state.dailyGoal !== goal
+      )
     }
     let remote = await fetchRemoteProgress(answers)
     if (changed()) continue
@@ -146,6 +149,8 @@ async function reconcile(): Promise<boolean> {
         answers: { ...answers, importedOk: 0, importedWrong: 0 },
         lessonAttempts: {},
         pendingLessons: [],
+        pendingReviews: [],
+        goalPending: false,
         lastAward: null,
         syncedSignature: fullSignature(remote),
       })
@@ -155,7 +160,14 @@ async function reconcile(): Promise<boolean> {
     // Сначала начисляем каждую попытку. Иначе общий снимок импортирует новый урок
     // со второй наградой. До подтверждения снимка сохраняем очередь целиком.
     let lastAward = state.lastAward
-    if (state.pendingLessons.length) {
+    if (state.pendingLessons.length || state.pendingReviews.length) {
+      for (const attempt of state.pendingReviews) {
+        const xp = await awardReviewAttempt(attempt, remote.progressRevision)
+        if (changed()) break
+        if (xp === null) return false
+        lastAward = { id: attempt.id, xp }
+      }
+      if (changed()) continue
       for (const attempt of state.pendingLessons) {
         const xp = await awardAttemptRemote(attempt, remote.progressRevision)
         if (changed()) break
@@ -169,9 +181,11 @@ async function reconcile(): Promise<boolean> {
       if (remote.progressRevision !== state.progressRevision) return false
     }
 
-    const confirmed = needsUpload(local, remote)
-      ? await pushProgress(mergeProgress(local, remote), remote.progressRevision)
-      : remote
+    const goalChange = state.goalPending && goal && goal !== remote.dailyGoal ? goal : undefined
+    const confirmed =
+      goalChange || needsUpload(local, remote)
+        ? await pushProgress(mergeProgress(local, remote), remote.progressRevision, goalChange)
+        : remote
     if (changed()) continue
     if (!confirmed || hasLessonChanges(local, confirmed)) return false
 
@@ -190,6 +204,10 @@ async function reconcile(): Promise<boolean> {
     useProgress.setState({
       ...result,
       pendingLessons: [],
+      pendingReviews: [],
+      dailyGoal: goalChange ?? remote.dailyGoal,
+      goalProgress: remote.goalProgress,
+      goalPending: false,
       lastAward,
       syncedSignature: fullSignature(result),
     })

@@ -14,6 +14,7 @@ import { reviewXp } from '../lib/progress'
 import { feedback, primeFeedback } from '../lib/feedback'
 import { course } from '../data/course'
 import { makeRng, shuffle } from '../lib/rng'
+import { CourseReport } from '../components/CourseReport'
 import { useAwardReview } from '../hooks/useAwardLesson'
 import type { VocabItem } from '../data/types'
 
@@ -60,6 +61,9 @@ function ReviewRound() {
   const [firstTry, setFirstTry] = useState(0)
   const firstTryRef = useRef(true)
   const awardedRef = useRef(false)
+  const [attempt, setAttempt] = useState(() => crypto.randomUUID())
+  const pending = useProgress((s) => s.pendingReviews.some((review) => review.id === attempt))
+  const award = useProgress((s) => (s.lastAward?.id === attempt ? s.lastAward : null))
 
   /**
    * Список слов фиксируется на подход. Считаем его по «снимку» статистики
@@ -127,16 +131,17 @@ function ReviewRound() {
     if (!finished || words.length === 0 || awardedRef.current) return
     awardedRef.current = true
     void awardReview({
+      id: attempt,
       correct: firstTry,
       total: words.length,
-      wordStats: useProgress.getState().wordStats,
     })
-  }, [finished, words.length, firstTry, awardReview])
+  }, [finished, words.length, firstTry, awardReview, attempt])
 
   const restart = () => {
     // Новый подход — фиксируем свежую статистику и новый набор слов.
     if (manual) setPracticed(new Set([...practiced, ...words.map((w) => w.id)]))
     setBatch(null)
+    setAttempt(crypto.randomUUID())
     awardedRef.current = false
     firstTryRef.current = true
     setIndex(0)
@@ -184,7 +189,7 @@ function ReviewRound() {
               С первой попытки: {firstTry} из {words.length}
             </p>
             <p className="mt-1 text-sm font-bold text-gold">
-              +{reviewXpLocalPreview(firstTry, words.length)} XP
+              {pending ? 'Оценка · ' : ''}+{award?.xp ?? reviewXpLocalPreview(firstTry, words.length)} XP
             </p>
             {candidates.some((item) => !words.includes(item)) ? (
               <button
@@ -265,6 +270,11 @@ function ReviewRound() {
                 })
               )}
             </div>
+            <CourseReport
+              key={current.id}
+              task={'Повторение · ' + current.id + ' · ' + current.bxr + ' — ' + current.ru}
+              lesson={course.lessons.find((l) => l.newVocabIds.includes(current.id))?.id ?? ''}
+            />
             {wrongPicks.length > 0 && <AnswerHint word={current} picked={wrongPicks.at(-1)} />}
             <p className="mt-4 text-center text-xs text-tg-hint">Ошибок за подход: {errors}</p>
           </>

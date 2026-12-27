@@ -5,7 +5,17 @@ import { recordingUrl } from '../lib/recording'
 
 let playing: HTMLAudioElement | undefined
 
-export function Pronunciation({ kind, id, text }: { kind: 'word' | 'sentence'; id: string; text: string }) {
+export function Pronunciation({
+  kind,
+  id,
+  text,
+  hideText = false,
+}: {
+  hideText?: boolean
+  kind: 'word' | 'sentence'
+  id: string
+  text: string
+}) {
   const course = useContext(Material)
   const item = (kind === 'word' ? course.vocab : course.sentences).get(id)
   const clip = item?.recording
@@ -53,7 +63,13 @@ export function Pronunciation({ kind, id, text }: { kind: 'word' | 'sentence'; i
       <button
         type="button"
         onClick={play}
-        aria-label={(status === 'playing' ? 'Остановить' : 'Послушать') + ' «' + text + '»'}
+        aria-label={
+          hideText
+            ? status === 'playing'
+              ? 'Остановить запись'
+              : 'Послушать запись'
+            : (status === 'playing' ? 'Остановить' : 'Послушать') + ' «' + text + '»'
+        }
         className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-sky/10 px-3 text-sm font-bold text-sky"
       >
         {status === 'playing' ? <Square size={16} /> : <Volume2 size={19} />}

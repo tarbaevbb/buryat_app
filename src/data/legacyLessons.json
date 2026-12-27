@@ -1,0 +1,230 @@
+{
+  "intro1": [
+    "mendee_greet",
+    "sain_baina_greet",
+    "bayarla",
+    "bayartai"
+  ],
+  "intro2": [
+    "ugluuney_mende",
+    "uderey_mende",
+    "udesyn_mende",
+    "honin_yuun_be"
+  ],
+  "intro3": [
+    "shii_khen_nereteibshi",
+    "minii_nere",
+    "nere",
+    "neree_khelys"
+  ],
+  "intro4": [
+    "khulisegty",
+    "tiim",
+    "ugui",
+    "zaa"
+  ],
+  "intro5": [],
+  "intro6": [],
+  "u1l1": [
+    "hun",
+    "ughe",
+    "uzeg",
+    "huen",
+    "usun",
+    "hain"
+  ],
+  "u1l2": [
+    "sai",
+    "noho",
+    "ger",
+    "morin",
+    "nom",
+    "khelen",
+    "naran",
+    "modon",
+    "ene"
+  ],
+  "u1l3": [
+    "sain",
+    "baina",
+    "muu",
+    "ehe",
+    "khara",
+    "sagaan",
+    "ulaan",
+    "nogoon",
+    "shara"
+  ],
+  "u1l4": [
+    "khen_be",
+    "yamar",
+    "khaana",
+    "hedi",
+    "yuu",
+    "tere",
+    "medene",
+    "bish",
+    "bagsha",
+    "huragshan",
+    "geree",
+    "talha",
+    "yabaha",
+    "uuha",
+    "edikhe"
+  ],
+  "u1l5": [],
+  "u2l1": [
+    "neg",
+    "khoyor",
+    "gurba",
+    "durbe",
+    "taba",
+    "zurgaa",
+    "dolo",
+    "naima",
+    "yuhen",
+    "arba",
+    "arban_neg",
+    "arban_khoyor",
+    "arban_gurba",
+    "arban_durbe",
+    "arban_taba"
+  ],
+  "u2l2": [
+    "khori",
+    "guchi",
+    "dushi",
+    "tabi",
+    "zhara",
+    "dala",
+    "naya",
+    "yere",
+    "zuu"
+  ],
+  "u2l3": [
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "d5",
+    "d6",
+    "d7"
+  ],
+  "u2l4": [
+    "sag",
+    "ude",
+    "odo",
+    "ugloo",
+    "sag_hedy_bolozho_bainab",
+    "munuu_naiman_chas"
+  ],
+  "u2l5": [],
+  "u3l1": [
+    "tanilhan_bayartai",
+    "yaazha_uulzaba",
+    "bi",
+    "shi",
+    "ta"
+  ],
+  "u3l2": [
+    "famili_mini",
+    "obogtoib",
+    "shii_khen_famili",
+    "khen_obogtoibshi",
+    "neree_beshegdedeg",
+    "nereer_duudakha"
+  ],
+  "u3l3": [
+    "shii_khedyteibshi",
+    "bi_arbataib",
+    "ta_nahaa_khusenkhei",
+    "bi_usheo",
+    "ta_khezee_turoobta",
+    "bi_1994",
+    "turehen_uderi"
+  ],
+  "u3l4": [
+    "ta_khaanahaa",
+    "ta_khaanakhibta",
+    "ta_yamar_yahanaipta",
+    "bi_buryaad",
+    "bi_orod",
+    "holiin_turel",
+    "turel_beshe"
+  ],
+  "u3l5": [],
+  "u4l1": [
+    "aba",
+    "ezhy",
+    "bule",
+    "ger_bule",
+    "naha",
+    "ubgen_aba",
+    "khugshe_ezhy",
+    "ene_munuu_ubgen_aba",
+    "bide_ubgen_aba_haa_huraataibdi"
+  ],
+  "u4l2": [
+    "aha",
+    "egeshe",
+    "duu_hubuun",
+    "duu_basagan",
+    "khoyor_duu",
+    "nukher",
+    "ene_minii_nukher_badma"
+  ],
+  "u4l3": [
+    "khubun",
+    "basagan",
+    "khugshe",
+    "zaluu"
+  ],
+  "u4l4": [
+    "uulzaha",
+    "durakhai",
+    "khundete"
+  ],
+  "u4l5": [],
+  "u5l1": [
+    "idehen",
+    "buuda",
+    "budaa",
+    "malhan",
+    "zagahan",
+    "tohon",
+    "talhan",
+    "dabsan",
+    "zohehei",
+    "eezgei",
+    "khuruud"
+  ],
+  "u5l2": [
+    "sagaan_idehen",
+    "airag",
+    "buhler",
+    "hutai_sai",
+    "sai_uukha_gut"
+  ],
+  "u5l3": [
+    "tulga",
+    "ayaga",
+    "tabag",
+    "heree",
+    "halbaga",
+    "amharta",
+    "shere",
+    "oron",
+    "uden",
+    "sonho",
+    "gazar"
+  ],
+  "u5l4": [
+    "amta",
+    "buuzada_durataib",
+    "ene_amtatai_gu",
+    "ehe_amtatai",
+    "haikhan",
+    "hari"
+  ],
+  "u5l5": []
+}

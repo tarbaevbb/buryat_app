@@ -1,7 +1,8 @@
 import { VoiceEditor } from './VoiceEditor'
 import { ChevronDown, Settings, SlidersHorizontal, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { buildCourse, type Content } from '../data/course'
+import { courseImpact } from './courseImpact'
+import { original, buildCourse, type Content } from '../data/course'
 import type { ExerciseKind, Pos } from '../data/types'
 import { generateExercises } from '../data/exercises'
 import { addUnit, newLesson, changes, ids, makeId, type Bank } from './model'
@@ -32,6 +33,7 @@ const key = (base: Snapshot) => 'draft:' + base.revision
 interface Workspace {
   uploadVoice: (file: string, blob: Blob) => Promise<void>
   analytics?: React.ReactNode
+  reports?: React.ReactNode
   users?: React.ReactNode
   saveDraft: (data: Content, revision: string) => Promise<string>
   logout: () => void
@@ -399,6 +401,11 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
               {tab}
             </button>
           ))}
+          {workspace?.reports && (
+            <button className={view === 'Сообщения' ? 'active' : ''} onClick={() => show('Сообщения')}>
+              Сообщения
+            </button>
+          )}
           {workspace?.analytics && (
             <button className={view === 'Аналитика' ? 'active' : ''} onClick={() => show('Аналитика')}>
               Аналитика
@@ -413,13 +420,17 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
             Изменения · {diff.length}
           </button>
         </header>
-        {view !== 'Аналитика' && view !== 'Пользователи' && notice && <p role="status">{notice}</p>}
-        {view !== 'Аналитика' && view !== 'Пользователи' && (
+        {view !== 'Сообщения' && view !== 'Аналитика' && view !== 'Пользователи' && notice && (
+          <p role="status">{notice}</p>
+        )}
+        {view !== 'Сообщения' && view !== 'Аналитика' && view !== 'Пользователи' && (
           <p>
             {unit.title} / {l.title}
           </p>
         )}
-        {view === 'Аналитика' ? (
+        {view === 'Сообщения' ? (
+          workspace?.reports
+        ) : view === 'Аналитика' ? (
           workspace?.analytics
         ) : view === 'Пользователи' ? (
           workspace?.users
@@ -429,6 +440,13 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
             {workspace && (
               <p>Изменения видны только вам. Ученики продолжат заниматься по опубликованной версии.</p>
             )}
+            <h3>Влияние на прогресс</h3>
+            <p>Пройденные уроки сохранятся. На карте откроется первый непройденный урок в новом порядке.</p>
+            {courseImpact(workspace ? original : base.data, data).map((message, i) => (
+              <p className="rounded-lg bg-amber-50 p-3" key={i}>
+                {message}
+              </p>
+            ))}
             {errors.map((x, i) => (
               <p role="alert" key={i}>
                 {x}
