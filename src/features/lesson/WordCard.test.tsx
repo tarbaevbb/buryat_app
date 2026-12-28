@@ -47,3 +47,13 @@ it('показывает падеж и вопрос в одной ячейке �
     'Дательно-местный В каком году? 1994 ондо В 1994 году',
   ]) expect(table.getByRole('row', { name })).toBeTruthy()
 })
+
+it('сравнивает три названия старшей сестры на карточке «Эгэшэ»', () => {
+  render(<WordCard word={course.vocab.get('egeshe')!} />)
+  const table = within(screen.getByRole('table'))
+  expect(table.getAllByRole('columnheader').map((cell) => cell.textContent))
+    .toEqual(['Слово', 'Значение', 'Особенность'])
+  expect(table.getAllByRole('rowheader').map((cell) => cell.textContent))
+    .toEqual(['Эгэшэ', 'Абгай', 'Абжаа'])
+  expect(table.getByRole('row', { name: /Абжаа Старшая сестра .*Аге/ })).toBeTruthy()
+})

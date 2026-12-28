@@ -5,7 +5,7 @@ import { generateExercises } from './generator'
 
 it.each([
   { unit: 'u3', counts: [6, 6, 9, 7, 0] },
-  { unit: 'u4', counts: [8, 7, 10, 8, 0] },
+  { unit: 'u4', counts: [9, 9, 10, 8, 0] },
   { unit: 'u5', counts: [11, 10, 9, 10, 0] },
   { unit: 'u6', counts: [9, 9, 7, 7, 0] },
 ])('раздел $unit сохраняет пояснения, варианты и ключи при повторении', ({ unit, counts }) => {
@@ -38,7 +38,10 @@ it.each([
       }
       for (const t of tasks) {
         if (t.kind !== 'select') continue
-        expect(t.options.filter((v) => t.acceptedAnswers?.includes(v))).toEqual([t.answer])
+        const answers = t.options.filter((v) => t.acceptedAnswers?.includes(v))
+        if (t.promptLang === 'ru' && ['egeshe', 'abagai', 'abzhaa'].includes(t.vocabId)) {
+          expect(answers.sort()).toEqual(['Абгай', 'Абжаа', 'Эгэшэ'])
+        } else expect(answers).toEqual([t.answer])
         if (t.context) expect(t.context.explanation).toBeTruthy()
       }
     }
@@ -121,4 +124,41 @@ it('сначала знакомит с «Он» и «Жэл», затем про
   expect(tasks.find((t) => t.id === 'build:self_birth_date')).toMatchObject({
     gap: { prompt: '2002 ___ майн 15-да', word: 'оной' }, relatedVocabIds: ['year_on'],
   })
+})
+
+it('различает родителей и родню в ситуациях и не противопоставляет их без контекста', () => {
+  for (const attempt of [0, 1, 2, 7]) {
+    const tasks = generateExercises('u4l1', 10, { attempt })
+    const scenes = tasks.flatMap((t) => t.kind === 'select' && t.context ? [t.answer] : [])
+    expect(scenes).toEqual(['Гэр бүлэ', 'Аба эжы', 'Түрэлхид', 'Хүгшэн аба', 'Нагаса эжы'])
+    for (const t of tasks) {
+      if (t.kind !== 'select' || t.context) continue
+      if (t.vocabId === 'family_parents') {
+        expect(t.options).not.toContain('Түрэлхид')
+        expect(t.options).not.toContain('Родственники')
+      }
+      if (t.vocabId === 'family_relatives') {
+        expect(t.options).not.toContain('Аба эжы')
+        expect(t.options).not.toContain('Родители')
+      }
+    }
+  }
+})
+
+it('принимает «Абгай», «Абжаа» и «Эгэшэ» в одном общем вопросе и в ситуации про сестру', () => {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const tasks = generateExercises('u4l2', 10, { attempt })
+    const reverse = tasks.filter((t) => t.kind === 'select' && t.prompt === 'Старшая сестра')
+    expect(reverse).toHaveLength(1)
+    const scene = tasks.find((t) => t.kind === 'select' && t.context && t.vocabId === 'egeshe')
+    for (const task of [reverse[0], scene]) {
+      expect(task).toMatchObject({
+        acceptedAnswers: expect.arrayContaining(['Абгай', 'Абжаа', 'Эгэшэ']),
+        options: expect.arrayContaining(['Абгай', 'Абжаа', 'Эгэшэ']),
+      })
+    }
+    for (const id of ['abagai', 'egeshe', 'abzhaa']) {
+      expect(tasks.slice(0, tasks.indexOf(reverse[0])).some((t) => t.id === 'select:' + id)).toBe(true)
+    }
+  }
 })

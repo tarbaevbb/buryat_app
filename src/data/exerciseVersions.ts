@@ -84,16 +84,16 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
     ],
   },
   u4l1: {
-    version: 3,
+    version: 4,
     tasks: [
-      'select:family_parents', 'build:family_grandma', 'build:family_grandpa',
-      'scene:family_parents', 'scene:khugshen_aba', 'scene:family_maternal_grandma',
+      'select:family_parents', 'select:family_relatives', 'build:family_grandma', 'build:family_grandpa',
+      'scene:family_parents', 'scene:family_relatives', 'scene:khugshen_aba', 'scene:family_maternal_grandma',
     ],
   },
   u4l2: {
-    version: 2,
+    version: 4,
     tasks: [
-      'scene:egeshe', 'build:family_younger_brother', 'build:u4s4', 'build:family_two_sisters', 'scene:family_has_younger',
+      'select:abagai', 'select:abzhaa', 'scene:egeshe', 'build:family_younger_brother', 'build:u4s4', 'build:family_two_sisters', 'scene:family_has_younger',
     ],
   },
   u4l3: {

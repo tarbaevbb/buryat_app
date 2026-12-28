@@ -24,7 +24,7 @@ export interface VocabItem extends TeachingNotes {
   /** Допустимые варианты перевода, которые тоже считаются правильными. */
   ruAlternatives?: string[]
   /** Примеры употребления или разбор слова по частям (без situation). */
-  usageExamples?: { grammaticalCase?: string; situation?: string; bxr: string; ru: string }[]
+  usageExamples?: { usageNote?: string; grammaticalCase?: string; situation?: string; bxr: string; ru: string }[]
   pos: Pos
   tags: string[]
   note?: string

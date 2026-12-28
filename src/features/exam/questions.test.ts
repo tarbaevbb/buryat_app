@@ -30,7 +30,7 @@ describe('Экзамены разделов', () => {
 describe('Специальные упражнения', () => {
   it('принимает обе формы со значением «семья» при вводе', () => {
     const pool = practicePool('typing', () => 0)
-    expect(pool).toContainEqual(expect.objectContaining({ prompt: 'Родители', answer: 'Түрэлхид' }))
+    expect(pool).toContainEqual(expect.objectContaining({ prompt: 'Родственники', answer: 'Түрэлхид' }))
     const task = pool.find((q) => q.prompt === 'Семья')!
     expect(isCorrectAnswer(task, 'бүлэ')).toBe(true)
     expect(isCorrectAnswer(task, 'Гэр бүлэ')).toBe(true)

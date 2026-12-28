@@ -349,8 +349,9 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                       <div className="line" key={i}>
                         {row.grammaticalCase !== undefined && field('Падеж', row.grammaticalCase, (x) => (row.grammaticalCase = x))}
                         {row.situation !== undefined && field(row.grammaticalCase !== undefined ? 'Вопрос' : 'Ситуация', row.situation, (x) => (row.situation = x))}
-                        {field(row.situation === undefined ? 'Часть' : 'Бурятский', row.bxr, (x) => (row.bxr = x))}
+                        {field(row.usageNote !== undefined ? 'Слово' : row.situation === undefined ? 'Часть' : 'Бурятский', row.bxr, (x) => (row.bxr = x))}
                         {field(row.situation === undefined ? 'Значение' : 'Перевод', row.ru, (x) => (row.ru = x))}
+                        {row.usageNote !== undefined && field('Особенность', row.usageNote, (x) => (row.usageNote = x))}
                         <button
                           aria-label={'Удалить пример ' + (i + 1)}
                           onClick={() => {
@@ -368,7 +369,8 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                       onClick={() => {
                         const rows = (word.usageExamples ??= [])
                         const empty = { bxr: '', ru: '' }
-                        if (rows[0]?.grammaticalCase !== undefined) rows.push({ ...empty, grammaticalCase: '', situation: '' })
+                        if (rows[0]?.usageNote !== undefined) rows.push({ ...empty, usageNote: '' })
+                        else if (rows[0]?.grammaticalCase !== undefined) rows.push({ ...empty, grammaticalCase: '', situation: '' })
                         else if (rows.length && rows[0].situation === undefined) rows.push(empty)
                         else rows.push({ ...empty, situation: '' })
                         commit()

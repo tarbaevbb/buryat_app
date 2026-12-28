@@ -19,7 +19,13 @@ export function practiceNewWords(
     return tasks
   const fresh = new Set(lesson.newVocabIds)
   const items = vocab.filter((item) => fresh.has(item.id))
-  const queue = lesson.scenes && !attempt ? items : shuffle(items, rng)
+  // Синонимы из одного блока должны встретиться до общего обратного перевода.
+  const shared = (word: VocabItem) => items.some((v) => v.id !== word.id && normalize(v.ru) === normalize(word.ru))
+  const queue = [...items]
+  if (!lesson.scenes || attempt) {
+    const positions = items.flatMap((v, i) => shared(v) ? [] : [i])
+    shuffle(positions, rng).forEach((from, i) => { queue[positions[i]] = items[from] })
+  }
   const result: Exercise[] = []
   const used = new Set<string>()
   const key = (task: Exclude<Exercise, { kind: 'match' }>) => task.promptLang + ':' + normalize(task.prompt)
@@ -78,8 +84,22 @@ export function practiceNewWords(
       }
     }
     // Учитываем только оставшиеся вопросы. Пары могли заменить выбор перевода.
-    for (const task of reverse) if (task.kind !== 'match') used.add(key(task))
-    result.push(...reverse)
+    for (const task of reverse) {
+      // Один вопрос на обратный перевод закрепляет все показанные синонимы.
+      if (task.kind === 'select' && used.has(key(task))) {
+        const previous = result.find((t) =>
+          t.kind === 'select' && key(t) === key(task) &&
+          block.some((word) => word.id === t.vocabId) &&
+          t.options.includes(task.answer) && t.acceptedAnswers?.includes(task.answer),
+        )
+        if (previous?.kind === 'select') {
+          previous.relatedVocabIds = [...(previous.relatedVocabIds ?? [previous.vocabId]), task.vocabId]
+          continue
+        }
+      }
+      if (task.kind !== 'match') used.add(key(task))
+      result.push(task)
+    }
   }
 
   // Оставляем место для авторских реплик, сборки и пар.
