@@ -11,11 +11,11 @@ it('предлагает только изменённые задания из �
   const results = Object.fromEntries(course.lessons.map((l) => [l.id, legacy(l.id)]))
   const updates = updatedLessons(course, results)
   expect(updates.map((u) => u.lesson.id)).toEqual(course.units.slice(0, 4).flatMap((unit) => unit.lessonIds))
-  expect(updates.map((u) => u.tasks.length)).toEqual([3, 3, 3, 2, 4, 2, 5, 3, 3, 4, 4, 6, 3, 5, 7, 5, 4, 4, 7, 5, 6])
+  expect(updates.map((u) => u.tasks.length)).toEqual([3, 3, 3, 2, 4, 2, 5, 3, 3, 4, 4, 6, 3, 5, 7, 5, 4, 6, 13, 5, 6])
   expect(updates.flatMap((u) => u.newWords)).toEqual([
     'hain_daa', 'minii_nere_sendeme', 'ta_khen_nereteibta', 'ulen', 'uulen', 'boro', 'boroo',
     'usergelder', 'munouder', 'today_question', 'tomorrow_question', 'time_three', 'time_seven',
-    'self_zhargal', 'self_age_polite', 'self_age_32', 'self_age_45', 'self_ulan_ude', 'self_novosibirsk',
+    'self_zhargal', 'obog', 'omog', 'self_age_polite', 'year_on', 'year_zhel', 'self_age_32', 'self_age_45', 'self_ulan_ude', 'self_novosibirsk',
   ])
   const completed = { ...results } as Record<string, ReturnType<typeof completeUpdate>>
   for (const u of updates) {
@@ -60,4 +60,15 @@ it('предлагает «Үглөөдэр» ученику, который о�
   expect(result).toMatchObject(previous)
   expect(missingWords(course, { u2l3: result })).toEqual([])
   expect(updatedLessons(course, { u2l3: result })).toEqual([])
+})
+
+it('после второй версии урока о возрасте добавляет только две новые карточки и сохраняет результат', () => {
+  const lesson = course.lessons.find((l) => l.id === 'u3l3')!
+  const words = lesson.newVocabIds.filter((id) => !['year_on', 'year_zhel'].includes(id))
+  const old = { ...legacy(lesson.id), material: { version: 'previous', exerciseVersion: 2, words } }
+  const [update] = updatedLessons(course, { u3l3: old })
+  expect(update.newWords).toEqual(['year_on', 'year_zhel'])
+  const result = completeUpdate(update, old)
+  expect(result).toMatchObject({ ...legacy(lesson.id), material: { exerciseVersion: 3 } })
+  expect(updatedLessons(course, { u3l3: result })).toEqual([])
 })

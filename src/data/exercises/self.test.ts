@@ -6,7 +6,7 @@ import { generateExercises } from './generator'
 const lessons = course.lessons.filter((lesson) => lesson.unitId === 'u3')
 
 it('для рассказа о себе даёт проверенные карточки с пояснениями и сохраняет ключи при повторении', () => {
-  expect(lessons.map((l) => l.newVocabIds.length)).toEqual([6, 6, 7, 7, 0])
+  expect(lessons.map((l) => l.newVocabIds.length)).toEqual([6, 6, 9, 7, 0])
   for (const lesson of lessons) {
     const words = lesson.vocabIds.map((id) => course.vocab.get(id)!)
     for (const word of words) {
@@ -53,4 +53,24 @@ it('отличает родной город от города отправле�
       options: expect.arrayContaining(['Би Улаан-Үдынби.', 'Би Новосибирскһээ ерээб.']),
     }))
   }
+})
+
+it('сначала знакомит с «Он» и «Жэл», затем проверяет срок, праздник и дату', () => {
+  const tasks = generateExercises('u3l3')
+  const first = tasks.filter((t) => t.kind === 'select' && t.promptLang === 'bxr').map((t) => t.id)
+  const start = first.indexOf('select:year_on')
+  expect(start).toBeGreaterThanOrEqual(0)
+  expect(first.slice(start, start + 3)).toEqual(['select:year_on', 'select:year_zhel', 'select:ta_khezee_turoobta'])
+  const scenes = tasks.filter((t) => t.kind === 'select' && t.context)
+  for (const [prompt, answer] of [['1994 ___', 'Он'], ['Гурбан ___', 'Жэл']]) {
+    expect(scenes).toContainEqual(expect.objectContaining({
+      prompt: expect.stringContaining(prompt), answer, options: expect.arrayContaining(['Он', 'Жэл']),
+    }))
+  }
+  expect(tasks.find((t) => t.id === 'build:self_new_year')).toMatchObject({
+    gap: { prompt: 'Шэнэ ___', word: 'жэл' },
+  })
+  expect(tasks.find((t) => t.id === 'build:self_birth_date')).toMatchObject({
+    gap: { prompt: '2002 ___ майн 15-да', word: 'оной' }, relatedVocabIds: ['year_on'],
+  })
 })

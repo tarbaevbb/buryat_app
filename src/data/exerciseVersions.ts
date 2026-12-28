@@ -58,14 +58,16 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
     tasks: ['build:u3s6', 'build:self_name', 'scene:ta_khen_nereteibta', 'scene:tanilhan_bayartai'],
   },
   u3l2: {
-    version: 2,
-    tasks: ['build:self_surname', 'build:self_patronymic', 'scene:khen_obogtoibshi', 'scene:neree_beshegdedeg'],
+    version: 3,
+    tasks: ['build:self_surname_question', 'build:self_surname', 'scene:omog', 'select:obog', 'scene:khen_obogtoibshi', 'scene:neree_beshegdedeg'],
   },
   u3l3: {
-    version: 2,
+    version: 3,
     tasks: [
+      'select:year_on', 'select:year_zhel', 'scene:year_on', 'scene:year_zhel',
+      'build:self_new_year', 'build:self_birth_date', 'scene:ta_khezee_turoobta',
       'select:self_age_polite', 'select:self_age_45', 'build:self_age_thirty_two', 'build:u3s7',
-      'scene:self_age_45', 'scene:ta_khezee_turoobta', 'scene:turehen_uderi',
+      'scene:self_age_45', 'scene:turehen_uderi',
     ],
   },
   u3l4: {
@@ -75,9 +77,9 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
     ],
   },
   u3l5: {
-    version: 2,
+    version: 3,
     tasks: [
-      'build:self_review_name', 'scene:famili_mini', 'scene:obogtoib', 'build:self_review_age',
+      'build:self_review_name', 'scene:obogtoib', 'scene:obog', 'build:self_review_age',
       'build:self_review_arrival', 'scene:self_ulan_ude',
     ],
   },

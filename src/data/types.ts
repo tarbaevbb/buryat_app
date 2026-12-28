@@ -23,8 +23,8 @@ export interface VocabItem extends TeachingNotes {
   ru: string
   /** Допустимые варианты перевода, которые тоже считаются правильными. */
   ruAlternatives?: string[]
-  /** Сравнение форм в разных ситуациях на карточке нового слова. */
-  usageExamples?: { situation: string; bxr: string; ru: string }[]
+  /** Примеры употребления или разбор слова по частям (без situation). */
+  usageExamples?: { grammaticalCase?: string; situation?: string; bxr: string; ru: string }[]
   pos: Pos
   tags: string[]
   note?: string

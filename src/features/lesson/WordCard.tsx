@@ -4,6 +4,8 @@ import type { VocabItem } from '../../data/types'
 export function WordCard({ word }: { word: VocabItem }) {
   const letters = ['ө', 'ү', 'һ'].filter((letter) => word.bxr.toLowerCase().includes(letter))
   const examples = word.usageExamples
+  const cases = Boolean(examples?.[0]?.grammaticalCase)
+  const parts = examples?.[0]?.situation === undefined
   return (
     <section className="animate-pop-in mt-5 text-center">
       <h2 className="font-bold uppercase tracking-wide text-sky">
@@ -14,24 +16,41 @@ export function WordCard({ word }: { word: VocabItem }) {
         <p className="mt-3 text-xl">{word.ru}</p>
         <Pronunciation kind="word" id={word.id} text={word.bxr} />
         {word.explanation && (
-          <p className={`mt-4 text-base leading-relaxed ${examples?.length ? 'px-4 text-left' : ''}`}>{word.explanation}</p>
+          <p className={`mt-4 text-base leading-relaxed ${examples?.length ? 'px-4 text-left' : 'text-balance'}`}>{word.explanation}</p>
         )}
         {!!examples?.length && (
           <div className="@container mt-4">
             <table className="w-full table-fixed text-left text-[13px] leading-snug [overflow-wrap:anywhere] @min-[20rem]:text-sm">
-              <caption className="sr-only">Примеры употребления слова «{word.bxr}»</caption>
+              <caption className="sr-only">{parts ? 'Разбор по частям' : 'Примеры употребления слова'} «{word.bxr}»</caption>
               <thead className="bg-tg-secondary-bg text-xs">
                 <tr>
-                  <th scope="col" className="w-[33%] py-2 pl-2 pr-1">Ситуация</th>
-                  <th scope="col" className="px-1 py-2">Бурятский</th>
-                  <th scope="col" className="w-[36%] py-2 pl-1 pr-2">Перевод</th>
+                  <th scope="col" className={cases ? 'w-[44%] py-2 pl-2 pr-1' : 'w-[33%] py-2 pl-2 pr-1'}>
+                    {cases ? 'Падеж и вопрос' : parts ? 'Часть' : 'Ситуация'}
+                  </th>
+                  {!parts && <th scope="col" className="px-1 py-2">Бурятский</th>}
+                  <th scope="col" className={parts || cases ? 'py-2 pl-1 pr-2' : 'w-[36%] py-2 pl-1 pr-2'}>
+                    {parts ? 'Значение' : 'Перевод'}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-tg-secondary-bg">
                 {examples.map((example, i) => (
                   <tr key={i}>
-                    <th scope="row" className="py-2.5 pl-2 pr-1 font-normal">{example.situation}</th>
-                    <td lang="bxr" className="px-1 py-2.5 font-bold">{example.bxr}</td>
+                    {parts ? (
+                      <th scope="row" lang="bxr" className="py-2.5 pl-2 pr-1">{example.bxr}</th>
+                    ) : (
+                      <>
+                        <th scope="row" className="py-2.5 pl-2 pr-1 font-normal">
+                          {example.grammaticalCase ? (
+                            <>
+                              <span className="text-xs">{example.grammaticalCase}</span>{' '}
+                              <strong className="block">{example.situation}</strong>
+                            </>
+                          ) : example.situation}
+                        </th>
+                        <td lang="bxr" className="px-1 py-2.5 font-bold">{example.bxr}</td>
+                      </>
+                    )}
                     <td className="py-2.5 pl-1 pr-2">{example.ru}</td>
                   </tr>
                 ))}

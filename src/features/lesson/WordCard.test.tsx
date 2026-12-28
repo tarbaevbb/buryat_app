@@ -26,3 +26,24 @@ it('редактор отклоняет примеры без перевода',
   word.usageExamples![0].ru = ' '
   expect(validate(data).join()).toContain('usageExamples.0.ru')
 })
+
+it('разбирает «Обогтойбта» в двух столбцах без пустой графы ситуации', () => {
+  render(<WordCard word={course.vocab.get('khen_obogtoibshi')!} />)
+  const table = within(screen.getByRole('table', { name: /Разбор по частям/ }))
+  expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Часть', 'Значение'])
+  expect(table.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['Обог', '-той', '-б', '-та'])
+  expect(table.getByRole('row', { name: '-б Вопросительная частица' })).toBeTruthy()
+})
+
+it('показывает падеж и вопрос в одной ячейке на карточке «Он»', () => {
+  render(<WordCard word={course.vocab.get('year_on')!} />)
+  const table = within(screen.getByRole('table'))
+  expect(table.getAllByRole('columnheader').map((cell) => cell.textContent))
+    .toEqual(['Падеж и вопрос', 'Бурятский', 'Перевод'])
+  expect(table.getAllByRole('rowheader')).toHaveLength(3)
+  for (const name of [
+    'Именительный Какой год? 1994 он 1994 год',
+    'Родительный Какого года? 1994 оной 1994 года',
+    'Дательно-местный В каком году? 1994 ондо В 1994 году',
+  ]) expect(table.getByRole('row', { name })).toBeTruthy()
+})
