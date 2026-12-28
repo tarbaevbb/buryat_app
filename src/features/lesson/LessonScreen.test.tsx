@@ -1,3 +1,10 @@
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { LearnPathScreen } from '../../screens/LearnPathScreen'
+import { ExamScreen } from '../../screens/ExamScreen'
+import { course } from '../../data/course'
+import { readCheckpoint } from './checkpoint'
+import { startTransition } from 'react'
+import { tg } from '../../telegram/init'
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LessonScreen } from './LessonScreen'
@@ -231,4 +238,63 @@ it.each(['Баярлаа', 'Һайн даа'])('засчитывает «%s» з
     if (!index) fireEvent.click(screen.getByText('Продолжить'))
   }
   expect(useProgress.getState().hearts).toBe(hearts)
+})
+
+it('кнопка Telegram не переносит «багша» в поле для «ногоон»', () => {
+  const main = vi.spyOn(tg().MainButton, 'onClick')
+  render(<LessonScreen lessonId="u1l5" onExit={vi.fn()} />)
+  const session = useSession.getState()
+  const index = session.exercises.findIndex((e) => e.kind === 'build' && e.gap?.word === 'багша')
+  expect(index).toBeGreaterThanOrEqual(0)
+  act(() => {
+    for (const task of session.exercises.slice(0, index)) {
+      session.submitCorrect([task.id])
+      session.next()
+    }
+  })
+  const input = () => screen.getByLabelText<HTMLInputElement>('Пропущенное слово')
+  fireEvent.change(input(), { target: { value: 'багша' } })
+  fireEvent.click(screen.getByText('Проверить'))
+  // Имитируем отложенное обновление React при синхронной смене задания в Zustand.
+  act(() => startTransition(main.mock.calls.at(-1)![0]))
+  expect(screen.getByText('Зелёное дерево.')).toBeTruthy()
+  expect(input().value).toBe('')
+  main.mockRestore()
+})
+
+it('последний ответ открывает экзамен и раздел 3 ещё до выхода с экрана проверки', () => {
+  const unit = course.units[1]
+  const nextLesson = course.lessons.find((lesson) => lesson.id === course.units[2].lessonIds[0])!
+  for (const lesson of course.lessons) {
+    if (lesson.id === 'u1l5') break
+    useProgress.getState().awardLesson({ lessonId: lesson.id, score: 100, accuracy: 100, xp: 20 })
+  }
+  render(<LessonScreen lessonId="u1l5" onExit={vi.fn()} />)
+  const session = useSession.getState()
+  act(() => {
+    for (const task of session.exercises.slice(0, -1)) {
+      session.submitCorrect([task.id])
+      session.next()
+    }
+  })
+  expect(useProgress.getState().lessons.u1l5).toBeUndefined()
+  act(() => session.submitCorrect([]))
+  expect(useProgress.getState().lessons.u1l5).toBeDefined()
+  expect(readCheckpoint('u1l5', useProgress.getState())).toBeUndefined()
+  const xp = useProgress.getState().xp
+  fireEvent.click(screen.getByText('Завершить'))
+  expect(useProgress.getState().xp).toBe(xp)
+  expect(useProgress.getState().lessonAttempts.u1l5).toBe(1)
+  cleanup()
+  render(
+    <MemoryRouter>
+      <Routes>
+        <Route path="/" element={<LearnPathScreen />} />
+        <Route path="/exam/:unitId" element={<ExamScreen />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  expect(screen.getByLabelText<HTMLButtonElement>('Урок 1: ' + nextLesson.title).disabled).toBe(false)
+  fireEvent.click(screen.getByText('Мини-экзамен · Раздел 2'))
+  expect(screen.getByText('Экзамен · ' + unit.title)).toBeTruthy()
 })

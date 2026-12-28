@@ -169,7 +169,9 @@ export function LearnPathScreen() {
                   <span className="block font-black">Мини-экзамен · Раздел {unit.index + 1}</span>
                   <span className="text-sm">
                     {!unlocked
-                      ? 'После всех уроков раздела'
+                      ? done === unitLessons.length - 1
+                        ? `Завершите урок ${unitLessons.findIndex((l) => !lessons[l.id]) + 1}, чтобы открыть экзамен`
+                        : 'После всех уроков раздела'
                       : record === undefined
                         ? 'Проверить знания без подсказок'
                         : 'Рекорд ' + record + '% ' + medal(record)}

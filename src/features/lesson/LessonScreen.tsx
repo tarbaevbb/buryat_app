@@ -115,6 +115,8 @@ function ResumeChoice({
   )
 }
 
+const emptyDraft = { answer: {}, cardIndex: 0 }
+
 function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint }) {
   const lesson = getLesson(lessonId)
   const [options] = useState(() => {
@@ -128,12 +130,21 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
   })
   const exercises = useMemo(() => generateExercises(lessonId, 10, options), [lessonId, options])
   const signature = useMemo(() => hashString(JSON.stringify(exercises)), [exercises])
-  const [answer, setAnswer] = useState<AnswerDraft>(saved?.answer ?? {})
   const missed = useRef<Checkpoint['missed']>(saved?.missed.slice() ?? [])
   const [saveFailed, setSaveFailed] = useState(false)
   const cards = useMemo(() => (lesson ? introductions(course, lesson, exercises) : []), [lesson, exercises])
-  const [cardIndex, setCardIndex] = useState(saved?.cardIndex ?? 0)
   const session = useSession()
+  // Telegram может переключить индекс в Zustand раньше, чем React применит сброс поля.
+  const [draft, setDraft] = useState({
+    index: saved?.position.index ?? 0,
+    answer: saved?.answer ?? {},
+    cardIndex: saved?.cardIndex ?? 0,
+  })
+  const { answer, cardIndex } = draft.index === session.index ? draft : emptyDraft
+  const setAnswer = (answer: AnswerDraft) => setDraft({ index: session.index, answer, cardIndex })
+  const finished = session.phase === 'done'
+  const isLast = session.index >= session.exercises.length - 1
+  const solved = finished || (isLast && session.phase === 'checked')
   useLessonAnalytics(session)
   const card = cards[session.index]?.[cardIndex]
   const { start, submitCorrect, submitWrong, next, clear } = session
@@ -177,7 +188,7 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
   }, [lessonId, exercises, start, clear, saved])
 
   useLayoutEffect(() => {
-    if (session.lessonId !== lessonId || session.exercises !== exercises || session.phase === 'done') return
+    if (session.lessonId !== lessonId || session.exercises !== exercises || solved) return
     const { attemptId, index, phase, results, hadError, mistakes, firstTry } = session
     if (!index && !results.length && !cardIndex && !mistakes && !Object.keys(answer).length) return
     const success = saveCheckpoint({
@@ -191,7 +202,7 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
       revision: useProgress.getState().progressRevision,
     })
     setSaveFailed(!success)
-  }, [session, lessonId, exercises, signature, options, cardIndex, answer])
+  }, [session, lessonId, exercises, signature, options, cardIndex, answer, solved])
 
   // Пока идёт урок, запрещаем вертикальные свайпы и просим подтверждение
   // при закрытии: случайный свайп не должен сбрасывать прогресс.
@@ -202,7 +213,6 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
   }, [])
 
   const current = session.exercises[session.index]
-  const isLast = session.index >= session.exercises.length - 1
   const progress = session.exercises.length
     ? Math.round(((session.index + (session.phase === 'checked' ? 1 : 0)) / session.exercises.length) * 100)
     : 0
@@ -235,7 +245,6 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
   }, [submitCorrect, current, recordWord, recordAttempt])
 
   const summary = useMemo(() => sessionSummary(session, previousScore), [session, previousScore])
-  const finished = session.phase === 'done'
 
   const finish = useCallback(() => {
     if (!lesson || awardedRef.current) return
@@ -244,14 +253,14 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
     clearCheckpoint(lessonId)
   }, [lesson, lessonId, summary, awardLesson, session.attemptId])
 
-  // Награда начисляется ровно один раз при завершении урока.
-  // Звук победы проигрываем здесь же: он должен совпасть с экраном результата.
+  // После последнего ответа можно закрыть Mini App до нажатия «Завершить».
+  useLayoutEffect(() => {
+    if (solved && session.lessonId === lessonId && session.exercises.length) finish()
+  }, [solved, session.lessonId, lessonId, session.exercises.length, finish])
+
   useEffect(() => {
-    if (session.phase === 'done' && session.exercises.length > 0) {
-      feedback('complete')
-      finish()
-    }
-  }, [session.phase, session.exercises.length, finish])
+    if (finished && session.exercises.length) feedback('complete')
+  }, [finished, session.exercises.length])
 
   const mainAction = useCallback(() => {
     primeFeedback()
@@ -261,13 +270,11 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
       return
     }
     if (card) {
-      setCardIndex((i) => i + 1)
+      setDraft({ index: session.index, cardIndex: cardIndex + 1, answer: {} })
       return
     }
-    setCardIndex(0)
-    setAnswer({})
     next()
-  }, [finished, next, onExit, card])
+  }, [finished, next, onExit, card, session.index, cardIndex])
 
   useMainButton({
     text: card ? 'Запомнил' : isLast ? 'Завершить' : 'Продолжить',
@@ -281,14 +288,14 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
   })
 
   const backAction = useCallback(() => {
-    if (finished || (outOfHearts && hearts <= 0)) {
+    if (solved || (outOfHearts && hearts <= 0)) {
       onExit()
       return
     }
     primeFeedback()
     feedback('tap')
     setConfirmedExit(true)
-  }, [finished, outOfHearts, hearts, onExit])
+  }, [solved, outOfHearts, hearts, onExit])
   useBackButton(true, backAction)
 
   if (!lesson) {
