@@ -6,6 +6,7 @@ import { generateExercises } from './generator'
 it.each([
   { unit: 'u3', counts: [6, 6, 7, 7, 0] },
   { unit: 'u4', counts: [7, 7, 10, 8, 0] },
+  { unit: 'u5', counts: [11, 10, 9, 10, 0] },
 ])('раздел $unit сохраняет пояснения, варианты и ключи при повторении', ({ unit, counts }) => {
   const lessons = course.lessons.filter((lesson) => lesson.unitId === unit)
   expect(lessons.map((l) => l.newVocabIds.length)).toEqual(counts)
@@ -68,5 +69,20 @@ it('в разговоре о Дарме различает имя, возрас�
   ])
   expect(generateExercises('u4l4').find((t) => t.id === 'build:family_work')).toMatchObject({
     tokens: expect.arrayContaining(['Улаан-Үдэдэ']),
+  })
+})
+
+it('в гостях выбирает нужную часть заказа и различает любовь к блюду и к готовке', () => {
+  const replies = generateExercises('u5l5').flatMap((t) =>
+    t.kind === 'select' && t.context?.partner ? [[t.context.partner, t.answer]] : [],
+  )
+  expect(replies).toEqual([
+    ['Ши юу уухабши?', 'Би хүйтэн сай уухаб.'],
+    ['Ши юу эдихэбши?', 'Би хоёр бууза эдихэб.'],
+    ['Энэ амтатай гү?', 'Ехэ амтатай.'],
+    ['Та ямар эдеэ бэлдэхэ дуратайбта?', 'Би бууза хэхэ дуратайб.'],
+  ])
+  expect(generateExercises('u5l4').find((t) => t.id === 'build:u5s8')).toMatchObject({
+    gap: { prompt: 'Би ___ ехэ дуратайб.', word: 'буузада' },
   })
 })
