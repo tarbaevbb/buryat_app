@@ -14,7 +14,7 @@ it('для старой и версионной записи даёт тольк
   expect(old.newVocabIds).toHaveLength(5)
   const updated = structuredClone(baseline)
   const lesson = updated.units.flatMap((u) => u.lessons).find((l) => l.id === old.id)!
-  const extra = ['famili_mini', 'obogtoib', 'shii_khen_famili']
+  const extra = ['obog', 'obogtoib', 'omog']
   lesson.vocabIds.push(...extra)
   const next = buildCourse(updated)
   const after = next.lessons.find((l) => l.id === old.id)!

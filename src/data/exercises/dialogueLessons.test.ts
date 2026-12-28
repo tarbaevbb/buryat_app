@@ -4,8 +4,8 @@ import { choiceGroup } from './distractors'
 import { generateExercises } from './generator'
 
 it.each([
-  { unit: 'u3', counts: [6, 6, 7, 7, 0] },
-  { unit: 'u4', counts: [7, 7, 10, 8, 0] },
+  { unit: 'u3', counts: [6, 6, 9, 7, 0] },
+  { unit: 'u4', counts: [8, 7, 10, 8, 0] },
   { unit: 'u5', counts: [11, 10, 9, 10, 0] },
   { unit: 'u6', counts: [9, 9, 7, 7, 0] },
 ])('раздел $unit сохраняет пояснения, варианты и ключи при повторении', ({ unit, counts }) => {
@@ -101,4 +101,24 @@ it('различает начало и цель пути и меняет тра�
     )
     expect(replies).toEqual(['Трамвайгаар', 'Автобусаар'])
   }
+})
+
+it('сначала знакомит с «Он» и «Жэл», затем проверяет срок, праздник и дату', () => {
+  const tasks = generateExercises('u3l3')
+  const first = tasks.filter((t) => t.kind === 'select' && t.promptLang === 'bxr').map((t) => t.id)
+  const start = first.indexOf('select:year_on')
+  expect(start).toBeGreaterThanOrEqual(0)
+  expect(first.slice(start, start + 3)).toEqual(['select:year_on', 'select:year_zhel', 'select:ta_khezee_turoobta'])
+  const scenes = tasks.filter((t) => t.kind === 'select' && t.context)
+  for (const [prompt, answer] of [['1994 ___', 'Он'], ['Гурбан ___', 'Жэл']]) {
+    expect(scenes).toContainEqual(expect.objectContaining({
+      prompt: expect.stringContaining(prompt), answer, options: expect.arrayContaining(['Он', 'Жэл']),
+    }))
+  }
+  expect(tasks.find((t) => t.id === 'build:self_new_year')).toMatchObject({
+    gap: { prompt: 'Шэнэ ___', word: 'жэл' },
+  })
+  expect(tasks.find((t) => t.id === 'build:self_birth_date')).toMatchObject({
+    gap: { prompt: '2002 ___ майн 15-да', word: 'оной' }, relatedVocabIds: ['year_on'],
+  })
 })

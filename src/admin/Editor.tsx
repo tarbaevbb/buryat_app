@@ -347,9 +347,10 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                     <strong>Таблица примеров на карточке</strong>
                     {word.usageExamples?.map((row, i) => (
                       <div className="line" key={i}>
-                        {field('Ситуация', row.situation, (x) => (row.situation = x))}
-                        {field('Бурятский', row.bxr, (x) => (row.bxr = x))}
-                        {field('Перевод', row.ru, (x) => (row.ru = x))}
+                        {row.grammaticalCase !== undefined && field('Падеж', row.grammaticalCase, (x) => (row.grammaticalCase = x))}
+                        {row.situation !== undefined && field(row.grammaticalCase !== undefined ? 'Вопрос' : 'Ситуация', row.situation, (x) => (row.situation = x))}
+                        {field(row.situation === undefined ? 'Часть' : 'Бурятский', row.bxr, (x) => (row.bxr = x))}
+                        {field(row.situation === undefined ? 'Значение' : 'Перевод', row.ru, (x) => (row.ru = x))}
                         <button
                           aria-label={'Удалить пример ' + (i + 1)}
                           onClick={() => {
@@ -366,7 +367,10 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                       className="addTranslation"
                       onClick={() => {
                         const rows = (word.usageExamples ??= [])
-                        rows.push({ situation: '', bxr: '', ru: '' })
+                        const empty = { bxr: '', ru: '' }
+                        if (rows[0]?.grammaticalCase !== undefined) rows.push({ ...empty, grammaticalCase: '', situation: '' })
+                        else if (rows.length && rows[0].situation === undefined) rows.push(empty)
+                        else rows.push({ ...empty, situation: '' })
                         commit()
                       }}
                     >

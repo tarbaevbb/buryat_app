@@ -40,7 +40,15 @@ export function buildSentenceTask(
     // В подсказке допустимы формы из учебника («Нэгэ, ___, гурба»).
     // Если фраза не разбирается целиком, проверяем только знакомое слово в пропуске.
     const target = segmentation ?? segmentSentence(sentence.gapWord, knownVocab)
-    if (!prompt || !target) return null
+    // Падежную форму можно повторить и с другим числом, чем в таблице.
+    const gapWord = sentence.gapWord
+    const example = !target && knownVocab.find((v) =>
+      !v.needsReview && v.usageExamples?.some((row) =>
+        row.bxr === sentence.bxr || (row.grammaticalCase && row.bxr.split(/\s+/).includes(gapWord)),
+      ),
+    )
+    const relatedVocabIds = target?.vocabIds ?? (example ? [example.id] : undefined)
+    if (!prompt || !relatedVocabIds) return null
     return {
       kind: 'build',
       id: 'build:' + sentence.id,
@@ -50,7 +58,7 @@ export function buildSentenceTask(
       gap: { prompt, word: sentence.gapWord },
       tokens: sentence.bxr.split(/\s+/),
       sentenceId: sentence.id,
-      relatedVocabIds: target.vocabIds,
+      relatedVocabIds,
     }
   }
   if (!segmentation) return null

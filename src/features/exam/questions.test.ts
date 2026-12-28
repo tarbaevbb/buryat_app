@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { course, getLesson } from '../../data/course'
 import { normalize } from '../../lib/normalize'
-import { examQuestions, isCorrectAnswer, medal, practiceQuestions, topics, type Topic } from './questions'
+import { examQuestions, isCorrectAnswer, medal, practicePool, practiceQuestions, topics, type Topic } from './questions'
 
 describe('Экзамены разделов', () => {
   it.each(course.units)('12 разных вопросов из пройденных тем · $title', (unit) => {
@@ -29,9 +29,9 @@ describe('Экзамены разделов', () => {
 })
 describe('Специальные упражнения', () => {
   it('принимает обе формы со значением «семья» при вводе', () => {
-    const task = Array.from({ length: 20 }, (_, seed) => practiceQuestions('typing', seed))
-      .flat()
-      .find((q) => q.prompt === 'Семья')!
+    const pool = practicePool('typing', () => 0)
+    expect(pool).toContainEqual(expect.objectContaining({ prompt: 'Родители', answer: 'Түрэлхид' }))
+    const task = pool.find((q) => q.prompt === 'Семья')!
     expect(isCorrectAnswer(task, 'бүлэ')).toBe(true)
     expect(isCorrectAnswer(task, 'Гэр бүлэ')).toBe(true)
     expect(isCorrectAnswer(task, 'гэр')).toBe(false)
