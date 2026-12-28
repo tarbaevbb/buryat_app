@@ -81,4 +81,35 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
       'build:self_review_arrival', 'scene:self_ulan_ude',
     ],
   },
+  u4l1: {
+    version: 2,
+    tasks: ['build:family_grandma', 'build:family_grandpa', 'scene:ubgen_aba', 'scene:family_maternal_grandma'],
+  },
+  u4l2: {
+    version: 2,
+    tasks: [
+      'scene:egeshe', 'build:family_younger_brother', 'build:u4s4', 'build:family_two_sisters', 'scene:family_has_younger',
+    ],
+  },
+  u4l3: {
+    version: 2,
+    tasks: [
+      'select:bule', 'select:family_children', 'scene:family_children_q', 'build:family_children_count',
+      'select:family_daughter_q', 'build:family_daughter', 'select:family_brother_q', 'build:family_age',
+    ],
+  },
+  u4l4: {
+    version: 2,
+    tasks: [
+      'select:family_brother_name_q', 'build:family_darma', 'scene:family_sister_name_q', 'build:family_tuyaana',
+      'select:family_brother_work_q', 'build:family_work', 'select:family_grandpa_job_q', 'scene:family_grandpa_job',
+    ],
+  },
+  u4l5: {
+    version: 2,
+    tasks: [
+      'build:family_review_grandma', 'build:family_review_sister', 'scene:family_brother_name',
+      'scene:family_brother_age', 'scene:family_brother_work',
+    ],
+  },
 }

@@ -3,10 +3,12 @@ import { course } from '../course'
 import { choiceGroup } from './distractors'
 import { generateExercises } from './generator'
 
-const lessons = course.lessons.filter((lesson) => lesson.unitId === 'u3')
-
-it('для рассказа о себе даёт проверенные карточки с пояснениями и сохраняет ключи при повторении', () => {
-  expect(lessons.map((l) => l.newVocabIds.length)).toEqual([6, 6, 7, 7, 0])
+it.each([
+  { unit: 'u3', counts: [6, 6, 7, 7, 0] },
+  { unit: 'u4', counts: [7, 7, 10, 8, 0] },
+])('раздел $unit сохраняет пояснения, варианты и ключи при повторении', ({ unit, counts }) => {
+  const lessons = course.lessons.filter((lesson) => lesson.unitId === unit)
+  expect(lessons.map((l) => l.newVocabIds.length)).toEqual(counts)
   for (const lesson of lessons) {
     const words = lesson.vocabIds.map((id) => course.vocab.get(id)!)
     for (const word of words) {
@@ -53,4 +55,18 @@ it('отличает родной город от города отправле�
       options: expect.arrayContaining(['Би Улаан-Үдынби.', 'Би Новосибирскһээ ерээб.']),
     }))
   }
+})
+
+it('в разговоре о Дарме различает имя, возраст и работу и сохраняет город на одной плитке', () => {
+  const dialogue = generateExercises('u4l5').flatMap((t) =>
+    t.kind === 'select' && t.context?.partner ? [[t.context.partner, t.answer]] : [],
+  )
+  expect(dialogue).toEqual([
+    ['Ахашни хэн гэжэ нэрэтэйб?', 'Ахамни Дарма гэжэ нэрэтэй.'],
+    ['Ахашни хэдытэйб?', 'Ахамни хорин табатай.'],
+    ['Ахашни хаана ажалланаб?', 'Ахамни Улаан-Үдэдэ ажаллана.'],
+  ])
+  expect(generateExercises('u4l4').find((t) => t.id === 'build:family_work')).toMatchObject({
+    tokens: expect.arrayContaining(['Улаан-Үдэдэ']),
+  })
 })

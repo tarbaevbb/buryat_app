@@ -1223,62 +1223,121 @@
       "id": "u4",
       "title": "Семья и люди",
       "titleBxr": "Бүлэ",
-      "description": "Родственные термины, семья, описание людей и занятий.",
+      "description": "Разбираемся в родственных связях, рассказываем о братьях, сёстрах и детях, спрашиваем об имени, возрасте и работе.",
       "color": "#ce82ff",
       "colorShadow": "#b566e6",
       "emoji": "👨‍👩‍👧",
       "lessons": [
         {
           "id": "u4l1",
-          "title": "Родители и семья",
-          "titleBxr": "Аба эжы",
+          "title": "Родители, бабушки и дедушки",
+          "titleBxr": "Гэр бүлэ",
           "vocabIds": [
             "aba",
             "ezhy",
-            "bule",
             "ger_bule",
-            "naha",
             "ubgen_aba",
             "khugshe_ezhy",
-            "ene_munuu_ubgen_aba",
-            "bide_ubgen_aba_haa_huraataibdi"
+            "family_maternal_grandpa",
+            "family_maternal_grandma"
           ],
           "sentenceIds": [
-            "u4s7",
-            "u4s9"
+            "family_home",
+            "family_grandpa",
+            "family_grandma"
           ],
-          "goal": "Назвать родителей и представить дедушку",
+          "goal": "Подписать семейные фотографии и различить родственников со стороны мамы и папы",
           "scenes": [
             {
-              "prompt": "Вы показываете семейное фото. Назовите маму.",
+              "prompt": "Какую подпись выберете для общей фотографии семьи?",
               "choices": [
+                "ger_bule",
                 "ezhy",
-                "aba",
-                "khugshe_ezhy"
-              ]
+                "aba"
+              ],
+              "explanation": "«Гэр бүлэ» объединяет всю семью. «Эжы» и «Аба» называют маму и папу."
+            },
+            {
+              "prompt": "Папа показывает вам фотографию своего отца. Как подписать снимок от вашего имени?",
+              "choices": [
+                "ubgen_aba",
+                "family_maternal_grandpa",
+                "khugshe_ezhy",
+                "family_maternal_grandma"
+              ],
+              "explanation": "Отец вашего папы — дедушка по отцу. В этом уроке мы называем его «Үбгэн аба»."
+            },
+            {
+              "prompt": "На следующем снимке мама вашей мамы. Выберите подпись.",
+              "choices": [
+                "family_maternal_grandma",
+                "khugshe_ezhy",
+                "family_maternal_grandpa",
+                "ubgen_aba"
+              ],
+              "explanation": "Родство по маминой линии подсказывает слово «Нагаса». Её мама — «Нагаса эжы»."
             }
           ]
         },
         {
           "id": "u4l2",
-          "title": "Братья, сёстры и друзья",
+          "title": "Братья и сёстры",
           "titleBxr": "Аха дүүнэр",
           "vocabIds": [
             "aha",
             "egeshe",
             "duu_hubuun",
             "duu_basagan",
-            "khoyor_duu",
-            "nagasa",
-            "abagai",
-            "nukher",
-            "ene_minii_nukher_badma"
+            "family_has_brother",
+            "family_has_sisters",
+            "family_has_younger"
           ],
           "sentenceIds": [
-            "u4s6",
-            "u4s8"
+            "family_younger_brother",
+            "u4s4",
+            "family_two_sisters"
           ],
-          "goal": "Назвать братьев и сестёр и представить друга"
+          "goal": "Рассказать, кто из братьев и сестёр старше или младше вас",
+          "scenes": [
+            {
+              "prompt": "Вам 12 лет, а вашей сестре 15. Как вы её назовёте?",
+              "choices": [
+                "egeshe",
+                "duu_basagan",
+                "aha",
+                "duu_hubuun"
+              ],
+              "explanation": "Сестра старше вас на три года. О старшей сестре говорят «Эгэшэ»."
+            },
+            {
+              "prompt": "Вам 15 лет, а брату 12. Как подписать его фотографию?",
+              "choices": [
+                "duu_hubuun",
+                "aha",
+                "duu_basagan",
+                "egeshe"
+              ],
+              "explanation": "Брат младше вас. «Дүү» указывает на младшего, а «Хүбүүн» уточняет, что речь о брате."
+            },
+            {
+              "prompt": "Друг спрашивает «Ши ахатай гүш?» У вас есть старший брат. Ответьте ему.",
+              "choices": [
+                "family_has_brother",
+                "family_has_sisters",
+                "family_has_younger"
+              ],
+              "explanation": "В вопросе уже есть «Ахатай». В ответе о себе добавьте «-б» — «Би ахатайб»."
+            },
+            {
+              "prompt": "У вас есть брат и сестра. Вы старше обоих. Что скажете о них?",
+              "choices": [
+                "family_has_younger",
+                "family_has_sisters",
+                "family_has_brother"
+              ],
+              "explanation": "В этом ответе нужны оба сочетания с «Дүү», потому что и брат, и сестра младше вас."
+            }
+          ]
         },
         {
           "id": "u4l3",
@@ -1287,91 +1346,219 @@
           "vocabIds": [
             "khubun",
             "basagan",
-            "khugshe",
-            "zaluu"
+            "family_children",
+            "bule",
+            "family_children_q",
+            "family_daughter_q",
+            "family_brother_q",
+            "family_three_children",
+            "family_daughter_age",
+            "family_brother_age"
           ],
           "sentenceIds": [
-            "u4s5"
+            "family_children_count",
+            "family_daughter",
+            "family_age"
           ],
-          "goal": "Описать, кто изображён на семейной фотографии",
+          "goal": "Спросить о детях и назвать возраст дочери или старшего брата",
           "scenes": [
             {
-              "prompt": "На снимке — маленькая девочка. Кто это?",
+              "prompt": "Вы знакомитесь с родителями в школе. Как узнать, есть ли у собеседника дети?",
               "choices": [
-                "basagan",
-                "khubun",
-                "zaluu"
-              ]
+                "family_children_q",
+                "family_daughter_q",
+                "family_brother_q"
+              ],
+              "explanation": "Вопрос «Та үхибүүдтэй гүт?» подходит, когда вы ещё не знаете, есть ли в семье дети."
+            },
+            {
+              "prompt": "В семье два сына и дочь. Ответьте от имени родителя, указав общее число детей.",
+              "choices": [
+                "family_three_children",
+                "family_daughter_age",
+                "family_brother_age"
+              ],
+              "partnerId": "family_children_q",
+              "explanation": "Два сына и дочь — трое детей. В ответе о количестве нужно «Гурбан»."
+            },
+            {
+              "prompt": "У дочери сегодня двенадцатый день рождения. Ответьте за её маму.",
+              "choices": [
+                "family_daughter_age",
+                "family_brother_age",
+                "family_three_children"
+              ],
+              "partnerId": "family_daughter_q",
+              "explanation": "В вопросе «Басагантнай» означает «Ваша дочь». Мама отвечает «Басагамни» — «Моя дочь»."
+            },
+            {
+              "prompt": "Вашему брату исполнилось 25 лет. Ответьте другу.",
+              "choices": [
+                "family_brother_age",
+                "family_daughter_age",
+                "family_three_children"
+              ],
+              "partnerId": "family_brother_q",
+              "explanation": "На вопрос об «Ахашни» ответьте «Ахамни». Для возраста 25 лет подходит «Хорин табатай»."
             }
           ]
         },
         {
           "id": "u4l4",
-          "title": "Люди и занятия",
-          "titleBxr": "Хүнүүд ба ажал",
+          "title": "Как зовут и где работает?",
+          "titleBxr": "Ажал",
           "vocabIds": [
-            "uulzaha",
-            "durakhai",
-            "khundete"
+            "family_brother_name_q",
+            "family_sister_name_q",
+            "family_brother_work_q",
+            "family_grandpa_job_q",
+            "family_brother_name",
+            "family_sister_name",
+            "family_brother_work",
+            "family_grandpa_job"
           ],
-          "sentenceIds": [],
-          "goal": "Подобрать слова для разговора о встрече с близкими"
+          "sentenceIds": [
+            "family_darma",
+            "family_tuyaana",
+            "family_work"
+          ],
+          "goal": "Узнать имена родственников и различить вопросы о месте работы и профессии",
+          "scenes": [
+            {
+              "prompt": "Друг показал вам фото старшей сестры. Узнайте её имя.",
+              "choices": [
+                "family_sister_name_q",
+                "family_brother_name_q",
+                "family_brother_work_q"
+              ],
+              "explanation": "Начните с «Эгэшэшни». Слово «Ахашни» относилось бы к брату."
+            },
+            {
+              "prompt": "Старшего брата зовут Дарма, а сестру — Туяана. Ответьте на вопрос друга.",
+              "choices": [
+                "family_brother_name",
+                "family_sister_name",
+                "family_brother_work"
+              ],
+              "partnerId": "family_brother_name_q",
+              "explanation": "Друг спрашивает «Ахашни» — о вашем старшем брате. Назовите его имя после «Ахамни»."
+            },
+            {
+              "prompt": "Ваш брат работает в Улан-Удэ. Дедушка работает кузнецом. Ответьте на вопрос друга.",
+              "choices": [
+                "family_brother_work",
+                "family_grandpa_job",
+                "family_brother_name"
+              ],
+              "partnerId": "family_brother_work_q",
+              "explanation": "«Хаана» — вопрос о месте. «Улаан-Үдэдэ» называет город, где работает брат."
+            },
+            {
+              "prompt": "В семье есть кузнец. Расскажите о его профессии.",
+              "choices": [
+                "family_grandpa_job",
+                "family_brother_work",
+                "family_sister_name"
+              ],
+              "partnerId": "family_grandpa_job_q",
+              "explanation": "Собеседник спрашивает, чем занимается дедушка. Название его профессии — «Түмэршэ дархан»."
+            }
+          ]
         },
         {
           "id": "u4l5",
-          "title": "Повторение раздела",
-          "titleBxr": "Дахин һанаха",
+          "title": "Рассказ о семье",
+          "titleBxr": "Гэр бүлэ",
           "kind": "review",
           "vocabIds": [
             "aba",
             "ezhy",
+            "ger_bule",
+            "ubgen_aba",
+            "khugshe_ezhy",
+            "family_maternal_grandpa",
+            "family_maternal_grandma",
             "aha",
             "egeshe",
             "duu_hubuun",
             "duu_basagan",
+            "family_has_brother",
+            "family_has_sisters",
+            "family_has_younger",
             "khubun",
             "basagan",
-            "ubgen_aba",
-            "khugshe_ezhy",
-            "nukher",
-            "ene_munuu_ubgen_aba",
-            "ene_minii_nukher_badma",
-            "bide_ubgen_aba_haa_huraataibdi",
-            "nagasa",
-            "abagai",
-            "khugshe",
-            "zaluu",
+            "family_children",
             "bule",
-            "naha",
-            "khoyor_duu",
-            "ger_bule",
-            "uulzaha",
-            "durakhai",
-            "khundete"
+            "family_children_q",
+            "family_daughter_q",
+            "family_brother_q",
+            "family_three_children",
+            "family_daughter_age",
+            "family_brother_age",
+            "family_brother_name_q",
+            "family_sister_name_q",
+            "family_brother_work_q",
+            "family_grandpa_job_q",
+            "family_brother_name",
+            "family_sister_name",
+            "family_brother_work",
+            "family_grandpa_job"
           ],
           "sentenceIds": [
-            "u4s6",
-            "u4s7",
-            "u4s8",
-            "u4s9"
+            "family_review_grandma",
+            "family_review_sister",
+            "family_review_work"
           ],
-          "goal": "Представить близких и различить старших и младших в семье",
+          "goal": "Представить родных и поддержать разговор о старшем брате",
           "scenes": [
             {
-              "prompt": "Представьте своего друга Бадму.",
+              "prompt": "Вместе с другом вы листаете альбом. На первой фотографии папа вашей мамы. Кто это?",
               "choices": [
-                "ene_minii_nukher_badma",
-                "ene_munuu_ubgen_aba",
-                "bide_ubgen_aba_haa_huraataibdi"
-              ]
+                "family_maternal_grandpa",
+                "ubgen_aba",
+                "family_maternal_grandma",
+                "khugshe_ezhy"
+              ],
+              "explanation": "Слово «Нагаса» указывает на мамину сторону. «Аба» называет её отца."
             },
             {
-              "prompt": "Покажите на снимке младшего брата. Как его назвать?",
+              "prompt": "Дальше на снимке вы и Дарма. Скажите другу, что у вас есть старший брат.",
               "choices": [
-                "duu_hubuun",
-                "aha",
-                "duu_basagan"
-              ]
+                "family_has_brother",
+                "family_has_sisters",
+                "family_has_younger"
+              ],
+              "explanation": "В слове «Ахатайб» узнаём «Аха» — «Старший брат»."
+            },
+            {
+              "prompt": "Продолжите разговор о Дарме.",
+              "choices": [
+                "family_brother_name",
+                "family_brother_age",
+                "family_brother_work"
+              ],
+              "partnerId": "family_brother_name_q",
+              "explanation": "Друг спросил имя брата. В ответе ставим имя Дарма перед «Гэжэ нэрэтэй»."
+            },
+            {
+              "prompt": "Дарме 25 лет. Что вы ответите?",
+              "choices": [
+                "family_brother_age",
+                "family_brother_name",
+                "family_brother_work"
+              ],
+              "partnerId": "family_brother_q",
+              "explanation": "Друг спросил о возрасте. «Хорин табатай» означает, что брату 25 лет."
+            },
+            {
+              "prompt": "Дарма живёт и работает в Улан-Удэ. Завершите разговор.",
+              "choices": [
+                "family_brother_work",
+                "family_brother_age",
+                "family_brother_name"
+              ],
+              "partnerId": "family_brother_work_q",
+              "explanation": "«Хаана» подсказывает, что нужен город. Попробуйте теперь без подсказок назвать имя, возраст и место работы Дармы."
             }
           ]
         }
@@ -2994,95 +3181,115 @@
     },
     {
       "id": "aba",
-      "bxr": "аба",
-      "ru": "отец",
+      "bxr": "Аба",
+      "ru": "Отец",
       "pos": "noun",
       "tags": [
-        "family"
-      ]
+        "family",
+        "choice:family_home"
+      ],
+      "explanation": "Так можно назвать папу. Вместе «Аба эжы» означает «Родители»."
     },
     {
       "id": "ezhy",
-      "bxr": "эжы",
-      "ru": "мать",
+      "bxr": "Эжы",
+      "ru": "Мать",
       "pos": "noun",
       "tags": [
-        "family"
-      ]
+        "family",
+        "choice:family_home"
+      ],
+      "explanation": "Так называют маму. «Энэ минии эжы гээшэ» — «Это моя мама»."
     },
     {
       "id": "khubun",
-      "bxr": "хүбүүн",
-      "ru": "сын, мальчик",
+      "bxr": "Хүбүүн",
+      "ru": "Сын",
       "pos": "noun",
       "tags": [
         "family",
-        "people"
-      ]
+        "people",
+        "choice:family_children"
+      ],
+      "explanation": "В рассказе родителя о своих детях «Хүбүүн» означает «Сын». В другом контексте это слово может означать «Мальчик»."
     },
     {
       "id": "basagan",
-      "bxr": "басаган",
-      "ru": "дочь, девочка",
+      "bxr": "Басаган",
+      "ru": "Дочь",
       "pos": "noun",
       "tags": [
         "family",
-        "people"
-      ]
+        "people",
+        "choice:family_children"
+      ],
+      "explanation": "Говоря о своих детях, родитель называет дочь «Басаган». В сочетании «Дүү басаган» речь о младшей сестре."
     },
     {
       "id": "aha",
-      "bxr": "ахай",
-      "ru": "старший брат",
+      "bxr": "Аха",
+      "ru": "Старший брат",
       "pos": "noun",
       "tags": [
-        "family"
-      ]
+        "family",
+        "choice:family_siblings"
+      ],
+      "explanation": "Так говорят о брате, который старше вас. В ответе «Би ахатайб» слово «Аха» входит в форму «Ахатайб»."
     },
     {
       "id": "egeshe",
-      "bxr": "абжаа",
-      "ru": "старшая сестра",
+      "bxr": "Эгэшэ",
+      "ru": "Старшая сестра",
       "pos": "noun",
       "tags": [
-        "family"
-      ]
+        "family",
+        "choice:family_siblings"
+      ],
+      "explanation": "Если сестра старше вас, назовите её «Эгэшэ». О младшей сестре говорят «Дүү басаган»."
     },
     {
       "id": "duu_hubuun",
-      "bxr": "дүү хүбүүн",
-      "ru": "младший брат",
+      "bxr": "Дүү хүбүүн",
+      "ru": "Младший брат",
       "pos": "noun",
       "tags": [
-        "family"
-      ]
+        "family",
+        "choice:family_siblings"
+      ],
+      "explanation": "«Дүү» может обозначать и младшего брата, и младшую сестру. «Хүбүүн» уточняет, что это брат."
     },
     {
       "id": "duu_basagan",
-      "bxr": "дүү басаган",
-      "ru": "младшая сестра",
+      "bxr": "Дүү басаган",
+      "ru": "Младшая сестра",
       "pos": "noun",
       "tags": [
-        "family"
-      ]
+        "family",
+        "choice:family_siblings"
+      ],
+      "explanation": "Когда речь идёт о младшей сестре, к «Дүү» добавляют «Басаган»."
     },
     {
       "id": "ubgen_aba",
-      "bxr": "хүгшэн аба",
-      "ru": "дедушка (по отцу)",
+      "bxr": "Үбгэн аба",
+      "ru": "Дедушка по отцу",
       "pos": "phrase",
       "tags": [
-        "family"
-      ]
+        "family",
+        "choice:family_grand"
+      ],
+      "explanation": "Так называют папиного отца. В разговорнике встречается и вариант «Хүгшэн аба». О мамином отце говорят «Нагаса аба»."
     },
     {
       "id": "khugshe_ezhy",
-      "bxr": "хүгшэн эжы",
-      "ru": "бабушка (по отцу)",
+      "bxr": "Хүгшэн эжы",
+      "ru": "Бабушка по отцу",
       "pos": "phrase",
       "tags": [
-        "family"
-      ]
+        "family",
+        "choice:family_grand"
+      ],
+      "explanation": "Маму папы называют «Хүгшэн эжы», а маму мамы — «Нагаса эжы»."
     },
     {
       "id": "nukher",
@@ -3163,12 +3370,14 @@
     },
     {
       "id": "bule",
-      "bxr": "бүлэ",
-      "ru": "семья",
+      "bxr": "Бүлэ",
+      "ru": "Семья",
       "pos": "noun",
       "tags": [
-        "family"
-      ]
+        "family",
+        "choice:family_children"
+      ],
+      "explanation": "В первом уроке вы встретили «Гэр бүлэ». Когда речь идёт о семье, можно сказать и короче — «Бүлэ»."
     },
     {
       "id": "naha",
@@ -3190,11 +3399,25 @@
     },
     {
       "id": "ger_bule",
-      "bxr": "гэр бүлэ",
-      "ru": "семья",
+      "bxr": "Гэр бүлэ",
+      "ru": "Семья",
       "pos": "phrase",
       "tags": [
-        "family"
+        "family",
+        "choice:family_home"
+      ],
+      "explanation": "Вы уже знаете «Гэр» — «Дом». Если хотите спросить, как поживает вся семья, используйте сочетание «Гэр бүлэ».",
+      "usageExamples": [
+        {
+          "situation": "Спросить о семье",
+          "bxr": "Танай гэр бүлэ һайн байна гү?",
+          "ru": "Как поживает ваша семья?"
+        },
+        {
+          "situation": "Ответить",
+          "bxr": "Һайн даа, булта мэндэ һуунабди.",
+          "ru": "Спасибо, все здоровы."
+        }
       ]
     },
     {
@@ -3735,6 +3958,284 @@
         "choice:self_place_a"
       ],
       "explanation": "«Новосибирскһээ» — «Из Новосибирска». Окончание «-һээ» указывает, откуда человек приехал."
+    },
+    {
+      "id": "family_maternal_grandpa",
+      "bxr": "Нагаса аба",
+      "ru": "Дедушка по матери",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_grand"
+      ],
+      "explanation": "В названиях дедушки и бабушки слово «Нагаса» указывает на родство со стороны мамы. «Аба» подсказывает, что речь о её отце."
+    },
+    {
+      "id": "family_maternal_grandma",
+      "bxr": "Нагаса эжы",
+      "ru": "Бабушка по матери",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_grand"
+      ],
+      "explanation": "Если мама показывает вам фотографию своей мамы, для вас это «Нагаса эжы».",
+      "usageExamples": [
+        {
+          "situation": "Отец папы",
+          "bxr": "Үбгэн аба",
+          "ru": "Дедушка по отцу"
+        },
+        {
+          "situation": "Отец мамы",
+          "bxr": "Нагаса аба",
+          "ru": "Дедушка по матери"
+        },
+        {
+          "situation": "Мать папы",
+          "bxr": "Хүгшэн эжы",
+          "ru": "Бабушка по отцу"
+        },
+        {
+          "situation": "Мать мамы",
+          "bxr": "Нагаса эжы",
+          "ru": "Бабушка по матери"
+        }
+      ]
+    },
+    {
+      "id": "family_has_brother",
+      "bxr": "Би ахатайб.",
+      "ru": "У меня есть старший брат.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_has"
+      ],
+      "explanation": "Сравните «Аха» и «Ахатайб». В этой фразе «-тай» передаёт значение «есть у кого-то», а «-б» указывает на говорящего.",
+      "usageExamples": [
+        {
+          "situation": "Вопрос другу",
+          "bxr": "Ши ахатай гүш?",
+          "ru": "У тебя есть старший брат?"
+        },
+        {
+          "situation": "Ответ о себе",
+          "bxr": "Би ахатайб.",
+          "ru": "У меня есть старший брат."
+        }
+      ]
+    },
+    {
+      "id": "family_has_sisters",
+      "bxr": "Би хоёр эгэшэтэйб.",
+      "ru": "У меня две старшие сестры.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_has"
+      ],
+      "explanation": "«Хоёр» — «Два» или «Две». Сравните «Аха» → «Ахатайб» и «Эгэшэ» → «Эгэшэтэйб». Выбор «-тай» или «-тэй» зависит от гласных в слове."
+    },
+    {
+      "id": "family_has_younger",
+      "bxr": "Би дүү хүбүүнтэйб, дүү басагантайб.",
+      "ru": "У меня есть младший брат и младшая сестра.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_has"
+      ],
+      "explanation": "В ответе дважды встречается «Дүү». Сначала вы называете младшего брата, затем младшую сестру."
+    },
+    {
+      "id": "family_children",
+      "bxr": "Үхибүүд",
+      "ru": "Дети",
+      "pos": "noun",
+      "tags": [
+        "family",
+        "choice:family_children"
+      ],
+      "explanation": "Вопрос «Та үхибүүдтэй гүт?» можно задать, чтобы узнать, есть ли у собеседника дети."
+    },
+    {
+      "id": "family_children_q",
+      "bxr": "Та үхибүүдтэй гүт?",
+      "ru": "У вас есть дети?",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_age_q"
+      ],
+      "explanation": "«Та» и «Гүт» указывают на обращение на «вы». В ответе можно назвать число детей."
+    },
+    {
+      "id": "family_daughter_q",
+      "bxr": "Басагантнай хэдытэйб?",
+      "ru": "Сколько лет вашей дочери?",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_age_q"
+      ],
+      "explanation": "«Басагантнай» — «Ваша дочь». Слово «Хэдытэйб» подсказывает, что спрашивают о возрасте."
+    },
+    {
+      "id": "family_brother_q",
+      "bxr": "Ахашни хэдытэйб?",
+      "ru": "Сколько лет твоему старшему брату?",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_age_q"
+      ],
+      "explanation": "Сравните «Ахашни» — «Твой старший брат» и «Ахамни» — «Мой старший брат»."
+    },
+    {
+      "id": "family_three_children",
+      "bxr": "Би гурбан үхибүүдтэйб.",
+      "ru": "У меня трое детей.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_age_a"
+      ],
+      "explanation": "Перед словом «Үхибүүдтэйб» числительное «Гурбан» сохраняет конечное «н». В разговорнике дальше уточняют, что в семье два сына и дочь.",
+      "usageExamples": [
+        {
+          "situation": "Сыновья",
+          "bxr": "Хоёр хүбүүн",
+          "ru": "Два сына"
+        },
+        {
+          "situation": "Дочь",
+          "bxr": "Нэгэ басаган",
+          "ru": "Одна дочь"
+        }
+      ]
+    },
+    {
+      "id": "family_daughter_age",
+      "bxr": "Басагамни арбан хоёртой.",
+      "ru": "Моей дочери 12 лет.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_age_a"
+      ],
+      "explanation": "«Басагамни» — «Моя дочь». Вспомните «Арбан хоёр» — «Двенадцать». О возрасте дочери говорим «Арбан хоёртой»."
+    },
+    {
+      "id": "family_brother_age",
+      "bxr": "Ахамни хорин табатай.",
+      "ru": "Моему старшему брату 25 лет.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_age_a"
+      ],
+      "explanation": "Сравните, как сказать о своём возрасте и о возрасте брата. В ответе о брате на конце нет «-б».",
+      "usageExamples": [
+        {
+          "situation": "О себе",
+          "bxr": "Би дүшэн табатайб.",
+          "ru": "Мне 45 лет."
+        },
+        {
+          "situation": "О брате",
+          "bxr": "Ахамни хорин табатай.",
+          "ru": "Моему старшему брату 25 лет."
+        }
+      ]
+    },
+    {
+      "id": "family_brother_name_q",
+      "bxr": "Ахашни хэн гэжэ нэрэтэйб?",
+      "ru": "Как зовут твоего старшего брата?",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_work_q"
+      ],
+      "explanation": "Вы уже спрашивали имя собеседника. Здесь вместо «Ши» назван человек, о котором вы спрашиваете, — «Ахашни»."
+    },
+    {
+      "id": "family_sister_name_q",
+      "bxr": "Эгэшэшни хэн гэжэ нэрэтэйб?",
+      "ru": "Как зовут твою старшую сестру?",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_work_q"
+      ],
+      "explanation": "«Эгэшэшни» — «Твоя старшая сестра». Слова «Хэн гэжэ нэрэтэйб?» подойдут и для вопроса об имени брата."
+    },
+    {
+      "id": "family_brother_work_q",
+      "bxr": "Ахашни хаана ажалланаб?",
+      "ru": "Где работает твой старший брат?",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_work_q"
+      ],
+      "explanation": "«Хаана» — «Где». В ответ можно назвать город, где работает брат."
+    },
+    {
+      "id": "family_grandpa_job_q",
+      "bxr": "Үбгэн абашни юу хэнэб?",
+      "ru": "Кем работает твой дедушка по отцу?",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_work_q"
+      ],
+      "explanation": "«Юу хэнэб?» буквально означает «Что делает?» В разговоре о работе так можно спросить о занятии человека."
+    },
+    {
+      "id": "family_brother_name",
+      "bxr": "Ахамни Дарма гэжэ нэрэтэй.",
+      "ru": "Моего старшего брата зовут Дарма.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_work_a"
+      ],
+      "explanation": "«Ахамни» означает «Мой старший брат». Сравните «Би Жаргал гэжэ нэрэтэйб» и «Ахамни Дарма гэжэ нэрэтэй»."
+    },
+    {
+      "id": "family_sister_name",
+      "bxr": "Эгэшэмни Туяана гэжэ нэрэтэй.",
+      "ru": "Мою старшую сестру зовут Туяана.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_work_a"
+      ],
+      "explanation": "Слово «Эгэшэмни» сразу указывает, о ком речь. За ним идёт имя старшей сестры."
+    },
+    {
+      "id": "family_brother_work",
+      "bxr": "Ахамни Улаан-Үдэдэ ажаллана.",
+      "ru": "Мой старший брат работает в Улан-Удэ.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_work_a"
+      ],
+      "explanation": "«Улаан-Үдэдэ» отвечает на вопрос «Где?». К названию города «Улаан-Үдэ» добавляется «-дэ»."
+    },
+    {
+      "id": "family_grandpa_job",
+      "bxr": "Үбгэн абамни түмэршэ дархан юм.",
+      "ru": "Мой дедушка по отцу работает кузнецом.",
+      "pos": "phrase",
+      "tags": [
+        "family",
+        "choice:family_work_a"
+      ],
+      "explanation": "«Үбгэн абамни» — «Мой дедушка по отцу». Слова «Түмэршэ дархан» называют его профессию — кузнец."
     }
   ],
   "sentences": [
@@ -4049,13 +4550,14 @@
     },
     {
       "id": "u4s4",
-      "bxr": "Би ахатай.",
+      "bxr": "Би ахатайб.",
       "ru": "У меня есть старший брат.",
       "tags": [
         "family",
         "u4"
       ],
-      "needsReview": true
+      "explanation": "«Ахатайб» означает, что у меня есть старший брат. В конце ответа о себе сохраняется «-б».",
+      "gapWord": "ахатайб"
     },
     {
       "id": "u4s5",
@@ -4396,6 +4898,160 @@
       "ru": "Я приехал из Новосибирска.",
       "explanation": "В вопросе о поездке видим «Ерээбта?» — «Вы приехали?». О себе говорим «Ерээб» — «Я приехал».",
       "gapWord": "ерээб"
+    },
+    {
+      "id": "family_home",
+      "tags": [
+        "family",
+        "u4"
+      ],
+      "bxr": "Гэр бүлэ",
+      "ru": "Семья",
+      "explanation": "«Гэр» и «Бүлэ» образуют устойчивое сочетание «Гэр бүлэ» — «Семья».",
+      "gapWord": "бүлэ"
+    },
+    {
+      "id": "family_grandpa",
+      "tags": [
+        "family",
+        "u4",
+        "choice:family_grand"
+      ],
+      "bxr": "Нагаса аба",
+      "ru": "Дедушка по матери",
+      "explanation": "Сначала укажите родство со стороны матери словом «Нагаса». Затем назовите её отца — «Аба»."
+    },
+    {
+      "id": "family_grandma",
+      "tags": [
+        "family",
+        "u4"
+      ],
+      "bxr": "Хүгшэн эжы",
+      "ru": "Бабушка по отцу",
+      "explanation": "В этом сочетании «Хүгшэн» отличает маму папы от мамы мамы.",
+      "gapWord": "Хүгшэн"
+    },
+    {
+      "id": "family_younger_brother",
+      "tags": [
+        "family",
+        "u4"
+      ],
+      "bxr": "Дүү хүбүүн",
+      "ru": "Младший брат",
+      "explanation": "Оба сочетания начинаются с «Дүү». Для брата выберите «Хүбүүн».",
+      "gapWord": "хүбүүн"
+    },
+    {
+      "id": "family_two_sisters",
+      "tags": [
+        "family",
+        "u4",
+        "choice:family_has"
+      ],
+      "bxr": "Би хоёр эгэшэтэйб.",
+      "ru": "У меня две старшие сестры.",
+      "explanation": "Число «Хоёр» ставим перед «Эгэшэтэйб». Получается «Би хоёр эгэшэтэйб»."
+    },
+    {
+      "id": "family_children_count",
+      "tags": [
+        "family",
+        "u4"
+      ],
+      "bxr": "Би гурбан үхибүүдтэйб.",
+      "ru": "У меня трое детей.",
+      "explanation": "Перед названием того, что мы считаем, пишем «Гурбан». Краткая форма «Гурба» нужна при счёте подряд.",
+      "gapWord": "гурбан"
+    },
+    {
+      "id": "family_daughter",
+      "tags": [
+        "family",
+        "u4",
+        "choice:family_age_a"
+      ],
+      "bxr": "Басагамни арбан хоёртой.",
+      "ru": "Моей дочери 12 лет.",
+      "explanation": "Начните с «Басагамни» — «Моя дочь». Дальше назовите возраст — «Арбан хоёртой»."
+    },
+    {
+      "id": "family_age",
+      "tags": [
+        "family",
+        "u4"
+      ],
+      "bxr": "Ахамни хорин табатай.",
+      "ru": "Моему старшему брату 25 лет.",
+      "explanation": "«Хорин табан» — «Двадцать пять». В ответе о возрасте брата «Табан» меняется на «Табатай».",
+      "gapWord": "табатай"
+    },
+    {
+      "id": "family_darma",
+      "tags": [
+        "family",
+        "u4",
+        "choice:family_work_a"
+      ],
+      "bxr": "Ахамни Дарма гэжэ нэрэтэй.",
+      "ru": "Моего старшего брата зовут Дарма.",
+      "explanation": "Сначала назовите родственника. После имени Дарма добавьте «Гэжэ нэрэтэй»."
+    },
+    {
+      "id": "family_tuyaana",
+      "tags": [
+        "family",
+        "u4"
+      ],
+      "bxr": "Эгэшэмни Туяана гэжэ нэрэтэй.",
+      "ru": "Мою старшую сестру зовут Туяана.",
+      "explanation": "В вопросе друга «Эгэшэшни» означает «Твоя старшая сестра». О своей сестре говорите «Эгэшэмни».",
+      "gapWord": "Эгэшэмни"
+    },
+    {
+      "id": "family_work",
+      "tags": [
+        "family",
+        "u4",
+        "choice:family_work_a"
+      ],
+      "bxr": "Ахамни Улаан-Үдэдэ ажаллана.",
+      "ru": "Мой старший брат работает в Улан-Удэ.",
+      "explanation": "В предложении о работе брата название города стоит перед глаголом «Ажаллана» — «Работает»."
+    },
+    {
+      "id": "family_review_grandma",
+      "tags": [
+        "family",
+        "u4"
+      ],
+      "bxr": "Нагаса эжы",
+      "ru": "Бабушка по матери",
+      "explanation": "Мама мамы — «Нагаса эжы». Первое слово указывает на родство по матери.",
+      "gapWord": "Нагаса"
+    },
+    {
+      "id": "family_review_sister",
+      "tags": [
+        "family",
+        "u4"
+      ],
+      "bxr": "Дүү басаган",
+      "ru": "Младшая сестра",
+      "explanation": "«Дүү» указывает на младшего в семье. В сочетании с «Басаган» получается «Младшая сестра».",
+      "gapWord": "Дүү"
+    },
+    {
+      "id": "family_review_work",
+      "tags": [
+        "family",
+        "u4"
+      ],
+      "bxr": "Ахамни Улаан-Үдэдэ ажаллана.",
+      "ru": "Мой старший брат работает в Улан-Удэ.",
+      "explanation": "Чтобы сказать «Работает в Улан-Удэ», после названия города поставьте «Ажаллана».",
+      "gapWord": "ажаллана"
     }
   ]
 }

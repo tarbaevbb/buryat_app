@@ -31,7 +31,7 @@ describe('Специальные упражнения', () => {
   it('принимает обе формы со значением «семья» при вводе', () => {
     const task = Array.from({ length: 20 }, (_, seed) => practiceQuestions('typing', seed))
       .flat()
-      .find((q) => q.prompt === 'семья')!
+      .find((q) => q.prompt === 'Семья')!
     expect(isCorrectAnswer(task, 'бүлэ')).toBe(true)
     expect(isCorrectAnswer(task, 'Гэр бүлэ')).toBe(true)
     expect(isCorrectAnswer(task, 'гэр')).toBe(false)

@@ -10,12 +10,17 @@ it('предлагает только изменённые задания из �
   expect(updatedLessons(course, {})).toEqual([])
   const results = Object.fromEntries(course.lessons.map((l) => [l.id, legacy(l.id)]))
   const updates = updatedLessons(course, results)
-  expect(updates.map((u) => u.lesson.id)).toEqual(course.units.slice(0, 4).flatMap((unit) => unit.lessonIds))
-  expect(updates.map((u) => u.tasks.length)).toEqual([3, 3, 3, 2, 4, 2, 5, 3, 3, 4, 4, 6, 3, 5, 7, 5, 4, 4, 7, 5, 6])
+  expect(updates.map((u) => u.lesson.id)).toEqual(course.units.slice(0, 5).flatMap((unit) => unit.lessonIds))
+  expect(updates.map((u) => u.tasks.length)).toEqual([3, 3, 3, 2, 4, 2, 5, 3, 3, 4, 4, 6, 3, 5, 7, 5, 4, 4, 7, 5, 6, 4, 5, 8, 8, 5])
   expect(updates.flatMap((u) => u.newWords)).toEqual([
     'hain_daa', 'minii_nere_sendeme', 'ta_khen_nereteibta', 'ulen', 'uulen', 'boro', 'boroo',
     'usergelder', 'munouder', 'today_question', 'tomorrow_question', 'time_three', 'time_seven',
     'self_zhargal', 'self_age_polite', 'self_age_32', 'self_age_45', 'self_ulan_ude', 'self_novosibirsk',
+    'family_maternal_grandpa', 'family_maternal_grandma', 'family_has_brother', 'family_has_sisters',
+    'family_has_younger', 'family_children', 'family_children_q', 'family_daughter_q', 'family_brother_q',
+    'family_three_children', 'family_daughter_age', 'family_brother_age', 'family_brother_name_q',
+    'family_sister_name_q', 'family_brother_work_q', 'family_grandpa_job_q', 'family_brother_name',
+    'family_sister_name', 'family_brother_work', 'family_grandpa_job',
   ])
   const completed = { ...results } as Record<string, ReturnType<typeof completeUpdate>>
   for (const u of updates) {
