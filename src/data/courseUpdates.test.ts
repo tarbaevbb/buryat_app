@@ -1,16 +1,20 @@
 import { expect, it } from 'vitest'
-import { course, original, buildCourse } from './course'
+import { original, buildCourse } from './course'
+import legacy from './legacyLessons.json'
 import { addWords, materialFor, missingWords } from './courseUpdates'
 import { courseImpact } from '../admin/courseImpact'
 import { mergeProgress, emptySnapshot } from '../lib/progress'
 
 const result = { lessonId: 'u3l1', score: 90, accuracy: 90, xp: 18, completedAt: 123 }
-const old = course.lessons.find((l) => l.id === result.lessonId)!
+// Этот сценарий проверяет переход от пяти карточек версии 1 к восьми.
+const baseline = structuredClone(original)
+baseline.units.flatMap((u) => u.lessons).find((l) => l.id === result.lessonId)!.vocabIds = [...legacy.u3l1]
+const old = buildCourse(baseline).lessons.find((l) => l.id === result.lessonId)!
 it('для старой и версионной записи даёт только три добавленных слова из восьми', () => {
   expect(old.newVocabIds).toHaveLength(5)
-  const updated = structuredClone(original)
+  const updated = structuredClone(baseline)
   const lesson = updated.units.flatMap((u) => u.lessons).find((l) => l.id === old.id)!
-  const extra = ['famili_mini', 'obogtoib', 'shii_khen_famili']
+  const extra = ['obog', 'obogtoib', 'omog']
   lesson.vocabIds.push(...extra)
   const next = buildCourse(updated)
   const after = next.lessons.find((l) => l.id === old.id)!
@@ -28,16 +32,16 @@ it('для старой и версионной записи даёт тольк
       expect(merged.lessons.u3l1.material).toEqual(completed.material)
     expect(completed).toMatchObject(result)
   }
-  expect(courseImpact(original, updated).join(' ')).toContain('отдельную тренировку')
+  expect(courseImpact(baseline, updated).join(' ')).toContain('отдельную тренировку')
 })
 it('правка перевода и написания не требует повторения, но редактор видит ID и смену порядка', () => {
-  const changed = structuredClone(original)
+  const changed = structuredClone(baseline)
   const word = changed.vocab.find((v) => v.id === old.newVocabIds[0])!
   word.bxr += '!'
   word.ru += '!'
   const lessons = changed.units.at(-1)!.lessons
   lessons.unshift(lessons.splice(1, 1)[0])
-  const review = courseImpact(original, changed).join(' ')
+  const review = courseImpact(baseline, changed).join(' ')
   expect(review).toContain(word.id)
   expect(review).toContain('порядок открытия')
   expect(missingWords(buildCourse(changed), { u3l1: result })).toEqual([])

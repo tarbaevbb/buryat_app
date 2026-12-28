@@ -1,6 +1,7 @@
 import { shuffle } from '../../lib/rng'
 import { normalize } from '../../lib/normalize'
 import type { BuildExercise, VocabItem, SentenceItem } from '../types'
+import { choiceGroup } from './distractors'
 import { segmentSentence } from './segment'
 
 /** Добавляет к уже знакомым смысловым блокам несколько изученных слов. */
@@ -39,7 +40,15 @@ export function buildSentenceTask(
     // В подсказке допустимы формы из учебника («Нэгэ, ___, гурба»).
     // Если фраза не разбирается целиком, проверяем только знакомое слово в пропуске.
     const target = segmentation ?? segmentSentence(sentence.gapWord, knownVocab)
-    if (!prompt || !target) return null
+    // Падежную форму можно повторить и с другим числом, чем в таблице.
+    const gapWord = sentence.gapWord
+    const example = !target && knownVocab.find((v) =>
+      !v.needsReview && v.usageExamples?.some((row) =>
+        row.bxr === sentence.bxr || (row.grammaticalCase && row.bxr.split(/\s+/).includes(gapWord)),
+      ),
+    )
+    const relatedVocabIds = target?.vocabIds ?? (example ? [example.id] : undefined)
+    if (!prompt || !relatedVocabIds) return null
     return {
       kind: 'build',
       id: 'build:' + sentence.id,
@@ -49,18 +58,21 @@ export function buildSentenceTask(
       gap: { prompt, word: sentence.gapWord },
       tokens: sentence.bxr.split(/\s+/),
       sentenceId: sentence.id,
-      relatedVocabIds: target.vocabIds,
+      relatedVocabIds,
     }
   }
   if (!segmentation) return null
   // Для составного числа даём другие единицы и десятки в том же регистре, что и в ответе.
+  const group = choiceGroup(sentence)
   const extraPool = sentence.tags.includes('number')
     ? knownVocab.flatMap((v) => {
         if (v.tags.includes('num1_10') && v.id !== 'arba') return [v.bxr.toLowerCase()]
         if (v.tags.includes('num10_100') || v.id === 'arba') return [v.bxr]
         return []
       })
-    : knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)
+    : group
+      ? knownVocab.filter((v) => !v.needsReview && v.tags.includes(group)).flatMap((v) => v.bxr.split(/\s+/))
+      : knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)
   if (segmentation.chunks.length < 2) {
     // Фраза изучается целиком («Үглөөнэй мэндэ!» — одна карточка): собирать
     // по блокам нечего. Если слов немного, даём их готовыми плитками —

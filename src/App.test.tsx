@@ -20,7 +20,7 @@ describe('App', () => {
   it('рендерит карту обучения на главной', () => {
     renderAt('/')
     expect(screen.getByText('Буряад хэлэн')).toBeTruthy()
-    expect(screen.getByText('Знакомство')).toBeTruthy()
+    expect(screen.getByText('Рассказываю о себе')).toBeTruthy()
     expect(screen.getByText('Учиться')).toBeTruthy()
   })
 
@@ -28,7 +28,7 @@ describe('App', () => {
     renderAt('/')
     for (const title of [
       'Давай познакомимся',
-      'Знакомство',
+      'Рассказываю о себе',
       'Первые слова, буквы и фонетика',
       'Числа и время',
       'Семья и люди',

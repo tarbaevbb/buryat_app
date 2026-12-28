@@ -54,7 +54,13 @@ const schema = z.strictObject({
       pos: z.enum(['noun', 'verb', 'adj', 'num', 'pron', 'adv', 'phrase', 'sound', 'letter']),
       note: z.string().optional(),
       ruAlternatives: z.array(text).optional(),
-      usageExamples: z.array(z.strictObject({ situation: text, bxr: text, ru: text })).optional(),
+      usageExamples: z.array(z.strictObject({ grammaticalCase: text.optional(), situation: text.optional(), bxr: text, ru: text }))
+        .refine((rows) => rows.every((row) =>
+          Boolean(row.situation) === Boolean(rows[0].situation) &&
+          Boolean(row.grammaticalCase) === Boolean(rows[0].grammaticalCase) &&
+          (!row.grammaticalCase || row.situation)),
+          'Все строки таблицы должны иметь одинаковые столбцы')
+        .optional(),
     }),
   ),
   sentences: z.array(z.strictObject({
