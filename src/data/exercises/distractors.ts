@@ -3,7 +3,7 @@ import { normalize } from '../../lib/normalize'
 import type { VocabItem } from '../types'
 
 // Явная группа нужна, когда форму ответа легко угадать, например по знаку вопроса.
-export function choiceGroup(word: VocabItem) {
+export function choiceGroup(word: Pick<VocabItem, 'tags'>) {
   return word.tags.find((tag) => tag.startsWith('choice:'))
 }
 

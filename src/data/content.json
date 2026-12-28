@@ -899,68 +899,110 @@
     },
     {
       "id": "u3",
-      "title": "Знакомство",
+      "title": "Рассказываю о себе",
       "titleBxr": "Танилсалга",
-      "description": "Поздороваться, назвать себя, рассказать о возрасте и откуда вы.",
+      "description": "Представляемся, называем фамилию и отчество, говорим о возрасте и о том, откуда мы родом.",
       "color": "#58cc02",
       "colorShadow": "#46a302",
       "emoji": "🤝",
       "lessons": [
         {
           "id": "u3l1",
-          "title": "Встреча и новости",
-          "titleBxr": "Һонин юун бэ?",
+          "title": "Представляюсь. Би, ши, та",
+          "titleBxr": "Би, ши, та",
           "vocabIds": [
-            "honin_yuun_be",
-            "mendee_greet",
-            "sain_baina_greet",
-            "tanilhan_bayartai",
-            "yaazha_uulzaba",
             "bi",
             "shi",
-            "ta"
+            "ta",
+            "self_zhargal",
+            "tanilhan_bayartai",
+            "yaazha_uulzaba",
+            "shii_khen_nereteibshi",
+            "ta_khen_nereteibta",
+            "honin_yuun_be"
           ],
           "sentenceIds": [
-            "u3s1",
-            "u3s2"
+            "u3s6",
+            "self_name"
           ],
-          "goal": "Рассказать о радости встречи"
+          "goal": "Назвать своё имя и выбрать обращение к другу или незнакомому человеку",
+          "scenes": [
+            {
+              "prompt": "Вы знакомитесь с преподавателем. Как вежливо спросить его имя?",
+              "choices": [
+                "ta_khen_nereteibta",
+                "shii_khen_nereteibshi",
+                "honin_yuun_be"
+              ],
+              "explanation": "При обращении на «вы» вопрос начинается с «Та» и заканчивается на «-бта»."
+            },
+            {
+              "prompt": "Представьтесь от имени Жаргала.",
+              "choices": [
+                "self_zhargal",
+                "tanilhan_bayartai",
+                "yaazha_uulzaba"
+              ],
+              "partnerId": "ta_khen_nereteibta",
+              "explanation": "На вопрос об имени можно ответить «Би Жаргал гэжэ нэрэтэйб». Подставьте своё имя вместо Жаргала."
+            },
+            {
+              "prompt": "Вас только что представили друг другу. Скажите, что рады знакомству.",
+              "choices": [
+                "tanilhan_bayartai",
+                "yaazha_uulzaba",
+                "self_zhargal"
+              ],
+              "explanation": "«Тантай танилсаһандаа» относится к знакомству. «Шамтай» подходит для обращения на «ты»."
+            }
+          ]
         },
         {
           "id": "u3l2",
           "title": "Фамилия и отчество",
           "titleBxr": "Нэрэ",
           "vocabIds": [
-            "minii_nere",
-            "famili_mini",
-            "obogtoib",
-            "shii_khen_nereteibshi",
             "shii_khen_famili",
             "khen_obogtoibshi",
             "neree_beshegdedeg",
-            "nereer_duudakha"
+            "famili_mini",
+            "obogtoib",
+            "nereer_duudakha",
+            "self_zhargal"
           ],
           "sentenceIds": [
-            "u3s6"
+            "self_surname",
+            "self_patronymic"
           ],
-          "goal": "Спросить фамилию и отчество собеседника",
+          "goal": "Назвать фамилию и отчество и уточнить написание имени",
           "scenes": [
             {
-              "prompt": "Вы записываете участника на занятия. Спросите, как пишется его имя.",
-              "choices": [
-                "neree_beshegdedeg",
-                "khen_obogtoibshi",
-                "shii_khen_famili"
-              ]
-            },
-            {
-              "prompt": "Начните ответ со слов «Моя фамилия…».",
+              "prompt": "Представьте, что ваша фамилия Гармаев. Ответьте другу.",
               "choices": [
                 "famili_mini",
-                "minii_nere",
-                "obogtoib"
+                "obogtoib",
+                "self_zhargal"
               ],
-              "partnerId": "shii_khen_famili"
+              "partnerId": "shii_khen_famili",
+              "explanation": "«Фамилитайбши?» — вопрос о фамилии. В ответе слово «Фамилимни» ставим перед фамилией."
+            },
+            {
+              "prompt": "В анкете осталось заполнить поле «Отчество». Что вы спросите у участника?",
+              "choices": [
+                "khen_obogtoibshi",
+                "neree_beshegdedeg",
+                "shii_khen_famili"
+              ],
+              "explanation": "Вопрос об отчестве узнаём по слову «Обогтойбта». Фамилию спрашивают со словом «Фамили»."
+            },
+            {
+              "prompt": "Вы услышали имя и хотите правильно записать его в списке. Что спросите?",
+              "choices": [
+                "neree_beshegdedeg",
+                "shii_khen_famili",
+                "khen_obogtoibshi"
+              ],
+              "explanation": "«Яагаад бэшэгдэдэг бэ?» — «Как пишется?» Здесь нужно уточнить написание имени."
             }
           ]
         },
@@ -970,159 +1012,208 @@
           "titleBxr": "Наһан",
           "vocabIds": [
             "shii_khedyteibshi",
-            "bi_arbataib",
-            "ta_nahaa_khusenkhei",
-            "bi_usheo",
+            "self_age_polite",
             "ta_khezee_turoobta",
-            "bi_1994",
             "turehen_uderi",
-            "bi",
-            "shi",
-            "ta"
+            "bi_arbataib",
+            "self_age_32",
+            "self_age_45"
           ],
           "sentenceIds": [
+            "u3s8",
             "u3s7",
-            "u3s8"
+            "self_age_thirty_two"
           ],
-          "goal": "Спросить о возрасте и дате рождения",
+          "goal": "Спросить о возрасте, назвать свой возраст и понять дату рождения",
           "scenes": [
             {
-              "prompt": "Представьте, что вам десять. Ответьте на вопрос.",
+              "prompt": "Спросите о возрасте, обращаясь к собеседнику на «вы».",
               "choices": [
-                "bi_arbataib",
-                "bi_1994",
-                "bi_usheo"
+                "self_age_polite",
+                "shii_khedyteibshi",
+                "ta_khezee_turoobta"
               ],
-              "partnerId": "shii_khedyteibshi"
+              "explanation": "Вежливый вопрос о возрасте начинается со слова «Та». «Хэзээ» указывает на вопрос о времени."
             },
             {
-              "prompt": "Узнайте, когда поздравить собеседника с днём рождения.",
+              "prompt": "Ответьте за участника, которому 45 лет.",
+              "choices": [
+                "self_age_45",
+                "self_age_32",
+                "bi_arbataib"
+              ],
+              "partnerId": "self_age_polite",
+              "explanation": "«Дүшэн» — «Сорок». Для ответа о возрасте последнюю часть числа «Табан» меняем на «Табатайб»."
+            },
+            {
+              "prompt": "Участник ответил «Би 2002 оной майн 15-да түрөөб». О чём его спросили?",
+              "choices": [
+                "ta_khezee_turoobta",
+                "self_age_polite",
+                "shii_khedyteibshi"
+              ],
+              "explanation": "В ответе названа дата рождения — 15 мая 2002 года. «Түрөөбта?» — «Вы родились?», «Түрөөб» — «Я родился»."
+            },
+            {
+              "prompt": "Вы хотите поздравить знакомого в день рождения. Как спросить, когда будет праздник?",
               "choices": [
                 "turehen_uderi",
-                "ta_nahaa_khusenkhei",
+                "self_age_polite",
                 "shii_khedyteibshi"
-              ]
+              ],
+              "explanation": "«Түрэһэн үдэр» означает «День рождения». Для поздравления достаточно знать день и месяц."
             }
           ]
         },
         {
           "id": "u3l4",
-          "title": "Откуда вы",
-          "titleBxr": "Хаанаһаа",
+          "title": "Откуда я родом",
+          "titleBxr": "Та хаанахибта?",
           "vocabIds": [
-            "ta_khaanahaa",
             "ta_khaanakhibta",
+            "ta_khaanahaa",
             "ta_yamar_yahanaipta",
+            "self_ulan_ude",
+            "self_novosibirsk",
             "bi_buryaad",
-            "bi_orod",
-            "tanilhan_bayartai",
-            "yaazha_uulzaba",
-            "holiin_turel",
-            "turel_beshe"
+            "bi_orod"
           ],
           "sentenceIds": [
-            "u3s9",
             "u3s10",
-            "u3s11"
+            "self_arrival",
+            "u3s9"
           ],
-          "goal": "Спросить собеседника, откуда он родом",
+          "goal": "Рассказать, откуда вы родом и откуда приехали",
           "scenes": [
             {
-              "prompt": "Гость только приехал. Спросите, откуда он прибыл.",
+              "prompt": "Вы составляете карту родных мест участников встречи. Какой вопрос зададите?",
               "choices": [
+                "ta_khaanakhibta",
                 "ta_khaanahaa",
-                "ta_yamar_yahanaipta",
-                "holiin_turel"
-              ]
+                "ta_yamar_yahanaipta"
+              ],
+              "explanation": "«Хаанахибта?» относится к родным местам. Слово «Ерээбта» появляется в вопросе о поездке."
             },
             {
-              "prompt": "Ваш персонаж — бурят. Ответьте от его лица.",
+              "prompt": "Ваш родной город — Улан-Удэ. Вы приехали из Новосибирска. Назовите родной город.",
+              "choices": [
+                "self_ulan_ude",
+                "self_novosibirsk",
+                "bi_buryaad"
+              ],
+              "partnerId": "ta_khaanakhibta",
+              "explanation": "Собеседник спрашивает о родном городе. «Улаан-Үдынби» означает «Я из Улан-Удэ»."
+            },
+            {
+              "prompt": "Вы родом из Улан-Удэ, а в гости приехали из Новосибирска. Ответьте на вопрос.",
+              "choices": [
+                "self_novosibirsk",
+                "self_ulan_ude",
+                "bi_orod"
+              ],
+              "partnerId": "ta_khaanahaa",
+              "explanation": "«Ерээбта?» — «Вы приехали?» Здесь нужен город отправления. «Новосибирскһээ» означает «Из Новосибирска»."
+            },
+            {
+              "prompt": "В учебном диалоге ваш персонаж — бурят. Как он ответит?",
               "choices": [
                 "bi_buryaad",
                 "bi_orod",
-                "turel_beshe"
+                "self_ulan_ude"
               ],
-              "partnerId": "ta_yamar_yahanaipta"
+              "partnerId": "ta_yamar_yahanaipta",
+              "explanation": "Слова «Буряад» и «Ород» называют разные национальности. В этом диалоге подходит «Буряад»."
             }
           ]
         },
         {
           "id": "u3l5",
-          "title": "Повторение раздела",
-          "titleBxr": "Дахин һанаха",
+          "title": "Мой рассказ о себе",
+          "titleBxr": "Танилсалга",
           "kind": "review",
           "vocabIds": [
-            "sain_baina_greet",
-            "mendee_greet",
-            "ugluuney_mende",
-            "uderey_mende",
-            "udesyn_mende",
-            "khulisegty",
-            "hain_daa",
-            "bayartai",
-            "honin_yuun_be",
-            "minii_nere",
-            "famili_mini",
-            "obogtoib",
-            "shii_khen_nereteibshi",
-            "shii_khen_famili",
-            "khen_obogtoibshi",
-            "neree_khelys",
-            "neree_beshegdedeg",
-            "nereer_duudakha",
-            "nere",
-            "shii_khedyteibshi",
-            "bi_arbataib",
-            "ta_nahaa_khusenkhei",
-            "bi_usheo",
-            "ta_khezee_turoobta",
-            "bi_1994",
-            "turehen_uderi",
             "bi",
             "shi",
             "ta",
-            "ta_khaanahaa",
-            "ta_khaanakhibta",
-            "ta_yamar_yahanaipta",
-            "bi_buryaad",
-            "bi_orod",
+            "self_zhargal",
             "tanilhan_bayartai",
             "yaazha_uulzaba",
-            "holiin_turel",
-            "turel_beshe"
+            "shii_khen_famili",
+            "khen_obogtoibshi",
+            "neree_beshegdedeg",
+            "famili_mini",
+            "obogtoib",
+            "nereer_duudakha",
+            "shii_khedyteibshi",
+            "self_age_polite",
+            "ta_khezee_turoobta",
+            "turehen_uderi",
+            "bi_arbataib",
+            "self_age_32",
+            "self_age_45",
+            "ta_khaanakhibta",
+            "ta_khaanahaa",
+            "ta_yamar_yahanaipta",
+            "self_ulan_ude",
+            "self_novosibirsk",
+            "bi_buryaad",
+            "bi_orod"
           ],
           "sentenceIds": [
-            "u3s1",
-            "u3s3",
-            "u3s7",
-            "u3s9"
+            "self_review_name",
+            "self_review_age",
+            "self_review_arrival"
           ],
-          "goal": "Поддержать разговор при знакомстве и рассказать о себе",
+          "goal": "Ответить на вопросы от имени Жаргала, затем рассказать о себе по его примеру",
           "scenes": [
             {
-              "prompt": "В начале встречи вежливо поздоровайтесь.",
+              "prompt": "На встрече вы играете роль Жаргала Гармаева. Назовите только имя.",
               "choices": [
-                "sain_baina_greet",
-                "bayartai",
-                "khulisegty"
-              ]
-            },
-            {
-              "prompt": "Вас спросили об имени. Начните представляться.",
-              "choices": [
-                "minii_nere",
+                "self_zhargal",
                 "famili_mini",
-                "hain_daa"
+                "obogtoib"
               ],
-              "partnerId": "shii_khen_nereteibshi"
+              "partnerId": "ta_khen_nereteibta",
+              "explanation": "«Нэрэтэйбта?» — вопрос об имени. У вашего героя имя Жаргал, а фамилия Гармаев."
             },
             {
-              "prompt": "Скажите, что рады знакомству.",
+              "prompt": "Собеседник уже записал имя Жаргал. Продиктуйте фамилию Гармаев.",
               "choices": [
-                "tanilhan_bayartai",
-                "bi_usheo",
-                "bayartai"
-              ]
+                "famili_mini",
+                "self_zhargal",
+                "obogtoib"
+              ],
+              "explanation": "Слово «Фамилимни» означает «Моя фамилия». Дальше назовите фамилию героя."
+            },
+            {
+              "prompt": "Отчество Жаргала — Дашиевич. Ответьте за него.",
+              "choices": [
+                "obogtoib",
+                "self_zhargal",
+                "famili_mini"
+              ],
+              "partnerId": "khen_obogtoibshi",
+              "explanation": "Вопрос «Обогтойбта?» требует отчества. Начните с «Дашиевич»."
+            },
+            {
+              "prompt": "Жаргалу 32 года. Продолжите знакомство.",
+              "choices": [
+                "self_age_32",
+                "self_age_45",
+                "bi_arbataib"
+              ],
+              "partnerId": "self_age_polite",
+              "explanation": "«Гушан хоёр» — «Тридцать два». Говоря о возрасте, меняем только последнее слово — «Гушан хоёртойб»."
+            },
+            {
+              "prompt": "Жаргал родом из Улан-Удэ, но приехал из Новосибирска. Ответьте на вопрос собеседника.",
+              "choices": [
+                "self_ulan_ude",
+                "self_novosibirsk",
+                "bi_buryaad"
+              ],
+              "partnerId": "ta_khaanakhibta",
+              "explanation": "«Хаанахибта?» — вопрос о родном городе. Теперь расскажите о себе по образцу Жаргала. Назовите своё имя, фамилию, возраст и родной город."
             }
           ]
         }
@@ -2579,21 +2670,25 @@
     },
     {
       "id": "famili_mini",
-      "bxr": "Фамилимни…",
-      "ru": "Моя фамилия…",
+      "bxr": "Фамилимни Гармаев.",
+      "ru": "Моя фамилия Гармаев.",
       "pos": "phrase",
       "tags": [
-        "intro_name"
-      ]
+        "intro_name",
+        "choice:self_identity_a"
+      ],
+      "explanation": "В слове «Фамилимни» уже есть значение «Моя». Отдельное слово «Минии» здесь не требуется."
     },
     {
       "id": "obogtoib",
-      "bxr": "… гэжэ обогтойб",
-      "ru": "Моё отчество…",
+      "bxr": "Дашиевич гэжэ обогтойб.",
+      "ru": "Моё отчество Дашиевич.",
       "pos": "phrase",
       "tags": [
-        "intro_name"
-      ]
+        "intro_name",
+        "choice:self_identity_a"
+      ],
+      "explanation": "Сначала назовите отчество, затем добавьте «Гэжэ обогтойб». В этом ответе отчество — Дашиевич."
     },
     {
       "id": "shii_khen_nereteibshi",
@@ -2608,11 +2703,13 @@
     {
       "id": "shii_khen_famili",
       "bxr": "Ши хэн гэжэ фамилитайбши?",
-      "ru": "Как твоя фамилия?",
+      "ru": "Какая у тебя фамилия?",
       "pos": "phrase",
       "tags": [
-        "intro_name"
-      ]
+        "intro_name",
+        "choice:self_identity_q"
+      ],
+      "explanation": "Сравните два вопроса другу. «Нэрэтэйбши?» относится к имени, «Фамилитайбши?» — к фамилии."
     },
     {
       "id": "khen_obogtoibshi",
@@ -2620,8 +2717,10 @@
       "ru": "Как ваше отчество?",
       "pos": "phrase",
       "tags": [
-        "intro_name"
-      ]
+        "intro_name",
+        "choice:self_identity_q"
+      ],
+      "explanation": "В этом вопросе «Обог» означает «Отчество». По «-бта» видно, что к собеседнику обращаются на «вы»."
     },
     {
       "id": "neree_khelys",
@@ -2639,17 +2738,21 @@
       "ru": "Как пишется ваше имя?",
       "pos": "phrase",
       "tags": [
-        "intro_name"
-      ]
+        "intro_name",
+        "choice:self_identity_q"
+      ],
+      "explanation": "Если имя уже известно, но вы записываете его впервые, спросите, как оно пишется. «Танай нэрэ» — «Ваше имя»."
     },
     {
       "id": "nereer_duudakha",
-      "bxr": "Би таниие нэрээртнай дуудахаб",
-      "ru": "Я буду звать вас по имени",
+      "bxr": "Би таниие нэрээртнай дуудахаб.",
+      "ru": "Я буду звать вас по имени.",
       "pos": "phrase",
       "tags": [
-        "intro_name"
-      ]
+        "intro_name",
+        "choice:self_identity_a"
+      ],
+      "explanation": "«Таниие» — «Вас», «Нэрээртнай» — «По имени». Так можно сказать, как вы будете обращаться к собеседнику."
     },
     {
       "id": "nere",
@@ -2667,8 +2770,10 @@
       "ru": "Сколько тебе лет?",
       "pos": "phrase",
       "tags": [
-        "intro_age"
-      ]
+        "intro_age",
+        "choice:self_age_q"
+      ],
+      "explanation": "«Хэды» означает «Сколько». К другу обращайтесь на «ты». Если спрашиваете взрослого незнакомца, начните с «Та»."
     },
     {
       "id": "bi_arbataib",
@@ -2676,8 +2781,10 @@
       "ru": "Мне 10 лет.",
       "pos": "phrase",
       "tags": [
-        "intro_age"
-      ]
+        "intro_age",
+        "choice:self_age_a"
+      ],
+      "explanation": "«Арбан» — «Десять». Чтобы сказать о своём возрасте, используйте «Арбатайб». Слово «лет» отдельно не добавляем."
     },
     {
       "id": "ta_nahaa_khusenkhei",
@@ -2703,7 +2810,16 @@
       "ru": "Когда вы родились?",
       "pos": "phrase",
       "tags": [
-        "intro_age"
+        "intro_age",
+        "choice:self_age_q"
+      ],
+      "explanation": "«Хэзээ» — «Когда». В ответе можно назвать полную дату рождения, начиная с года.",
+      "usageExamples": [
+        {
+          "situation": "Дата рождения",
+          "bxr": "Би 2002 оной майн 15-да түрөөб.",
+          "ru": "Я родился 15 мая 2002 года."
+        }
       ]
     },
     {
@@ -2722,42 +2838,63 @@
       "pos": "phrase",
       "tags": [
         "intro_age"
-      ]
+      ],
+      "needsReview": true
     },
     {
       "id": "turehen_uderi",
       "bxr": "Танай түрэһэн үдэр хэзээб?",
-      "ru": "Какого числа ваш день рождения?",
+      "ru": "Когда у вас день рождения?",
       "pos": "phrase",
       "tags": [
-        "intro_age"
-      ]
+        "intro_age",
+        "choice:self_age_q"
+      ],
+      "explanation": "«Түрэһэн үдэр» — «День рождения». Так можно узнать, когда поздравить человека."
     },
     {
       "id": "bi",
-      "bxr": "би",
-      "ru": "я",
+      "bxr": "Би",
+      "ru": "Я",
       "pos": "pron",
       "tags": [
-        "intro_age"
-      ]
+        "intro_age",
+        "choice:self_pronoun"
+      ],
+      "explanation": "С «Би» можно начать рассказ о себе. «Би Жаргал гэжэ нэрэтэйб» — «Меня зовут Жаргал»."
     },
     {
       "id": "shi",
-      "bxr": "ши",
-      "ru": "ты",
+      "bxr": "Ши",
+      "ru": "Ты",
       "pos": "pron",
       "tags": [
-        "intro_age"
-      ]
+        "intro_age",
+        "choice:self_pronoun"
+      ],
+      "explanation": "К другу можно обратиться на «ты». «Ши хэн гэжэ нэрэтэйбши?» — «Как тебя зовут?»"
     },
     {
       "id": "ta",
-      "bxr": "та",
-      "ru": "вы",
+      "bxr": "Та",
+      "ru": "Вы",
       "pos": "pron",
       "tags": [
-        "intro_age"
+        "intro_age",
+        "choice:self_pronoun"
+      ],
+      "explanation": "Так обращаются к нескольким людям или вежливо к одному человеку. Сравните, как спросить имя у друга и у незнакомого человека.",
+      "usageExamples": [
+        {
+          "situation": "Другу",
+          "bxr": "Ши хэн гэжэ нэрэтэйбши?",
+          "ru": "Как тебя зовут?"
+        },
+        {
+          "situation": "Вежливо",
+          "bxr": "Та хэн гэжэ нэрэтэйбта?",
+          "ru": "Как вас зовут?"
+        }
       ]
     },
     {
@@ -2766,8 +2903,10 @@
       "ru": "Откуда вы приехали?",
       "pos": "phrase",
       "tags": [
-        "intro_origin"
-      ]
+        "intro_origin",
+        "choice:self_place_q"
+      ],
+      "explanation": "«Хаанаһаа» — «Откуда». Слово «Ерээбта» подсказывает, что речь идёт о поездке."
     },
     {
       "id": "ta_khaanakhibta",
@@ -2775,8 +2914,10 @@
       "ru": "Откуда вы родом?",
       "pos": "phrase",
       "tags": [
-        "intro_origin"
-      ]
+        "intro_origin",
+        "choice:self_place_q"
+      ],
+      "explanation": "Так спрашивают о родном месте человека. В ответе «Би Улаан-Үдынби» собеседник называет свой родной город."
     },
     {
       "id": "ta_yamar_yahanaipta",
@@ -2784,8 +2925,10 @@
       "ru": "Какая у вас национальность?",
       "pos": "phrase",
       "tags": [
-        "intro_origin"
-      ]
+        "intro_origin",
+        "choice:self_place_q"
+      ],
+      "explanation": "Вопрос «Та ямар яһанайбта?» касается национальности. Человек сам решает, хочет ли он об этом рассказать."
     },
     {
       "id": "bi_buryaad",
@@ -2793,8 +2936,10 @@
       "ru": "Я по национальности бурят.",
       "pos": "phrase",
       "tags": [
-        "intro_origin"
-      ]
+        "intro_origin",
+        "choice:self_place_a"
+      ],
+      "explanation": "Эта фраза означает и «Я бурят», и «Я бурятка». В обоих случаях по-бурятски говорим одинаково."
     },
     {
       "id": "bi_orod",
@@ -2802,8 +2947,10 @@
       "ru": "Я по национальности русский.",
       "pos": "phrase",
       "tags": [
-        "intro_origin"
-      ]
+        "intro_origin",
+        "choice:self_place_a"
+      ],
+      "explanation": "«Ород» здесь означает «Русский». Эту же фразу можно перевести «Я по национальности русская»."
     },
     {
       "id": "tanilhan_bayartai",
@@ -2811,17 +2958,21 @@
       "ru": "Я очень рад, что познакомился с вами.",
       "pos": "phrase",
       "tags": [
-        "intro_origin"
-      ]
+        "intro_origin",
+        "choice:self_meeting"
+      ],
+      "explanation": "Так говорят при первом знакомстве. «Тантай» означает «С вами», а «Ехэ баяртай байнаб» — «Я очень рад»."
     },
     {
       "id": "yaazha_uulzaba",
-      "bxr": "Яажа шамтай уулзаба гээшэбиб!",
-      "ru": "Как хорошо, что я тебя встретил!",
+      "bxr": "Яажа шамтай уулзаба гээшэбиб.",
+      "ru": "Как хорошо, что я тебя встретил.",
       "pos": "phrase",
       "tags": [
-        "intro_origin"
-      ]
+        "intro_origin",
+        "choice:self_meeting"
+      ],
+      "explanation": "Так можно встретить знакомого, которого давно не видели. «Шамтай» означает «С тобой»."
     },
     {
       "id": "holiin_turel",
@@ -3518,6 +3669,72 @@
         "choice:time_answer"
       ],
       "explanation": "«Долоон саг» — «Семь часов». Перед словом «Саг» сохраняем «н», как и в сочетании «Долоон хоног» — «Семь дней»."
+    },
+    {
+      "id": "self_zhargal",
+      "bxr": "Би Жаргал гэжэ нэрэтэйб.",
+      "ru": "Меня зовут Жаргал.",
+      "pos": "phrase",
+      "tags": [
+        "self",
+        "choice:self_meeting"
+      ],
+      "explanation": "Поставьте своё имя между «Би» и «Гэжэ нэрэтэйб». Вы уже знаете другой способ представиться — «Минии нэрэ Баир»."
+    },
+    {
+      "id": "self_age_polite",
+      "bxr": "Та хэдытэйбта?",
+      "ru": "Сколько вам лет?",
+      "pos": "phrase",
+      "tags": [
+        "self",
+        "choice:self_age_q"
+      ],
+      "explanation": "При обращении на «вы» вместо «Ши» говорим «Та», а в конце вопроса вместо «-бши» — «-бта»."
+    },
+    {
+      "id": "self_age_32",
+      "bxr": "Би гушан хоёртойб.",
+      "ru": "Мне 32 года.",
+      "pos": "phrase",
+      "tags": [
+        "self",
+        "choice:self_age_a"
+      ],
+      "explanation": "Число 32 — «Гушан хоёр». Когда говорим о своём возрасте, меняется последнее слово — «Гушан хоёртойб»."
+    },
+    {
+      "id": "self_age_45",
+      "bxr": "Би дүшэн табатайб.",
+      "ru": "Мне 45 лет.",
+      "pos": "phrase",
+      "tags": [
+        "self",
+        "choice:self_age_a"
+      ],
+      "explanation": "«Дүшэн табан» — «Сорок пять». В ответе о возрасте «Табан» принимает форму «Табатайб»."
+    },
+    {
+      "id": "self_ulan_ude",
+      "bxr": "Би Улаан-Үдынби.",
+      "ru": "Я родом из Улан-Удэ.",
+      "pos": "phrase",
+      "tags": [
+        "self",
+        "choice:self_place_a"
+      ],
+      "explanation": "«Улаан-Үдэ» — название города. Форма «Улаан-Үдынби» говорит о том, что это ваш родной город."
+    },
+    {
+      "id": "self_novosibirsk",
+      "bxr": "Би Новосибирскһээ ерээб.",
+      "ru": "Я приехал из Новосибирска.",
+      "pos": "phrase",
+      "tags": [
+        "self",
+        "choice:self_place_a"
+      ],
+      "explanation": "«Новосибирскһээ» — «Из Новосибирска». Окончание «-һээ» указывает, откуда человек приехал."
     }
   ],
   "sentences": [
@@ -3734,16 +3951,20 @@
       "tags": [
         "intro_name",
         "u3"
-      ]
+      ],
+      "explanation": "Окончание вопроса «Нэрэтэйбши?» подсказывает обращение на «ты». В начале поставьте «Ши».",
+      "gapWord": "Ши"
     },
     {
       "id": "u3s7",
-      "bxr": "Би арбатайб",
-      "ru": "Мне 10 лет",
+      "bxr": "Би арбатайб.",
+      "ru": "Мне 10 лет.",
       "tags": [
         "intro_age",
         "u3"
-      ]
+      ],
+      "explanation": "Для ответа «Мне 10 лет» к «Би» добавьте «Арбатайб».",
+      "gapWord": "арбатайб"
     },
     {
       "id": "u3s8",
@@ -3751,17 +3972,21 @@
       "ru": "Сколько тебе лет?",
       "tags": [
         "intro_age",
-        "u3"
-      ]
+        "u3",
+        "choice:self_age_q"
+      ],
+      "explanation": "К другу обращаемся «Ши». Вопрос о возрасте заканчивается на «-бши»."
     },
     {
       "id": "u3s9",
-      "bxr": "Би буряад яһанайб",
-      "ru": "Я по национальности бурят",
+      "bxr": "Би буряад яһанайб.",
+      "ru": "Я по национальности бурят.",
       "tags": [
         "intro_origin",
-        "u3"
-      ]
+        "u3",
+        "choice:self_place_a"
+      ],
+      "explanation": "«Буряад яһанайб» означает «Я по национальности бурят». Замените «Буряад» на «Ород», и получится «Я по национальности русский»."
     },
     {
       "id": "u3s10",
@@ -3770,7 +3995,9 @@
       "tags": [
         "intro_origin",
         "u3"
-      ]
+      ],
+      "explanation": "Вопрос о том, откуда приехал человек, требует слова «Хаанаһаа». «Хаана» означает «Где».",
+      "gapWord": "хаанаһаа"
     },
     {
       "id": "u3s11",
@@ -4081,6 +4308,94 @@
       "ru": "Девятнадцать",
       "gapWord": "юһэн",
       "explanation": "В числе 19 к десятку добавляем девять — «Юһэн». Называя число отдельно, сохраняем конечное «н»."
+    },
+    {
+      "id": "self_name",
+      "tags": [
+        "self",
+        "u3",
+        "choice:self_meeting"
+      ],
+      "bxr": "Би Жаргал гэжэ нэрэтэйб.",
+      "ru": "Меня зовут Жаргал.",
+      "explanation": "В этой фразе сразу после «Би» идёт имя. Завершают ответ слова «Гэжэ нэрэтэйб»."
+    },
+    {
+      "id": "self_surname",
+      "tags": [
+        "self",
+        "u3"
+      ],
+      "bxr": "Фамилимни Гармаев.",
+      "ru": "Моя фамилия Гармаев.",
+      "explanation": "«Фамилимни» означает «Моя фамилия». Дальше идёт сама фамилия — Гармаев.",
+      "gapWord": "Фамилимни"
+    },
+    {
+      "id": "self_patronymic",
+      "tags": [
+        "self",
+        "u3",
+        "choice:self_identity_a"
+      ],
+      "bxr": "Дашиевич гэжэ обогтойб.",
+      "ru": "Моё отчество Дашиевич.",
+      "explanation": "Начните с отчества «Дашиевич». Слова «Гэжэ обогтойб» идут после него."
+    },
+    {
+      "id": "self_age_thirty_two",
+      "tags": [
+        "self",
+        "u3",
+        "choice:self_age_a"
+      ],
+      "bxr": "Би гушан хоёртойб.",
+      "ru": "Мне 32 года.",
+      "explanation": "Число 32 начинается с трёх десятков — «Гушан». Форму «Хоёртойб» ставим в конце."
+    },
+    {
+      "id": "self_arrival",
+      "tags": [
+        "self",
+        "u3",
+        "choice:self_place_a"
+      ],
+      "bxr": "Би Новосибирскһээ ерээб.",
+      "ru": "Я приехал из Новосибирска.",
+      "explanation": "Начните с «Би». Назовите место отправления «Новосибирскһээ», затем добавьте «Ерээб» — «Я приехал»."
+    },
+    {
+      "id": "self_review_name",
+      "tags": [
+        "self",
+        "u3"
+      ],
+      "bxr": "Би Жаргал гэжэ нэрэтэйб.",
+      "ru": "Меня зовут Жаргал.",
+      "explanation": "В ответе об имени между «Жаргал» и «Нэрэтэйб» ставим «Гэжэ».",
+      "gapWord": "гэжэ"
+    },
+    {
+      "id": "self_review_age",
+      "tags": [
+        "self",
+        "u3"
+      ],
+      "bxr": "Би гушан хоёртойб.",
+      "ru": "Мне 32 года.",
+      "explanation": "32 — «Гушан хоёр». Когда называете свой возраст, последним словом будет «Хоёртойб».",
+      "gapWord": "хоёртойб"
+    },
+    {
+      "id": "self_review_arrival",
+      "tags": [
+        "self",
+        "u3"
+      ],
+      "bxr": "Би Новосибирскһээ ерээб.",
+      "ru": "Я приехал из Новосибирска.",
+      "explanation": "В вопросе о поездке видим «Ерээбта?» — «Вы приехали?». О себе говорим «Ерээб» — «Я приехал».",
+      "gapWord": "ерээб"
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { shuffle } from '../../lib/rng'
 import { normalize } from '../../lib/normalize'
 import type { BuildExercise, VocabItem, SentenceItem } from '../types'
+import { choiceGroup } from './distractors'
 import { segmentSentence } from './segment'
 
 /** Добавляет к уже знакомым смысловым блокам несколько изученных слов. */
@@ -54,13 +55,16 @@ export function buildSentenceTask(
   }
   if (!segmentation) return null
   // Для составного числа даём другие единицы и десятки в том же регистре, что и в ответе.
+  const group = choiceGroup(sentence)
   const extraPool = sentence.tags.includes('number')
     ? knownVocab.flatMap((v) => {
         if (v.tags.includes('num1_10') && v.id !== 'arba') return [v.bxr.toLowerCase()]
         if (v.tags.includes('num10_100') || v.id === 'arba') return [v.bxr]
         return []
       })
-    : knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)
+    : group
+      ? knownVocab.filter((v) => !v.needsReview && v.tags.includes(group)).flatMap((v) => v.bxr.split(/\s+/))
+      : knownVocab.filter((v) => v.pos !== 'sound' && v.pos !== 'letter').map((v) => v.bxr)
   if (segmentation.chunks.length < 2) {
     // Фраза изучается целиком («Үглөөнэй мэндэ!» — одна карточка): собирать
     // по блокам нечего. Если слов немного, даём их готовыми плитками —

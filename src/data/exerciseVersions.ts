@@ -53,4 +53,32 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
     version: 2,
     tasks: ['build:u2_nineteen', 'build:u2_twenty_four', 'build:u2_tomorrow', 'scene:d5', 'scene:time_seven'],
   },
+  u3l1: {
+    version: 2,
+    tasks: ['build:u3s6', 'build:self_name', 'scene:ta_khen_nereteibta', 'scene:tanilhan_bayartai'],
+  },
+  u3l2: {
+    version: 2,
+    tasks: ['build:self_surname', 'build:self_patronymic', 'scene:khen_obogtoibshi', 'scene:neree_beshegdedeg'],
+  },
+  u3l3: {
+    version: 2,
+    tasks: [
+      'select:self_age_polite', 'select:self_age_45', 'build:self_age_thirty_two', 'build:u3s7',
+      'scene:self_age_45', 'scene:ta_khezee_turoobta', 'scene:turehen_uderi',
+    ],
+  },
+  u3l4: {
+    version: 2,
+    tasks: [
+      'select:self_ulan_ude', 'build:self_arrival', 'build:u3s10', 'scene:self_ulan_ude', 'scene:self_novosibirsk',
+    ],
+  },
+  u3l5: {
+    version: 2,
+    tasks: [
+      'build:self_review_name', 'scene:famili_mini', 'scene:obogtoib', 'build:self_review_age',
+      'build:self_review_arrival', 'scene:self_ulan_ude',
+    ],
+  },
 }
