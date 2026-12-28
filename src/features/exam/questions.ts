@@ -89,8 +89,7 @@ const gaps = {
   endings: { pattern: /б(ши|та)?(?=[.?!]*$)/i, choices: ['б', 'бши', 'бта'] },
 }
 
-export function practiceQuestions(topic: Topic, seed: number): Question[] {
-  const rng = makeRng(seed)
+export function practicePool(topic: Topic, rng: () => number): Question[] {
   const questions: Question[] = []
   const words = available(course.lessons.flatMap((l) => l.newVocabIds))
   for (const word of shuffle(words, rng)) {
@@ -124,6 +123,12 @@ export function practiceQuestions(topic: Topic, seed: number): Question[] {
     })
   }
 
+  return questions
+}
+
+export function practiceQuestions(topic: Topic, seed: number): Question[] {
+  const rng = makeRng(seed)
+  const questions = practicePool(topic, rng)
   // Чередуем разные ответы, чтобы, например, тренировка букв не состояла из одних Ү.
   const buckets = new Map<string, Question[]>()
   for (const q of questions) {

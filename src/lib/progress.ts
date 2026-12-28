@@ -4,6 +4,7 @@
  * без React и чтобы сервер и клиент считали одинаково.
  */
 import { type LessonMaterial, mergeMaterial } from '../data/courseUpdates'
+import { grandpaId, oldGrandpaId } from '../data/wordIds'
 import { dayKey } from './dates'
 
 export interface WordStat {
@@ -161,6 +162,12 @@ function mergeDailyXp(local: Record<string, number>, remote: Record<string, numb
 export function newerSchedule(a: WordStat['schedule'], b: WordStat['schedule']) {
   if (!a || !b) return a ?? b
   return a.at > b.at || (a.at === b.at && a.step < b.step) ? a : b
+}
+
+export function currentWordStats(stats: Record<string, WordStat>) {
+  if (!stats[oldGrandpaId]) return stats
+  const { [oldGrandpaId]: previous, ...rest } = stats
+  return mergeWordStats(rest, { [grandpaId]: previous })
 }
 
 function mergeWordStats(

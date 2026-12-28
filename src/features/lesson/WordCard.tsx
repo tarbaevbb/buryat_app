@@ -5,6 +5,7 @@ export function WordCard({ word }: { word: VocabItem }) {
   const letters = ['ө', 'ү', 'һ'].filter((letter) => word.bxr.toLowerCase().includes(letter))
   const examples = word.usageExamples
   const cases = Boolean(examples?.[0]?.grammaticalCase)
+  const comparison = Boolean(examples?.[0]?.usageNote)
   const parts = examples?.[0]?.situation === undefined
   return (
     <section className="animate-pop-in mt-5 text-center">
@@ -21,16 +22,17 @@ export function WordCard({ word }: { word: VocabItem }) {
         {!!examples?.length && (
           <div className="@container mt-4">
             <table className="w-full table-fixed text-left text-[13px] leading-snug [overflow-wrap:anywhere] @min-[20rem]:text-sm">
-              <caption className="sr-only">{parts ? 'Разбор по частям' : 'Примеры употребления слова'} «{word.bxr}»</caption>
+              <caption className="sr-only">{comparison ? 'Сравнение вариантов' : parts ? 'Разбор по частям' : 'Примеры употребления слова'} «{word.bxr}»</caption>
               <thead className="bg-tg-secondary-bg text-xs">
                 <tr>
-                  <th scope="col" className={cases ? 'w-[44%] py-2 pl-2 pr-1' : 'w-[33%] py-2 pl-2 pr-1'}>
-                    {cases ? 'Падеж и вопрос' : parts ? 'Часть' : 'Ситуация'}
+                  <th scope="col" className={comparison ? 'w-[24%] py-2 pl-2 pr-1' : cases ? 'w-[44%] py-2 pl-2 pr-1' : 'w-[33%] py-2 pl-2 pr-1'}>
+                    {comparison ? 'Слово' : cases ? 'Падеж и вопрос' : parts ? 'Часть' : 'Ситуация'}
                   </th>
                   {!parts && <th scope="col" className="px-1 py-2">Бурятский</th>}
-                  <th scope="col" className={parts || cases ? 'py-2 pl-1 pr-2' : 'w-[36%] py-2 pl-1 pr-2'}>
+                  <th scope="col" className={comparison ? 'w-[30%] py-2 px-1' : parts || cases ? 'py-2 pl-1 pr-2' : 'w-[36%] py-2 pl-1 pr-2'}>
                     {parts ? 'Значение' : 'Перевод'}
                   </th>
+                  {comparison && <th scope="col" className="py-2 pl-1 pr-2">Особенность</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-tg-secondary-bg">
@@ -52,6 +54,7 @@ export function WordCard({ word }: { word: VocabItem }) {
                       </>
                     )}
                     <td className="py-2.5 pl-1 pr-2">{example.ru}</td>
+                    {comparison && <td className="py-2.5 pl-1 pr-2">{example.usageNote}</td>}
                   </tr>
                 ))}
               </tbody>

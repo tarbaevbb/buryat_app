@@ -12,7 +12,7 @@ export function segmentSentence(sentence: string, knownVocab: VocabItem[]): Sent
   const words = surface.map((word) => normalize(word))
   const entries = knownVocab
     .filter((v) => !v.needsReview && v.pos !== 'sound' && v.pos !== 'letter')
-    .map((v) => ({ id: v.id, words: normalize(v.bxr).split(' ') }))
+    .map((v) => ({ id: v.id, words: v.bxr.split(/\s+/).map(normalize) }))
     .filter((entry) => entry.words.length > 0)
     .sort((a, b) => b.words.length - a.words.length)
   const memo = new Map<number, SentenceSegmentation | null>()

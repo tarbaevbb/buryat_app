@@ -72,7 +72,7 @@ export function buildReverseSelect(
     prompt: vocab.ru,
     answer: vocab.bxr,
     acceptedAnswers: answers,
-    options: shuffle([...answers.slice(0, 2), ...wrong.map((option) => option.bxr)], rng),
+    options: shuffle([...answers, ...wrong.map((option) => option.bxr)], rng),
     vocabId: vocab.id,
   }
 }

@@ -91,7 +91,21 @@ export function generateExercises(
       rng,
     )
   if (lesson.scenes?.length) {
-    return arrange(dialogueTasks(lesson, vocab, knownVocabById, target, options.attempt, rng, phraseTasks))
+    const tasks = arrange(dialogueTasks(lesson, vocab, knownVocabById, target, options.attempt, rng, phraseTasks))
+    // В разминке перед диалогом повторяем одно трудное слово из предыдущих уроков раздела.
+    const stats = options.wordStats
+    if (!stats || lesson.kind === 'review') return tasks
+    const previous = new Set(course.lessons.slice(0, lessonIndex)
+      .filter((l) => l.unitId === lesson.unitId).flatMap((l) => l.newVocabIds))
+    const weak = learnedVocab
+      .filter((v) => previous.has(v.id) && !lesson.vocabIds.includes(v.id) && stats[v.id] && isWeak(stats[v.id]))
+      .sort((a, b) => stats[b.id].errors - stats[a.id].errors)[0]
+    if (weak) {
+      const recall = buildReverseSelect(rng, weak, distractorPool([], weak.pos, learnedVocab, weak))
+      if (recall && !tasks.some((t) => t.kind !== 'match' && normalize(t.prompt) === normalize(recall.prompt)))
+        tasks.unshift(recall)
+    }
+    return tasks
   }
 
   const exercises: Exercise[] = []

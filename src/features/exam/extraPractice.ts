@@ -82,7 +82,7 @@ export function extraQuestions(topic: ExtraTopic, seed: number, source: Course =
   if (topic === 'missing') {
     for (const entry of shuffle(sentences, rng)) {
       const { bxr, ru } = entry.word
-      const tokens = Array.from(bxr.matchAll(/[а-яёүөһ]+/gi))
+      const tokens = Array.from(bxr.matchAll(/[а-яёүөһ]+(?:-[а-яёүөһ]+)*/gi))
       if (tokens.length < 2) continue
       const token = shuffle(tokens, rng).find((t) => items.has(normalize(t[0])))
       if (!token) continue

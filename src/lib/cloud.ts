@@ -1,7 +1,19 @@
 import type { AnswerCounters, PendingLesson, PendingReview } from '../store/progressStore'
 import { supabase } from './supabase'
 import type { ProgressSnapshot, WordStat } from './progress'
-import { MAX_HEARTS, emptySnapshot } from './progress'
+import { currentWordId, storedWordId, grandpaId, oldGrandpaId } from '../data/wordIds'
+import type { LessonMaterial } from '../data/courseUpdates'
+import { MAX_HEARTS, emptySnapshot, currentWordStats } from './progress'
+
+function storedMaterial(material: LessonMaterial) {
+  return { ...material, words: [...new Set(material.words.map(storedWordId))].sort() }
+}
+
+function storedStats(stats: Record<string, WordStat>) {
+  if (!stats[grandpaId]) return stats
+  const { [grandpaId]: stat, ...rest } = currentWordStats(stats)
+  return { ...rest, [oldGrandpaId]: stat }
+}
 
 export interface LeaderboardRow {
   rank: number
@@ -62,7 +74,7 @@ export async function awardAttemptRemote(
 ): Promise<number | null> {
   if (!supabase) return null
   const { data, error } = await supabase.rpc(attempt.material ? 'fn_award_material' : 'fn_award_attempt', {
-    ...(attempt.material ? { p_material: attempt.material } : {}),
+    ...(attempt.material ? { p_material: storedMaterial(attempt.material) } : {}),
     p_attempt_id: attempt.id,
     p_lesson_id: attempt.lessonId,
     p_score: attempt.score,
@@ -96,7 +108,7 @@ export async function awardReviewRemote(
   const { data, error } = await supabase.rpc('fn_award_review', {
     p_correct: correct,
     p_total: total,
-    p_word_errors: wordStats,
+    p_word_errors: storedStats(wordStats),
   })
   if (error) {
     console.warn('[cloud] не удалось начислить награду за повторение:', error.message)
@@ -208,11 +220,11 @@ function serializeSnapshot(snapshot: ProgressSnapshot) {
     heartsUpdatedAt: snapshot.heartsUpdatedAt,
     lessons: Object.values(snapshot.lessons).map((l) => ({
       lessonId: l.lessonId,
-      ...(l.material ? { material: l.material } : {}),
+      ...(l.material ? { material: storedMaterial(l.material) } : {}),
       score: l.score,
       accuracy: l.accuracy,
     })),
-    wordStats: snapshot.wordStats,
+    wordStats: storedStats(snapshot.wordStats),
   }
 }
 
@@ -237,7 +249,7 @@ function parseSnapshot(data: unknown): ProgressSnapshot | null {
           ? {
               material: {
                 version: material.version,
-                words: material.words,
+                words: [...new Set(material.words.map(currentWordId))].sort(),
                 ...(typeof material.exerciseVersion === 'number' && Number.isSafeInteger(material.exerciseVersion) &&
                   material.exerciseVersion > 1 ? { exerciseVersion: material.exerciseVersion } : {}),
               },
@@ -286,6 +298,6 @@ function parseSnapshot(data: unknown): ProgressSnapshot | null {
     lastActiveDay: (raw.lastActiveDay as string | null) ?? null,
     lessons,
     dailyXp,
-    wordStats,
+    wordStats: currentWordStats(wordStats),
   }
 }

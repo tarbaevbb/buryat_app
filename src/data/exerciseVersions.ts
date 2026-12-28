@@ -83,4 +83,68 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
       'build:self_review_arrival', 'scene:self_ulan_ude',
     ],
   },
+  u4l1: {
+    version: 4,
+    tasks: [
+      'select:family_parents', 'select:family_relatives', 'build:family_grandma', 'build:family_grandpa',
+      'scene:family_parents', 'scene:family_relatives', 'scene:khugshen_aba', 'scene:family_maternal_grandma',
+    ],
+  },
+  u4l2: {
+    version: 4,
+    tasks: [
+      'select:abagai', 'select:abzhaa', 'scene:egeshe', 'build:family_younger_brother', 'build:u4s4', 'build:family_two_sisters', 'scene:family_has_younger',
+    ],
+  },
+  u4l3: {
+    version: 2,
+    tasks: [
+      'select:bule', 'select:family_children', 'scene:family_children_q', 'build:family_children_count',
+      'select:family_daughter_q', 'build:family_daughter', 'select:family_brother_q', 'build:family_age',
+    ],
+  },
+  u4l4: {
+    version: 2,
+    tasks: [
+      'select:family_brother_name_q', 'build:family_darma', 'scene:family_sister_name_q', 'build:family_tuyaana',
+      'select:family_brother_work_q', 'build:family_work', 'select:family_grandpa_job_q', 'scene:family_grandpa_job',
+    ],
+  },
+  u4l5: {
+    version: 2,
+    tasks: [
+      'build:family_review_grandma', 'build:family_review_sister', 'scene:family_brother_name',
+      'scene:family_brother_age', 'scene:family_brother_work',
+    ],
+  },
+  u5l1: {
+    version: 2,
+    tasks: [
+      'build:u5s6', 'build:food_rice', 'select:buhler', 'build:food_dairy', 'scene:talhan', 'scene:eezgei',
+    ],
+  },
+  u5l2: {
+    version: 2,
+    tasks: [
+      'build:food_without_milk', 'select:food_hot_tea', 'build:u5s7', 'select:food_thirst',
+      'select:food_drink_q', 'build:food_cold', 'select:food_eat_q', 'build:food_two',
+    ],
+  },
+  u5l3: {
+    version: 2,
+    tasks: ['build:food_windows', 'build:food_cup', 'scene:halbaga', 'scene:food_knife', 'build:food_wash'],
+  },
+  u5l4: {
+    version: 2,
+    tasks: [
+      'select:food_bitter', 'build:food_warm_soup', 'build:u5s9', 'build:u5s8', 'select:food_cooking_q',
+      'build:food_cook', 'scene:food_cook_together', 'scene:food_dislike',
+    ],
+  },
+  u5l5: {
+    version: 2,
+    tasks: [
+      'build:food_review_cups', 'scene:food_cold_order', 'scene:food_buuza_order', 'build:u5s10', 'scene:food_like_cooking',
+    ],
+  },
 }
