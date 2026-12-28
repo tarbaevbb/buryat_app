@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Гэр бүлэ · Семья</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:24px 16px 60px;max-width:760px;background:#f5f6f0;color:#183934;font:17px/1.5 system-ui,sans-serif}
+h1,h2,p{margin:0 0 .6em}
+h1{font-size:clamp(30px,6vw,44px);letter-spacing:-.04em}
+h2{font-size:22px;margin-top:32px}
+small,footer{color:#47635f;font-size:15px}
+article,aside{padding:18px;border-radius:16px;background:white;margin:12px 0}
+aside{background:#e0efe8}
+button,summary{cursor:pointer;color:#085e54;font:inherit}
+button{background:white;padding:9px 14px;border:1px solid #adc9c2;border-radius:10px;text-align:left;margin:0 6px 6px 0}
+button:hover{border-color:#085e54}
+button[aria-pressed=true]{background:#085e54;color:white}
+button.wrong{background:#923f28}
+details{margin-top:8px}
+details p{margin:8px 0 0}
+nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0}
+footer{border-top:1px solid #adc9c2;padding-top:16px;margin-top:32px}
+@media print{article{break-inside:avoid}nav{display:none}}
+</style>
+<header>
+<small>БУРЯТСКИЙ ЯЗЫК · НАЧАЛЬНЫЙ УРОВЕНЬ</small>
+<h1><span lang="bua">Гэр бүлэ</span> · Семья</h1>
+<p>Научитесь различать родственников по отцу и по матери и говорить, кто есть в семье. Выберите один ответ в каждом задании. Ошибку можно исправить.</p>
+</header>
+<nav><output aria-live="polite"></output><button id="reset">Начать заново</button></nav>
+<main></main>
+<footer>
+<h2>Где сверить ответы</h2>
+<p>В скобках указан номер страницы в PDF.</p>
+<p>А · Л. Н. Намжилон. «Оюун түлхюур», 2004. Третий цикл, с. 33–34 (35–36). Словарь семьи, числа и речевые образцы.</p>
+<p>Б · У. Ж. Ш. Дондуков, Е. Г. Пахутова. «Учебник бурятского языка», с. 6 (7) и урок 13, с. 44 (45). Гармония гласных и совместный падеж.</p>
+<p>В · Ц.-Д. Б. Будаев. «Русско-бурятский разговорник», 1990, с. 13 (15). Реплики о братьях и сёстрах. Словарная статья «Сестра» на с. 97 (97).</p>
+</footer>
+<script>
+const family = ['нагаса эжы','үбгэн баабай','нагаса баабай']
+const endings = ['-тай','-тэй','-той']
+const statements = ['Би нэгэ ахатайб.','Би хоёр хүбүүтэйб.','Би нэгэ ашатайб.']
+const groups = [
+  ['Кто кому приходится родственником?', 'Выберите бурятское название. Обратите внимание на оба слова.', [
+    ['Отец вашей мамы', family, 2, 'Баабай означает «отец». В этом сочетании нагаса указывает на родство по матери. Вместе получаем «дедушка по матери».','А, с. 33'],
+    ['Отец вашего папы', family, 1, 'Үбгэн баабай — дедушка по отцу. У дедушки по матери первое слово другое — нагаса.','А, с. 33'],
+    ['Мама вашей мамы', family, 0, 'Нагаса указывает на материнскую линию, а эжы означает «мать».','А, с. 33']
+  ]],
+  ['Какое окончание подходит?', 'В совместном падеже вопрос хэнтэй? означает «с кем?», а юунтэй? — «с чем?». Подберите окончание по гласным основы.', [
+    ['аба… — с отцом', endings, 0, 'Абатай = аба + тай. В основе обе гласные — а, поэтому подходит -тай.','Б, с. 44'],
+    ['эхэ… — с матерью', endings, 1, 'Эхэтэй = эхэ + тэй. Гласной э в основе соответствует -тэй. Эхэ и эжы оба означают «мать». Здесь дана основа эхэ.','А, с. 33 и Б, с. 44'],
+    ['тоо… — с числом', endings, 2, 'Тоотой = тоо + той. После долгого оо в этой основе пишется -той. Обе буквы о сохраняются.','Б, с. 44']
+  ]],
+  ['Как рассказать о семье?', 'В сочетании с Би («я») формы на -тайб и -тэйб в этих репликах передают смысл «у меня есть». Последняя буква б указывает на первое лицо.', [
+    ['У меня два сына.', statements, 1, 'Хоёр означает «два». Хүбүүтэйб здесь говорит о сыновьях. В русском переводе после «два» ставим «сына».','А, с. 34'],
+    ['У меня один внук.', statements, 2, 'Нэгэ означает «один», аша — «внук». В слове ашатайб к аша добавляются -тай и -б.','А, с. 33–34'],
+    ['У меня один старший брат.', statements, 0, 'Аха — старший брат. Сравните ахатайб и ашатайб. Замена х на ш меняет родство.','В, с. 13 и А, с. 33–34'],
+    ['Та эгэшэтэй гүт? О ком вас спрашивают?', ['О младшей сестре','О старшем брате','О старшей сестре'], 2, 'Эгэшэ — старшая сестра. В разговорнике вопрос переведён шире — «У вас есть сёстры?». Бурятское слово уточняет старшинство.','В, с. 13 и 97']
+  ]]
+]
+const main = document.querySelector('main')
+const score = document.querySelector('output')
+function render(){
+  main.replaceChildren()
+  const solved = new Set()
+  let number = 0
+  function update(){
+    score.textContent = 'Решено верно ' + solved.size + ' из ' + number
+  }
+  groups.forEach(([title,hint,items],i)=>{
+    const section = document.createElement('section')
+    section.innerHTML = '<h2>'+(i+1)+'. '+title+'</h2><aside>'+hint+'</aside>'
+    main.append(section)
+    for(const [prompt,choices,key,why,source] of items){
+      const card = document.createElement('article')
+      card.innerHTML = '<p><b>'+ (++number) +'. '+prompt+'</b></p><div></div><strong role="status"></strong><details><summary>Ключ и объяснение</summary><p><b>'+choices[key]+'</b><br>'+why+'</p><small>Источник '+source+'</small></details>'
+      section.append(card)
+      choices.forEach((choice,j)=>{
+        const button = document.createElement('button')
+        button.textContent = choice
+        button.setAttribute('aria-pressed','false')
+        button.onclick = ()=>{
+          const correct = j===key
+          for(const b of card.querySelectorAll('button')){
+            b.setAttribute('aria-pressed',String(b===button))
+            b.classList.toggle('wrong',b===button && !correct)
+          }
+          if(correct) solved.add(card)
+          else solved.delete(card)
+          card.querySelector('strong').textContent = correct?'Верно!':'Попробуйте ещё раз.'
+          card.querySelector('details').open = correct
+          update()
+        }
+        card.querySelector('div').append(button)
+      })
+    }
+  })
+  update()
+}
+document.querySelector('#reset').onclick = render
+render()
+</script>
+</html>

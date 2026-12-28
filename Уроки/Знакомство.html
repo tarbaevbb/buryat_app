@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Танилсалга · Знакомство</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:24px 16px 60px;max-width:760px;background:#f5f6f0;color:#183934;font:17px/1.5 system-ui,sans-serif}
+h1,h2,p{margin:0 0 .6em}
+h1{font-size:clamp(30px,6vw,44px);letter-spacing:-.04em}
+h2{font-size:22px;margin-top:32px}
+small,footer{color:#47635f;font-size:15px}
+article,aside{padding:18px;border-radius:16px;background:white;margin:12px 0}
+aside{background:#e0efe8}
+button,input,summary{color:#085e54;font:inherit}
+button,summary{cursor:pointer}
+button,input{background:white;padding:9px 14px;border:1px solid #adc9c2;border-radius:10px;text-align:left;margin:0 6px 6px 0;max-width:100%}
+button:hover{border-color:#085e54}
+button[aria-pressed=true],button[type=submit]{background:#085e54;color:white}
+button[aria-pressed=true].wrong{background:#923f28}
+details{margin-top:8px}
+details p{margin:8px 0 0}
+nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0}
+footer{border-top:1px solid #adc9c2;padding-top:16px;margin-top:32px}
+@media print{article{break-inside:avoid}nav,button[type=submit]{display:none}}
+</style>
+<header>
+<small>БУРЯТСКИЙ ЯЗЫК · НАЧАЛЬНЫЙ УРОВЕНЬ</small>
+<h1><span lang="bua">Танилсалга</span> · Знакомство</h1>
+<p>Познакомьтесь с собеседником, узнайте его имя и профессию. Обращайтесь к нему на «вы».</p>
+<aside lang="bua">
+— Сайн байна!<br>— Сайн.<br>— Та хэн гэжэ нэрэтэйбта?<br>— Минии нэрэ Сэндэмэ.<br>— Та ямар ажалтайбта?<br>— Би эмшэнээр ажалланаб.
+<details lang="ru"><summary>Показать перевод</summary>
+— Здравствуйте!<br>— Здравствуйте.<br>— Как вас зовут?<br>— Меня зовут Сэндэма.<br>— Кем вы работаете?<br>— Я работаю врачом.
+</details></aside>
+</header>
+<nav><output aria-live="polite"></output><button id="reset">Начать заново</button></nav>
+<main></main>
+<section>
+<h2>4. Разыграйте встречу</h2>
+<article>
+<p>10. Вы играете роль Сэндэмы, учительницы. Прочитайте вопросы вслух и ответьте по памяти. Сначала назовите имя, затем профессию.</p>
+<p lang="bua">— Хүлисэгты, танай нэрэ хэн бэ?<br>— …<br>— Та ямар ажалтайбта?<br>— …</p>
+<details><summary>Ключ и объяснение для самопроверки</summary>
+<p lang="bua"><b>— Минии нэрэ Сэндэмэ.<br>— Би багшаар хүдэлнэб.</b></p>
+<p>«Меня зовут Сэндэма. Я работаю учительницей». Имя можно назвать и так — <span lang="bua">Би Сэндэмэ гэжэ нэрэтэйб.</span> В ответе о работе нужна форма <span lang="bua">багшаар</span> («учительницей»). В начале урока Сэндэма работала врачом, а в этой роли у неё другая профессия.</p>
+<small>Намжилон, с. 21–23. Дондуков и Пахутова, с. 35–36.</small>
+</details></article>
+</section>
+<footer>
+<h2>Где сверить ответы</h2>
+<p>Диалог составлен из реплик двух пособий. В ключах указаны печатные страницы, в скобках ниже — страницы PDF.</p>
+<p>Л. Н. Намжилон. «Оюун түлхюур», первый цикл, с. 21–23 (23–25). Знакомство и профессии.</p>
+<p>Ц.-Д. Б. Будаев. «Русско-бурятский разговорник», с. 7 (9). Знакомство.</p>
+<p>У. Ж. Ш. Дондуков, Е. Г. Пахутова. «Учебник бурятского языка», с. 6 (7), 27 (28), 35–36 (36–37). Гармония гласных, вопросы и орудный падеж.</p>
+</footer>
+<script>
+const nameQuestion = 'Та хэн гэжэ нэрэтэйбта?'
+const jobQuestion = 'Та ямар ажалтайбта?'
+const meetQuestion = 'Хүлисэгты, тантай танилсажа болохо гү?'
+const questions = [jobQuestion, meetQuestion, nameQuestion]
+const replies = ['Минии нэрэ Сэндэмэ.', 'Үгы, би эмшэн бэшэб.', 'Би эмшэнээр ажалланаб.']
+const groups = [
+  ['Начните разговор', 'Выберите подходящий вопрос. Прочитайте его вслух.', [
+    ['Спросите разрешения познакомиться.', questions, 1, 'Хүлисэгты означает «простите». Тантай — «с вами», а болохо гү? здесь передаёт просьбу о разрешении — «можно?».', 'Намжилон, с. 21. Дондуков и Пахутова, с. 27.'],
+    ['Вы хотите узнать имя собеседника.', questions, 2, 'Вопрос переводится как «Как вас зовут?». Слово хэн означает «кто», нэрэ — «имя». Запомните вопрос целиком.', 'Будаев, с. 7. Намжилон, с. 21.'],
+    ['Узнайте, кем работает собеседник.', questions, 0, 'Ажал означает «работа», ямар — «какой». Весь вопрос по-русски звучит так — «Кем вы работаете?»', 'Намжилон, с. 21–22. Дондуков и Пахутова, с. 27.']
+  ]],
+  ['Ответьте за собеседника', 'Выберите реплику по ситуации. Обратите внимание, где человек отрицает предположение.', [
+    ['Хүлисэгты, танай нэрэ хэн бэ? Представьтесь от имени Сэндэмы.', replies, 0, 'Танай нэрэ — «ваше имя», минии нэрэ — «моё имя». В ответе после этих слов сразу назовите имя.', 'Намжилон, с. 21, 23.'],
+    ['Та эмшэн гүт? Ответьте, что вы не врач.', replies, 1, 'Үгы означает «нет». В сочетании эмшэн бэшэб человек отрицает, что он врач. Полный ответ — «Нет, я не врач».', 'Намжилон, с. 21–22.'],
+    ['Та ямар ажалтайбта? Скажите, что работаете врачом.', replies, 2, 'Эмшэн — «врач», эмшэнээр — «врачом». Ажалланаб здесь означает «работаю».', 'Намжилон, с. 21–22.']
+  ]],
+  ['Восстановите пропуски', 'Введите по одному слову. В последних двух фразах поставьте название профессии в орудный падеж (кем?).', [
+    ['Как вас зовут? Та ___ гэжэ нэрэтэйбта?', null, 'хэн', 'Та хэн гэжэ нэрэтэйбта? Здесь нужно вопросительное слово хэн («кто»). В ответе на его месте будет имя, например Би Сэндэмэ гэжэ нэрэтэйб.', 'Будаев, с. 7. Намжилон, с. 21. Дондуков и Пахутова, с. 27.'],
+    ['Я работаю учителем. Би ___ хүдэлнэб. Слово — багша.', null, 'багшаар', 'Би багшаар хүдэлнэб. В слове багша гласные заднего ряда. Выбираем -аар. На месте конечного краткого а пишем долгое аа, всего две буквы а подряд.', 'Намжилон, с. 22. Дондуков и Пахутова, с. 6, 35–36.'],
+    ['Я работаю врачом. Би ___ ажалланаб. Слово — эмшэн.', null, 'эмшэнээр', 'Би эмшэнээр ажалланаб. Обе гласные основы — э. По гармонии гласных выбираем -ээр. Конечное н сохраняется перед окончанием.', 'Намжилон, с. 22. Дондуков и Пахутова, с. 6, 35–36.']
+  ]]
+]
+const main = document.querySelector('main')
+const score = document.querySelector('output')
+function render(){
+  main.replaceChildren()
+  const solved = new Set()
+  let number = 0
+  function update(){
+    score.textContent = 'Автопроверка · ' + solved.size + ' из ' + number
+  }
+  groups.forEach(([title,hint,items],i)=>{
+    const section = document.createElement('section')
+    section.innerHTML = '<h2>'+(i+1)+'. '+title+'</h2><aside>'+hint+'</aside>'
+    main.append(section)
+    for(const [prompt,choices,key,why,source] of items){
+      const card = document.createElement('article')
+      const answer = choices ? choices[key] : key
+      number++
+      card.innerHTML = `<p id="q${number}"><b>${number}. ${prompt}</b></p>
+        <div></div><strong role="status"></strong>
+        <details><summary>Ключ и объяснение</summary>
+        <p><b lang="bua">${answer}</b><br>${why}</p><small>${source}</small></details>`
+      section.append(card)
+      function check(correct){
+        if(correct) solved.add(card)
+        else solved.delete(card)
+        card.querySelector('strong').textContent = correct == null ? '' : correct ? 'Верно!' : 'Попробуйте ещё раз.'
+        card.querySelector('details').open = Boolean(correct)
+        update()
+      }
+      const controls = card.querySelector('div')
+      if(!choices){
+        controls.innerHTML = `<form><input aria-labelledby="q${number}" lang="bua" autocomplete="off" spellcheck="false" required><button type="submit">Проверить</button></form>`
+        const input = controls.querySelector('input')
+        input.oninput = ()=>check(null)
+        controls.querySelector('form').onsubmit = event=>{
+          event.preventDefault()
+          check(input.value.trim().toLowerCase() === answer)
+        }
+        continue
+      }
+      choices.forEach((choice,j)=>{
+        const button = document.createElement('button')
+        button.lang = 'bua'
+        button.textContent = choice
+        button.setAttribute('aria-pressed','false')
+        button.onclick = ()=>{
+          for(const b of controls.children){
+            b.setAttribute('aria-pressed',String(b===button))
+            b.classList.toggle('wrong',b===button && j!==key)
+          }
+          check(j===key)
+        }
+        controls.append(button)
+      })
+    }
+  })
+  update()
+}
+document.querySelector('#reset').onclick = ()=>{
+  for(const details of document.querySelectorAll('details')) details.open = false
+  render()
+}
+render()
+</script>
+</html>
