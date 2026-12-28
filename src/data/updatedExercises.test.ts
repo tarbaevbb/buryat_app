@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { course } from './course'
+import legacyLessons from './legacyLessons.json'
 import { addWords, missingWords } from './courseUpdates'
 import { completeUpdate, updatedLessons } from './updatedExercises'
 import { emptySnapshot, mergeProgress } from '../lib/progress'
@@ -8,9 +9,10 @@ const legacy = (lessonId: string) => ({ lessonId, score: 90, accuracy: 85, xp: 1
 
 it('предлагает только изменённые задания из завершённых уроков, включая старые записи без версии', () => {
   expect(updatedLessons(course, {})).toEqual([])
-  const results = Object.fromEntries(course.lessons.map((l) => [l.id, legacy(l.id)]))
+  const lessonIds = Object.keys(legacyLessons)
+  const results = Object.fromEntries(lessonIds.map((id) => [id, legacy(id)]))
   const updates = updatedLessons(course, results)
-  expect(updates.map((u) => u.lesson.id)).toEqual(course.units.flatMap((unit) => unit.lessonIds))
+  expect(updates.map((u) => u.lesson.id)).toEqual(lessonIds)
   expect(updates.map((u) => u.tasks.length)).toEqual([
     3, 3, 3, 2, 4, 2,
     5, 3, 3, 4, 4,

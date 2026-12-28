@@ -7,6 +7,7 @@ it.each([
   { unit: 'u3', counts: [6, 6, 7, 7, 0] },
   { unit: 'u4', counts: [7, 7, 10, 8, 0] },
   { unit: 'u5', counts: [11, 10, 9, 10, 0] },
+  { unit: 'u6', counts: [9, 9, 7, 7, 0] },
 ])('раздел $unit сохраняет пояснения, варианты и ключи при повторении', ({ unit, counts }) => {
   const lessons = course.lessons.filter((lesson) => lesson.unitId === unit)
   expect(lessons.map((l) => l.newVocabIds.length)).toEqual(counts)
@@ -85,4 +86,19 @@ it('в гостях выбирает нужную часть заказа и р�
   expect(generateExercises('u5l4').find((t) => t.id === 'build:u5s8')).toMatchObject({
     gap: { prompt: 'Би ___ ехэ дуратайб.', word: 'буузада' },
   })
+})
+
+it('различает начало и цель пути и меняет транспорт при смене места встречи', () => {
+  const route = generateExercises('u6l3').flatMap((t) =>
+    t.kind === 'select' && t.context?.partner ? [[t.context.partner, t.answer]] : [],
+  )
+  expect(route).toContainEqual(['Та хаанаһаа ябанабта?', 'Би вокзалһаа ябанаб.'])
+  expect(route).toContainEqual(['Та хайшаа ошожо ябанабта?', 'Би гэртээ харижа ябанаб.'])
+  const driver = 'Энэ автобус түмэр замай вокзал ошохо гэжэ байна.'
+  for (const attempt of [0, 1, 7]) {
+    const replies = generateExercises('u6l5', 10, { attempt }).flatMap((t) =>
+      t.kind === 'select' && t.context?.partner === driver ? [t.answer] : [],
+    )
+    expect(replies).toEqual(['Трамвайгаар', 'Автобусаар'])
+  }
 })

@@ -55,7 +55,8 @@ describe('Telegram bot', () => {
       lessons:9, overallAccuracy:null, accuracy:null}
     const screen = view('report',settings,r,bot,bot)
     expect(screen.text).toContain('Уровень 2 · 158 XP')
-    expect(screen.text).toContain('Уроков пройдено — 9 из 31')
+    const totalLessons = content.units.flatMap((unit) => unit.lessons).length
+    expect(screen.text).toContain('Уроков пройдено — 9 из ' + totalLessons)
     expect(screen.text).toContain('Опыт — 158 XP')
     expect(screen.text).toContain('синхронизируйте')
     expect(screen.text).not.toContain('0%')
