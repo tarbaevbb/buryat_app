@@ -209,3 +209,21 @@ it('передаёт расписание слова без потери шаг�
   expect(calls[0].args.payload).toMatchObject({wordStats})
   expect(result?.wordStats).toEqual(wordStats)
 })
+
+it('сохраняет один ключ дедушки для обеих версий клиента и восстанавливает новый ID', async () => {
+  const stat = { seen: 4, errors: 1, lastErrorAt: 123, schedule: { step: 2, at: 456 } }
+  const material = { version: 'abc', words: ['khugshen_aba'] }
+  const lesson = { lessonId: 'u4l1', score: 90, accuracy: 90, xp: 18, completedAt: 1, material }
+  handler = (_, args) => ({ data: { xp: 18, ...(args.payload as object) }, error: null })
+  const saved = await cloud.pushProgress({
+    ...emptySnapshot(),
+    lessons: { u4l1: lesson },
+    wordStats: { khugshen_aba: stat },
+  })
+  expect(calls[0].args.payload).toMatchObject({
+    lessons: [{ material: { words: ['ubgen_aba'] } }],
+    wordStats: { ubgen_aba: stat },
+  })
+  expect(saved?.lessons.u4l1.material).toEqual(material)
+  expect(saved?.wordStats).toEqual({ khugshen_aba: stat })
+})

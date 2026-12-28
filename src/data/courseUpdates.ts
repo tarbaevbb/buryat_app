@@ -2,6 +2,7 @@ import type { Course, Lesson } from './types'
 import type { LessonResult } from '../lib/progress'
 import { hashString } from '../lib/rng'
 import { exerciseVersions } from './exerciseVersions'
+import { currentWordId } from './wordIds'
 import baseline from './legacyLessons.json'
 
 // Immutable snapshot of 6db8fa7. Results without a manifest predate lesson versions.
@@ -40,7 +41,7 @@ export function mergeMaterial(local: LessonResult, remote: LessonResult) {
 }
 
 export function completedWords(result: LessonResult) {
-  return result.material?.words ?? legacy[result.lessonId] ?? []
+  return [...new Set((result.material?.words ?? legacy[result.lessonId] ?? []).map(currentWordId))]
 }
 
 // Изучение отдельных карточек не закрывает обновление заданий.

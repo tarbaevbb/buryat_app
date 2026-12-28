@@ -1,5 +1,5 @@
 import { getLesson } from '../data/course'
-import { addWords } from '../data/courseUpdates'
+import { addWords, completedWords } from '../data/courseUpdates'
 import { clearCheckpoint } from '../features/lesson/checkpoint'
 import { clearFavorites } from '../lib/favorites'
 import { clearExamResults } from '../features/exam/records'
@@ -11,6 +11,7 @@ import { dayKey, daysBetween } from '../lib/dates'
 import {
   MAX_HEARTS,
   computeHearts,
+  currentWordStats,
   nextStreak,
   reviewXp,
   type LessonResult,
@@ -153,6 +154,13 @@ function remapReorderedLessonProgress(lessons: Record<string, LessonResult>): Re
       return [lessonId, { ...result, lessonId }]
     }),
   )
+}
+
+function currentLessons(lessons: ProgressSnapshot['lessons']) {
+  return Object.fromEntries(Object.entries(lessons).map(([id, lesson]) => {
+    if (!lesson.material) return [id, lesson]
+    return [id, { ...lesson, material: { ...lesson.material, words: completedWords(lesson) } }]
+  }))
 }
 
 function emptyPersisted(): PersistedState {
@@ -330,6 +338,10 @@ export const useProgress = create<ProgressState>()(
     {
       name: account.progress,
       version: 4,
+      merge: (saved, current) => {
+        const state = { ...current, ...(saved as Partial<PersistedState>) }
+        return { ...state, lessons: currentLessons(state.lessons), wordStats: currentWordStats(state.wordStats) }
+      },
       partialize: (state) => {
         const {
           heartsNow: _h,
@@ -409,7 +421,8 @@ export function migrateLegacyProgress(): void {
     useProgress.setState({
       ...emptyPersisted(),
       ...rest,
-      lessons: remapReorderedLessonProgress(legacy.lessons ?? {}),
+      lessons: currentLessons(remapReorderedLessonProgress(legacy.lessons ?? {})),
+      wordStats: currentWordStats(legacy.wordStats ?? {}),
       syncedSignature: null,
       // Новая экономика: у всех новый игрок начинает с полного запаса.
       hearts: MAX_HEARTS,

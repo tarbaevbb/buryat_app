@@ -1,3 +1,4 @@
+import { currentWordId } from '../data/wordIds'
 import { account } from './accountStorage'
 
 // Эта закладка принадлежит только текущему профилю на этом устройстве.
@@ -6,7 +7,7 @@ const key = account.progress + ':favorites'
 export function readFavorites(): Set<string> {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-    if (Array.isArray(stored)) return new Set(stored.filter((id) => typeof id === 'string'))
+    if (Array.isArray(stored)) return new Set(stored.filter((id) => typeof id === 'string').map(currentWordId))
   } catch {
     // В старом WebView доступ к хранилищу может быть запрещён.
   }

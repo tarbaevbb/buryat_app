@@ -87,7 +87,7 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
     version: 3,
     tasks: [
       'select:family_parents', 'build:family_grandma', 'build:family_grandpa',
-      'scene:family_parents', 'scene:ubgen_aba', 'scene:family_maternal_grandma',
+      'scene:family_parents', 'scene:khugshen_aba', 'scene:family_maternal_grandma',
     ],
   },
   u4l2: {
