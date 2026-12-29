@@ -6,7 +6,7 @@ import { generateExercises } from './generator'
 it.each([
   { unit: 'u3', counts: [6, 6, 9, 7, 0] },
   { unit: 'u4', counts: [9, 9, 10, 8, 0] },
-  { unit: 'u5', counts: [11, 10, 9, 10, 0] },
+  { unit: 'u5', counts: [10, 10, 9, 10, 0] },
   { unit: 'u6', counts: [9, 9, 7, 7, 0] },
 ])('раздел $unit сохраняет пояснения, варианты и ключи при повторении', ({ unit, counts }) => {
   const lessons = course.lessons.filter((lesson) => lesson.unitId === unit)

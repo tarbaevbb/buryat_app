@@ -15,7 +15,7 @@ it('предлагает только изменённые задания из �
   expect(updates.map((u) => u.lesson.id)).toEqual(lessonIds)
   expect(updates.map((u) => u.tasks.length)).toEqual([
     3, 3, 3, 2, 4, 2,
-    5, 3, 3, 4, 4,
+    5, 3, 3, 5, 4,
     6, 3, 5, 7, 5,
     4, 6, 13, 5, 6,
     8, 7, 8, 8, 5,
@@ -82,7 +82,7 @@ it('предлагает «Үглөөдэр» ученику, который о�
 it('учитывает перенос блюд, даже если пройден только первый урок о продуктах', () => {
   const previous = legacy('u5l1')
   const [update] = updatedLessons(course, { u5l1: previous })
-  expect(update.newWords).toEqual(['buhler', 'sagaan_idehen'])
+  expect(update.newWords).toEqual(['sagaan_idehen'])
   const progress = { u5l1: completeUpdate(update, previous) }
   expect(missingWords(course, progress)).toEqual([])
   expect(updatedLessons(course, progress)).toEqual([])

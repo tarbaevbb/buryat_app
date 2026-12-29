@@ -24,7 +24,7 @@ const illustrations: Record<string, [string, string]> = {
   sai: ['сай', '🍵'],
   usun: ['уһан', '💧'],
   huen: ['һүн', '🥛'],
-  talha: ['талхан', '🍞'],
+  talha: ['хилээмэн', '🍞'],
   zagahan: ['загаһан', '🐟'],
   dabsan: ['дабһан', '🧂'],
   halbaga: ['халбага', '🥄'],

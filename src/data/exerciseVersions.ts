@@ -26,7 +26,7 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
   },
   u1l2: { version: 2, tasks: ['spell:sai', 'spell:boro', 'spell:boroo'] },
   u1l3: { version: 2, tasks: ['spell:ulaan', 'spell:nogoon', 'scene:sagaan'] },
-  u1l4: { version: 2, tasks: ['spell:huragshan', 'spell:geree', 'scene:hedi', 'build:u1s8'] },
+  u1l4: { version: 3, tasks: ['select:talha', 'spell:huragshan', 'spell:geree', 'scene:hedi', 'build:u1s8'] },
   u1l5: { version: 2, tasks: ['build:u1s5', 'scene:boroo', 'spell:uzeg', 'scene:geree'] },
   u2l1: {
     version: 2,
@@ -118,9 +118,10 @@ export const exerciseVersions: Partial<Record<string, Revision>> = {
     ],
   },
   u5l1: {
-    version: 2,
+    version: 3,
     tasks: [
-      'build:u5s6', 'build:food_rice', 'select:buhler', 'build:food_dairy', 'scene:talhan', 'scene:eezgei',
+      'select:talhan',
+      'build:u5s6', 'build:food_rice', 'build:food_dairy', 'scene:talhan', 'scene:eezgei',
     ],
   },
   u5l2: {

@@ -62,13 +62,18 @@ it('повторяет Һайн без второй карточки и сохр
   })
 })
 
-it('не предлагает Хлеб и Мука как взаимоисключающие переводы Талхан', () => {
-  for (const [lesson, id, meaning] of [['u1l4', 'talha', 'Хлеб'], ['u5l1', 'talhan', 'Мука']]) {
+it('различает хлеб и муку в переводах и в сочетании «белый хлеб»', () => {
+  expect(course.sentences.get('u1s4')?.bxr).toBe('Сагаан хилээмэн.')
+  for (const [lesson, id, word, meaning] of [
+    ['u1l4', 'talha', 'Хилээмэн', 'Хлеб'],
+    ['u5l1', 'talhan', 'Талхан', 'Мука'],
+  ]) {
     for (const attempt of [0, 1, 2, 7]) {
       const task = generateExercises(lesson, 10, { attempt }).find((t) => t.id === 'select:' + id)
       if (task?.kind !== 'select') throw Error(id)
-      expect(task.prompt).toBe('Талхан')
-      expect(task.options.filter((option) => ['Хлеб', 'Мука'].includes(option))).toEqual([meaning])
+      expect(task.prompt).toBe(word)
+      expect(task.answer).toBe(meaning)
+      expect(task.acceptedAnswers).toEqual([meaning])
     }
   }
 })
