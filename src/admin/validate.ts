@@ -35,7 +35,25 @@ const lesson = z.strictObject({
   sentenceIds: z.array(id),
   exerciseKinds: z.array(z.enum(['select', 'match', 'build'])).optional(),
 })
+const workshopLine = z.strictObject({ bxr: text, ru: text })
+const workshop = z.strictObject({
+  unitId: id,
+  title: text,
+  goal: text,
+  theory: text,
+  source: text,
+  examples: z.array(workshopLine).min(1),
+  dialogue: z.array(workshopLine).min(2),
+  tasks: z.array(z.strictObject({
+    kind: z.enum(['choice', 'input', 'self']),
+    prompt: text,
+    options: z.array(text).optional(),
+    answers: z.array(text),
+    explanation: text,
+  })).min(1),
+})
 const schema = z.strictObject({
+  workshops: z.array(workshop).optional(),
   units: z
     .array(
       z.strictObject({
@@ -90,11 +108,39 @@ export function validate(input: unknown, previous?: Content) {
     ['Уроки', lessons, previous?.units.flatMap((u) => u.lessons)],
     ['Словарь', data.vocab, previous?.vocab],
     ['Предложения', data.sentences, previous?.sentences],
+    ['Практикумы', data.workshops?.map((w) => ({ id: w.unitId })) ?? [],
+      previous?.workshops?.map((w) => ({ id: w.unitId }))],
   ] as const) {
     const ids = items.map((i) => i.id)
     unique(ids, name)
     for (const item of old ?? [])
       if (!ids.includes(item.id)) errors.push(name + ': нельзя удалить опубликованный ID ' + item.id)
+  }
+  for (const w of data.workshops ?? []) {
+    if (!data.units.some((u) => u.id === w.unitId))
+      errors.push('Практикум «' + w.title + '» · нет раздела ' + w.unitId)
+    for (const [i, task] of w.tasks.entries()) {
+      const name = 'Практикум «' + w.title + '» · задание ' + (i + 1)
+      if (!task.answers.length) errors.push(name + ' · укажите правильный ответ')
+      if (task.kind === 'choice') {
+        const options = task.options ?? []
+        unique(options.map(normalize), name)
+        unique(task.answers, name)
+        if (options.length < 2 || task.answers.some((answer) => !options.includes(answer)))
+          errors.push(name + ' · проверьте варианты и отмеченные ответы')
+        if (options.length && options.every((option) => task.answers.includes(option)))
+          errors.push(name + ' · оставьте хотя бы один неверный вариант')
+      } else {
+        if (task.options) errors.push(name + ' · варианты нужны только для выбора ответа')
+        if (task.kind === 'self' && task.answers.length > 1)
+          errors.push(name + ' · нужен один образец ответа')
+        if (task.kind === 'input') {
+          const answers = task.answers.map(normalize)
+          unique(answers, name)
+          if (answers.includes('')) errors.push(name + ' · в ответе нужны буквы или цифры')
+        }
+      }
+    }
   }
   for (const item of [...data.vocab, ...data.sentences]) {
     if (item.recording && item.recording.text !== item.bxr)

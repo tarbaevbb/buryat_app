@@ -135,6 +135,31 @@ export interface MatchExercise {
 
 export type Exercise = SelectExercise | BuildExercise | MatchExercise
 
+export interface WorkshopLine {
+  bxr: string
+  ru: string
+}
+
+export interface WorkshopTask {
+  kind: 'choice' | 'input' | 'self'
+  prompt: string
+  options?: string[]
+  /** Допустимые ответы. Для самопроверки — образец реплики. */
+  answers: string[]
+  explanation: string
+}
+
+export interface Workshop {
+  unitId: string
+  title: string
+  goal: string
+  theory: string
+  examples: WorkshopLine[]
+  dialogue: WorkshopLine[]
+  source: string
+  tasks: WorkshopTask[]
+}
+
 export interface Course {
   units: Unit[]
   lessons: Lesson[]

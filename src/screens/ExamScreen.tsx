@@ -1,11 +1,12 @@
 import { extraTopics, extraQuestions, type ExtraTopic } from '../features/exam/extraPractice'
 import { CourseReport } from '../components/CourseReport'
 import { Pronunciation } from '../components/Pronunciation'
-import { useCallback, useRef, useState } from 'react'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { BuryatInput, PracticeHeader } from '../components/Practice'
+import { BookOpen, ChevronRight } from 'lucide-react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Button, OptionCard } from '../components/Button'
-import { getLesson, getUnit } from '../data/course'
+import { getLesson, getUnit, original } from '../data/course'
 import {
   examQuestions,
   isCorrectAnswer,
@@ -76,11 +77,24 @@ export function LanguagePracticeScreen() {
 
   return (
     <main className={pageStyle}>
-      <Header title="Бурятский тренажёр" back={back} />
+      <PracticeHeader title="Бурятский тренажёр" back={back} />
       <p className="mb-5 text-sm text-tg-hint">
         Слова и фразы из всех разделов. Можно заниматься без потери сердец.
       </p>
       <div className="grid gap-3">
+        {!!original.workshops?.length && (
+          <Link
+            to="/language-practice/workshops"
+            className="flex items-center gap-3 rounded-2xl bg-teal-500/10 p-4"
+          >
+            <BookOpen size={24} className="shrink-0" aria-hidden />
+            <span className="flex-1">
+              <span className="block font-black">Тематические практикумы</span>
+              <span className="text-sm">Диалоги и задания по разделам курса</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0" aria-hidden />
+          </Link>
+        )}
         {(Object.keys(allTopics) as PracticeTopic[]).map((key) => (
           <button
             key={key}
@@ -105,22 +119,6 @@ export function LanguagePracticeScreen() {
   )
 }
 
-function Header({ title, back }: { title: string; back: () => void }) {
-  return (
-    <div className="my-3 flex items-center gap-2">
-      <button
-        type="button"
-        aria-label="Назад"
-        className="-ml-2 grid size-11 shrink-0 place-items-center"
-        onClick={back}
-      >
-        <ArrowLeft size={22} />
-      </button>
-      <h1 className="text-lg font-black">{title}</h1>
-    </div>
-  )
-}
-
 interface QuizProps {
   topic?: PracticeTopic
   unitId?: string
@@ -134,7 +132,6 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
   const [answers, setAnswers] = useState<string[]>([])
   const [selected, setSelected] = useState('')
   const [checked, setChecked] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
   const question = questions[answers.length]
   const incorrect = questions.filter(
     (q, i) => i < answers.length && !isCorrectAnswer(q, answers[i]),
@@ -156,18 +153,9 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
     setChecked(false)
     document.scrollingElement?.scrollTo?.(0, 0)
   }
-  const insertLetter = (letter: string) => {
-    const field = input.current
-    if (!field) return
-    const start = field.selectionStart ?? selected.length
-    const end = field.selectionEnd ?? start
-    setSelected(selected.slice(0, start) + letter + selected.slice(end))
-    field.focus()
-    requestAnimationFrame(() => field.setSelectionRange(start + 1, start + 1))
-  }
   return (
     <main className={pageStyle}>
-      <Header title={title} back={back} />
+      <PracticeHeader title={title} back={back} />
       {questions.length === 0 ? (
         <p>
           {topic === 'listening'
@@ -230,38 +218,7 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
               ))}
             </div>
           ) : (
-            <>
-              <input
-                ref={input}
-                lang="bxr"
-                value={selected}
-                onChange={(e) => setSelected(e.target.value)}
-                aria-label="Ответ по-бурятски"
-                disabled={checked}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                autoCorrect="off"
-                className="w-full rounded-xl border-2 border-tg-secondary-bg bg-tg-bg p-3 text-lg focus:border-brand focus:outline-none"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) finish()
-                }}
-              />
-              <div className="grid grid-cols-3 gap-2">
-                {['ү', 'ө', 'һ'].map((letter) => (
-                  <button
-                    key={letter}
-                    type="button"
-                    disabled={checked}
-                    className="rounded-xl bg-tg-secondary-bg p-3 text-lg font-black"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => insertLetter(letter)}
-                  >
-                    {letter}
-                  </button>
-                ))}
-              </div>
-            </>
+            <BuryatInput value={selected} onChange={setSelected} disabled={checked} onEnter={finish} />
           )}
           {checked && (
             <div role="status" className="rounded-xl bg-tg-secondary-bg p-4">

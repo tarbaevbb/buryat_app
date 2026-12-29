@@ -11,6 +11,7 @@ import { addUnit, newLesson, changes, ids, makeId, type Bank } from './model'
 import { validate } from './validate'
 import { Preview } from './Preview'
 import { Import } from './Import'
+import { WorkshopEditor } from './WorkshopEditor'
 
 export interface Snapshot {
   data: Content
@@ -457,7 +458,7 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
       </aside>
       <main>
         <header className="line">
-          {['Урок', 'Словарь', 'Предложения', 'На проверке', 'Импорт'].map((tab) => (
+          {['Урок', 'Практикум', 'Словарь', 'Предложения', 'На проверке', 'Импорт'].map((tab) => (
             <button
               key={tab}
               className={view === tab ? 'active' : ''}
@@ -491,7 +492,7 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
         {view !== 'Сообщения' && view !== 'Аналитика' && view !== 'Пользователи' && notice && (
           <p role="status">{notice}</p>
         )}
-        {view !== 'Сообщения' && view !== 'Аналитика' && view !== 'Пользователи' && (
+        {view !== 'Сообщения' && view !== 'Аналитика' && view !== 'Пользователи' && view !== 'Практикум' && (
           <p>
             {unit.title} / {l.title}
           </p>
@@ -556,6 +557,15 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
               </button>
             </div>
           </section>
+        ) : view === 'Практикум' ? (
+          <WorkshopEditor
+            key={unit.id}
+            data={data}
+            unit={unit}
+            published={!!base.data.workshops?.some((w) => w.unitId === unit.id)}
+            setActive={setActive}
+            commit={commit}
+          />
         ) : view === 'Импорт' ? (
           <Import data={data} lesson={l} done={commit} />
         ) : view !== 'Урок' ? (

@@ -1,4 +1,4 @@
-import { ChevronRight, GraduationCap, Languages } from 'lucide-react'
+import { BookOpen, ChevronRight, GraduationCap, Languages } from 'lucide-react'
 import { DailyGoal } from '../components/DailyGoal'
 import { useMemo } from 'react'
 import { updatedLessons } from '../data/updatedExercises'
@@ -10,7 +10,7 @@ import { dueWords } from '../lib/srs'
 import { useToday } from '../hooks/useToday'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { course } from '../data/course'
+import { course, original } from '../data/course'
 import { useProgress } from '../store/progressStore'
 import { TopBar } from '../components/TopBar'
 import { SkillNode } from '../components/SkillNode'
@@ -93,7 +93,7 @@ export function LearnPathScreen() {
           <span className="flex-1">
             <span className="block font-bold">Бурятский тренажёр</span>
             <span className="block text-xs text-tg-hint">
-              Буквы · ввод · картинки · пропуски · аудирование
+              Практикумы · буквы · ввод · картинки · пропуски
             </span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-tg-hint" aria-hidden />
@@ -106,6 +106,7 @@ export function LearnPathScreen() {
           const done = unitLessons.filter((l) => lessons[l.id]).length
           const unlocked = done === unitLessons.length
           const record = best[unit.id]
+          const workshop = original.workshops?.find((item) => item.unitId === unit.id)
 
           return (
             <section key={unit.id} className="mb-8">
@@ -179,6 +180,20 @@ export function LearnPathScreen() {
                 </span>
                 {unlocked && <ChevronRight size={18} aria-hidden />}
               </button>
+              {unlocked && workshop && (
+                <button
+                  type="button"
+                  className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-teal-500/10 p-4 text-left"
+                  onClick={() => navigate('/language-practice/workshops/' + unit.id, { state: { fromMap: true } })}
+                >
+                  <BookOpen size={24} aria-hidden />
+                  <span className="flex-1">
+                    <span className="block font-black">Практикум · {workshop.title}</span>
+                    <span className="text-sm">Закрепить тему в диалоге</span>
+                  </span>
+                  <ChevronRight size={18} aria-hidden />
+                </button>
+              )}
             </section>
           )
         })}

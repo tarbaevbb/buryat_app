@@ -77,5 +77,7 @@ export function changes(base: Content, data: Content) {
   )
   compare(base.vocab, data.vocab, 'Слово')
   compare(base.sentences, data.sentences, 'Предложение')
+  const workshops = (d: Content) => (d.workshops ?? []).map((w) => ({ ...w, id: w.unitId }))
+  compare(workshops(base), workshops(data), 'Практикум')
   return lines
 }

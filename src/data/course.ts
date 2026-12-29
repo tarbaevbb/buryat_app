@@ -1,9 +1,10 @@
 import type { Course, Lesson, SentenceItem, Unit, VocabItem } from './types'
 import { hashString } from '../lib/rng'
 import content from './content.json'
-import type { ExerciseKind } from './types'
+import type { ExerciseKind, Workshop } from './types'
 
 export interface Content {
+  workshops?: Workshop[]
   units: UnitSpec[]
   vocab: VocabItem[]
   sentences: SentenceItem[]

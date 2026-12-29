@@ -86,6 +86,7 @@ body {
   margin: 6px 0;
 }
 .editor input:not([type='checkbox']),
+.editor textarea,
 .editor select {
   width: 100%;
   min-width: 0;
