@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
+import { useSession } from './store/sessionStore'
+import { useProgress } from './store/progressStore'
 
 // В тестах Telegram SDK нет — это ожидаемый сценарий (mock-режим).
 vi.stubGlobal('Telegram', undefined)
@@ -68,8 +70,40 @@ it('открывает повторение из кнопки Telegram Web App',
   }
 })
 
+it('после завершения прерванного урока возвращает карту к его кнопке', () => {
+  const original = HTMLElement.prototype.scrollIntoView
+  const scroll = vi.fn()
+  HTMLElement.prototype.scrollIntoView = scroll
+  useProgress.getState().clearLocal()
+  try {
+    renderAt('/lesson/u4l1')
+    fireEvent.click(screen.getByText('Запомнил'))
+    fireEvent.click(screen.getByLabelText('Выйти из урока'))
+    fireEvent.click(screen.getByText('Выйти'))
+    expect(scroll).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByText('Продолжить урок →'))
+    fireEvent.click(screen.getByText('Продолжить'))
+    act(() => {
+      const session = useSession.getState()
+      for (const task of session.exercises) {
+        session.submitCorrect([task.id])
+        session.next()
+      }
+    })
+    fireEvent.click(screen.getByText('Продолжить'))
+    expect(screen.queryByText('Продолжить урок →')).toBeNull()
+    const lesson = screen.getByLabelText(/Урок 1: Семья/)
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }))
+    expect((scroll.mock.contexts[0] as HTMLElement).contains(lesson)).toBe(true)
+  } finally {
+    HTMLElement.prototype.scrollIntoView = original
+    cleanup()
+    useProgress.getState().clearLocal()
+  }
+})
+
 it('после вводного раздела открывает один новый урок даже при старых результатах дальше по карте', async () => {
-  const { useProgress } = await import('./store/progressStore')
   const { course } = await import('./data/course')
   const intro = course.units[0].lessonIds
   useProgress.getState().clearLocal()

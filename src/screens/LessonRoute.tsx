@@ -5,7 +5,12 @@ import { LessonScreen } from '../features/lesson/LessonScreen'
 export function LessonRoute() {
   const { lessonId = '' } = useParams()
   const navigate = useNavigate()
-  const onExit = () => navigate('/', { replace: true })
-
-  return <LessonScreen key={lessonId} lessonId={lessonId} onExit={onExit} />
+  return (
+    <LessonScreen
+      key={lessonId}
+      lessonId={lessonId}
+      onExit={() => navigate('/', { replace: true })}
+      onCompletedExit={() => navigate('/', { replace: true, state: { completedLessonId: lessonId } })}
+    />
+  )
 }

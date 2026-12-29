@@ -33,6 +33,7 @@ import { LessonResultSheet } from './LessonResultSheet'
 interface Props {
   lessonId: string
   onExit: () => void
+  onCompletedExit?: () => void
 }
 
 /**
@@ -42,7 +43,7 @@ interface Props {
  * Внутри Telegram кнопка снизу — нативная MainButton, поэтому своя кнопка
  * не показывается (иначе их было бы две). В браузере — обычная кнопка.
  */
-export function LessonScreen({ lessonId, onExit }: Props) {
+export function LessonScreen({ lessonId, onExit, onCompletedExit }: Props) {
   const revision = useProgress((s) => s.progressRevision)
   const [initial] = useState(() => readCheckpoint(lessonId, useProgress.getState()))
   const saved = initial?.revision === revision ? initial : undefined
@@ -54,6 +55,7 @@ export function LessonScreen({ lessonId, onExit }: Props) {
       key={revision ?? 'initial'}
       lessonId={lessonId}
       onExit={onExit}
+      onCompletedExit={onCompletedExit}
       saved={choice === 'resume' ? saved : undefined}
     />
   )
@@ -117,7 +119,7 @@ function ResumeChoice({
 
 const emptyDraft = { answer: {}, cardIndex: 0 }
 
-function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint }) {
+function ActiveLesson({ lessonId, onExit, onCompletedExit = onExit, saved }: Props & { saved?: Checkpoint }) {
   const lesson = getLesson(lessonId)
   const [options] = useState(() => {
     const state = useProgress.getState()
@@ -266,7 +268,7 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
     primeFeedback()
     feedback('tap')
     if (finished) {
-      onExit()
+      onCompletedExit()
       return
     }
     if (card) {
@@ -274,7 +276,7 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
       return
     }
     next()
-  }, [finished, next, onExit, card, session.index, cardIndex])
+  }, [finished, next, onCompletedExit, card, session.index, cardIndex])
 
   useMainButton({
     text: card ? 'Запомнил' : isLast ? 'Завершить' : 'Продолжить',
@@ -288,14 +290,15 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
   })
 
   const backAction = useCallback(() => {
-    if (solved || (outOfHearts && hearts <= 0)) {
+    if (solved) return onCompletedExit()
+    if (outOfHearts && hearts <= 0) {
       onExit()
       return
     }
     primeFeedback()
     feedback('tap')
     setConfirmedExit(true)
-  }, [solved, outOfHearts, hearts, onExit])
+  }, [solved, outOfHearts, hearts, onExit, onCompletedExit])
   useBackButton(true, backAction)
 
   if (!lesson) {
@@ -346,7 +349,7 @@ function ActiveLesson({ lessonId, onExit, saved }: Props & { saved?: Checkpoint 
         summary={confirmed ? { ...summary, xp: lastAward.xp } : summary}
         pending={syncLessons && !confirmed}
         lesson={lesson}
-        onContinue={onExit}
+        onContinue={onCompletedExit}
       />
     )
   }

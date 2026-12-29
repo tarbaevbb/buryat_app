@@ -1,6 +1,6 @@
 import { BookOpen, ChevronRight, GraduationCap, Languages } from 'lucide-react'
 import { DailyGoal } from '../components/DailyGoal'
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { updatedLessons } from '../data/updatedExercises'
 import { missingWords } from '../data/courseUpdates'
 import { ResumeLesson } from '../features/lesson/ResumeLesson'
@@ -9,7 +9,7 @@ import { medal } from '../features/exam/questions'
 import { dueWords } from '../lib/srs'
 import { useToday } from '../hooks/useToday'
 import { motion } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { course, original } from '../data/course'
 import { useProgress } from '../store/progressStore'
 import { TopBar } from '../components/TopBar'
@@ -23,6 +23,14 @@ import type { Lesson } from '../data/types'
  */
 export function LearnPathScreen() {
   const navigate = useNavigate()
+  const { state } = useLocation()
+  // Не повторяем автопрокрутку при перезагрузке и возврате по истории браузера.
+  const completedId = useNavigationType() === 'REPLACE' ? state?.completedLessonId : undefined
+  const completedNode = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    completedNode.current?.scrollIntoView?.({ block: 'center' })
+  }, [completedId])
+
   const today = useToday()
   const best = examBests()
   const due = useProgress((s) => dueWords(s.wordStats, today).length)
@@ -140,7 +148,8 @@ export function LearnPathScreen() {
                 {unitLessons.map((lesson, i) => (
                   <motion.div
                     key={lesson.id}
-                    initial={{ opacity: 0, y: 14 }}
+                    ref={lesson.id === completedId ? completedNode : undefined}
+                    initial={lesson.id === completedId ? false : { opacity: 0, y: 14 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.04 }}
