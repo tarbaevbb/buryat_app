@@ -1,14 +1,19 @@
+import { generateExercises } from '../data/exercises'
+import { exerciseVersions, revisionTaskKey, practiceVersion, type PracticeSet } from '../data/exerciseVersions'
 import { buildCourse, type Content } from '../data/course'
 
 export function courseImpact(before: Content, after: Content) {
   const previous = buildCourse(before)
   const current = buildCourse(after)
   const notices: string[] = []
-  for (const rule of after.grammar ?? []) {
-    const old = before.grammar?.find((item) => item.id === rule.id)
-    if (old && JSON.stringify(rule.tasks) !== JSON.stringify(old.tasks))
-      notices.push('Грамматика · «' + rule.title + '». После публикации изменённых заданий результат этого урока будет сброшен.')
+  function checkPractice(label: string, old: PracticeSet | undefined, item: PracticeSet) {
+    if (old && practiceVersion(old) !== practiceVersion(item))
+      notices.push(label + ' · «' + item.title + '». После публикации изменённых заданий результат будет сброшен.')
   }
+  for (const rule of after.grammar ?? [])
+    checkPractice('Грамматика', before.grammar?.find((item) => item.id === rule.id), rule)
+  for (const workshop of after.workshops ?? [])
+    checkPractice('Практикум', before.workshops?.find((item) => item.unitId === workshop.unitId), workshop)
   for (const [index, lesson] of current.lessons.entries()) {
     const oldIndex = previous.lessons.findIndex((l) => l.id === lesson.id)
     const old = previous.lessons[oldIndex]
@@ -18,6 +23,17 @@ export function courseImpact(before: Content, after: Content) {
         notices.push(
           '«' + lesson.title + '» меняет порядок открытия · ' + (oldIndex + 1) + ' → ' + (index + 1),
         )
+      const revision = exerciseVersions[lesson.id]
+      if (revision) {
+        const tasks = generateExercises(lesson.id, 10, {}, current)
+        const available = new Set(tasks.map(revisionTaskKey))
+        const missing = revision.tasks.filter((key) => !available.has(key))
+        if (missing.length)
+          notices.push(
+            '«' + lesson.title + '» · Тренировка обновлённого урока станет недоступна. ' +
+            'Проверьте задания в lessonRevisions.json — ' + missing.join(', '),
+          )
+      }
       const added = lesson.newVocabIds.filter((id) => !old.newVocabIds.includes(id))
       if (added.length)
         notices.push(

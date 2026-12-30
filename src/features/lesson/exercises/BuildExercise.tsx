@@ -6,7 +6,7 @@ import { AnswerHint } from '../AnswerHint'
 import { useContext, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { BuildExercise } from '../../../data/types'
-import { normalize } from '../../../lib/normalize'
+import { matchAnswer, normalize } from '../../../lib/normalize'
 import { feedback, primeFeedback } from '../../../lib/feedback'
 
 interface Props extends AnswerProps {
@@ -36,7 +36,7 @@ function WriteWord({
   const [tried, setTried] = useState(draft?.tried)
   const answer = normalize(typed)
   const words = [gap.word, ...(sentence?.gapAlternatives ?? [])]
-  const matched = words.find((word) => normalize(word) === answer)
+  const matched = matchAnswer(typed, words)
   const blocked = !answer || (answer === tried && !matched)
 
   function edit(value: string) {

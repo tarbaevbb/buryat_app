@@ -1,3 +1,4 @@
+import { canPracticeTyping, defaultUsageHeaders } from '../data/wordSettings'
 import { spellingMasks } from '../data/exercises/spelling'
 import { sceneFlags } from '../data/scenes'
 import { VoiceEditor } from './VoiceEditor'
@@ -314,6 +315,23 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                         </select>
                       </label>
                     )}
+                    <h3>Тренажёр</h3>
+                    {(canPracticeTyping(word) || word.typingAlternatives) && (
+                      <>
+                        {field('Другие ответы на бурятском для ввода слова · через |', word.typingAlternatives?.join('|') ?? '', (value) => {
+                          if (value) word.typingAlternatives = value.split('|').map((x) => x.trim())
+                          else delete word.typingAlternatives
+                        })}
+                        <p>Варианты действуют в задании «Ввод с клавиатуры» при переводе с русского.</p>
+                      </>
+                    )}
+                    {field('Эмодзи для задания «Слова в картинках»', word.picture?.emoji ?? '', (value) => {
+                      if (value) word.picture = { text: word.bxr, emoji: value }
+                      else delete word.picture
+                    })}
+                    {word.picture && word.picture.text !== word.bxr && (
+                      <p role="alert">Слово изменилось. Удалите эмодзи или введите его заново.</p>
+                    )}
                     <h3>Допустимые переводы</h3>
                     <p>Каждый вариант засчитывается как правильный при переводе на русский.</p>
                     {word.ruAlternatives?.map((value, i) => (
@@ -362,6 +380,20 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                       Добавить перевод
                     </button>
                     <strong>Таблица примеров на карточке</strong>
+                    {!!word.usageExamples?.length && (
+                      <div className="line">
+                        {defaultUsageHeaders(word).map((title, i) => (
+                          <div key={i}>
+                            {field('Заголовок ' + (i + 1), word.usageHeaders?.[i] ?? title, (value) => {
+                              const headers = (word.usageHeaders ??= defaultUsageHeaders(word))
+                              headers[i] = value
+                              if (defaultUsageHeaders(word).every((label, j) => headers[j] === label))
+                                delete word.usageHeaders
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     {word.usageExamples?.map((row, i) => (
                       <div className="line" key={i}>
                         {row.grammaticalCase !== undefined && field('Падеж', row.grammaticalCase, (x) => (row.grammaticalCase = x))}
@@ -373,7 +405,10 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                           aria-label={'Удалить пример ' + (i + 1)}
                           onClick={() => {
                             word.usageExamples!.splice(i, 1)
-                            if (!word.usageExamples!.length) delete word.usageExamples
+                            if (!word.usageExamples!.length) {
+                              delete word.usageExamples
+                              delete word.usageHeaders
+                            }
                             commit()
                           }}
                         >

@@ -23,6 +23,10 @@ export interface VocabItem extends TeachingNotes {
   ru: string
   /** Допустимые варианты перевода, которые тоже считаются правильными. */
   ruAlternatives?: string[]
+  /** Только для письменного перевода слова с русского в тренажёре. */
+  typingAlternatives?: string[]
+  picture?: { text: string; emoji: string }
+  usageHeaders?: string[]
   /** Примеры употребления или разбор слова по частям (без situation). */
   usageExamples?: { usageNote?: string; grammaticalCase?: string; situation?: string; bxr: string; ru: string }[]
   pos: Pos

@@ -1,6 +1,6 @@
 import type { LessonResult } from '../lib/progress'
 import { addWords, completedWords } from './courseUpdates'
-import { exerciseVersions } from './exerciseVersions'
+import { exerciseVersions, revisionTaskKey } from './exerciseVersions'
 import { exerciseVocabIds, generateExercises } from './exercises'
 import type { Course, Exercise, Lesson } from './types'
 
@@ -21,9 +21,7 @@ export function updatedLessons(course: Course, results: Record<string, LessonRes
     const generated = generateExercises(lesson.id, 10, {}, course)
     const tasks: Exercise[] = []
     for (const key of revision.tasks) {
-      const task = generated.find((t) =>
-        t.kind === 'select' && t.context ? 'scene:' + t.vocabId === key : t.id === key,
-      )
+      const task = generated.find((t) => revisionTaskKey(t) === key)
       // Не закрываем версию частичным комплектом, если редактор убрал упражнение.
       if (!task) return []
       tasks.push(task)

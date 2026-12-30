@@ -1,3 +1,4 @@
+import { canPracticeTyping, defaultUsageHeaders } from '../data/wordSettings'
 import { sceneAnswers } from '../data/scenes'
 import { voiceName } from '../lib/recording'
 import { z } from 'zod'
@@ -93,6 +94,14 @@ const schema = z.strictObject({
       pos: z.enum(['noun', 'verb', 'adj', 'num', 'pron', 'adv', 'phrase', 'sound', 'letter']),
       note: z.string().optional(),
       ruAlternatives: z.array(text).optional(),
+      typingAlternatives: z.array(text).min(1).optional(),
+      usageHeaders: z.array(text).min(2).max(3).optional(),
+      picture: z.strictObject({
+        text,
+        emoji: z.string().max(32).regex(/\p{Extended_Pictographic}/u).refine(
+          (value) => typeof Intl.Segmenter !== 'function' || Array.from(new Intl.Segmenter().segment(value)).length === 1,
+        ),
+      }).optional(),
       usageExamples: z.array(z.strictObject({ usageNote: text.optional(), grammaticalCase: text.optional(), situation: text.optional(), bxr: text, ru: text }))
         .refine((rows) => rows.every((row) =>
           Boolean(row.situation) === Boolean(rows[0].situation) &&
@@ -183,6 +192,19 @@ export function validate(input: unknown, previous?: Content) {
   for (const item of [...data.vocab, ...data.sentences]) {
     if (item.recording && item.recording.text !== item.bxr)
       errors.push(item.id + ' · После изменения текста замените или уберите запись.')
+  }
+  for (const word of data.vocab) {
+    if (word.usageHeaders && word.usageHeaders.length !== defaultUsageHeaders(word).length)
+      errors.push(word.id + ' · Проверьте число заголовков в таблице примеров.')
+    if (word.picture && word.picture.text !== word.bxr)
+      errors.push(word.id + ' · После изменения слова проверьте картинку.')
+    if (word.typingAlternatives) {
+      if (!canPracticeTyping(word))
+        errors.push(word.id + ' · Уберите варианты ввода. Нужны слова длиной 2–10 букв с «ү», «ө» или «һ».')
+      const answers = [word.bxr, ...word.typingAlternatives].map(normalize)
+      unique(answers, word.id)
+      if (answers.includes('')) errors.push(word.id + ' · Введите вариант ответа без лишних знаков.')
+    }
   }
   const learned = new Set<string>()
   for (const { id, bxr, ru, gapWord, gapAlternatives, ruDistractors } of data.sentences) {

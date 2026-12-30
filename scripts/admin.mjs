@@ -1,28 +1,11 @@
 import { createServer } from 'vite'
-import { mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs'
-import { createHash } from 'node:crypto'
-import { catalog, file, migration } from './sync-lessons.mjs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { revision, save } from './course-file.mjs'
+import { file } from './sync-lessons.mjs'
 
 const host = '127.0.0.1'
 const port = 5174
 const address = host + ':' + port
-const revision = (raw) => createHash('sha256').update(raw).digest('hex')
-function save(raw, data) {
-  const next = JSON.stringify(data, null, 2) + '\n'
-  const temp = file + '.tmp'
-  writeFileSync(temp, next, { flag: 'wx' })
-  let path
-  try {
-    if (catalog(JSON.parse(raw)) !== catalog(data)) path = migration(data)
-    renameSync(temp, file)
-    return { revision: revision(next), path }
-  } catch (error) {
-    if (path) rmSync(path)
-    throw error
-  } finally {
-    rmSync(temp, { force: true })
-  }
-}
 const server = await createServer({
   server: {
     host,

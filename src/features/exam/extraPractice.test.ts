@@ -35,3 +35,15 @@ it('берёт только подходящие записи слов и пре
     expect(question.options).toContain(question.word.ru)
   }
 })
+
+it('берёт картинки новых слов из данных и не показывает картинку заменённого слова', () => {
+  const copy = structuredClone(course)
+  for (const word of copy.vocab.values()) {
+    if (!['nom', 'ger', 'noho'].includes(word.id)) delete word.picture
+  }
+  const word = copy.vocab.get('nom')!
+  word.picture = { text: word.bxr, emoji: '📚' }
+  expect(extraQuestions('pictures', 1, copy).find((q) => q.word.id === 'nom')?.answer).toBe('📚')
+  word.bxr = 'Сай'
+  expect(extraQuestions('pictures', 1, copy)).toEqual([])
+})

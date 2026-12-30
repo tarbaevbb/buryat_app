@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   HEART_REFILL_MS,
   MAX_HEARTS,
@@ -62,6 +62,29 @@ describe('progressStore', () => {
     store.awardLesson({ lessonId: 'a', score: 100, accuracy: 100, xp: 10 })
     store.awardLesson({ lessonId: 'b', score: 100, accuracy: 100, xp: 10 })
     expect(useProgress.getState().streak).toBe(1)
+  })
+
+  it.each(['regenHearts', 'loseHeart'] as const)('учитывает каждый интервал один раз при %s', (action) => {
+    const start = Date.UTC(2026, 0, 1)
+    const clock = vi.spyOn(Date, 'now')
+    try {
+      useProgress.setState({ hearts: 10, heartsUpdatedAt: start })
+      clock.mockReturnValue(start + HEART_REFILL_MS + 5000)
+      useProgress.getState()[action]()
+      const expected = action === 'loseHeart' ? 10 : 11
+      for (const elapsed of [6000, 7000, HEART_REFILL_MS - 1]) {
+        clock.mockReturnValue(start + HEART_REFILL_MS + elapsed)
+        useProgress.getState().regenHearts()
+        expect(useProgress.getState().hearts).toBe(expected)
+        expect(useProgress.getState().heartsNow()).toBe(expected)
+        expect(useProgress.getState().heartsUpdatedAt).toBe(start + HEART_REFILL_MS)
+      }
+      clock.mockReturnValue(start + 2 * HEART_REFILL_MS)
+      useProgress.getState().regenHearts()
+      expect(useProgress.getState().hearts).toBe(expected + 1)
+    } finally {
+      clock.mockRestore()
+    }
   })
 
   it('запускает таймер восстановления только при потере из полного запаса', () => {

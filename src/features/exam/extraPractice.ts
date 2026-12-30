@@ -13,31 +13,6 @@ export const extraTopics = {
 }
 export type ExtraTopic = keyof typeof extraTopics
 
-// Match the spelling as well as the ID so a replaced entry never gets the old picture.
-const illustrations: Record<string, [string, string]> = {
-  noho: ['нохой', '🐕'],
-  morin: ['морин', '🐎'],
-  ger: ['гэр', '🏠'],
-  nom: ['ном', '📖'],
-  naran: ['наран', '☀️'],
-  modon: ['модон', '🌳'],
-  sai: ['сай', '🍵'],
-  usun: ['уһан', '💧'],
-  huen: ['һүн', '🥛'],
-  talha: ['хилээмэн', '🍞'],
-  zagahan: ['загаһан', '🐟'],
-  dabsan: ['дабһан', '🧂'],
-  halbaga: ['халбага', '🥄'],
-  uden: ['үүдэн', '🚪'],
-  sonho: ['сонхо', '🪟'],
-  oron: ['орон', '🛏️'],
-  ulaan: ['улаан', '🔴'],
-  shara: ['шара', '🟡'],
-  nogoon: ['ногоон', '🟢'],
-  khara: ['хара', '⚫'],
-  sagaan: ['сагаан', '⚪'],
-}
-
 export function extraQuestions(topic: ExtraTopic, seed: number, source: Course = course): Question[] {
   const rng = makeRng(seed)
   const words = source.lessons.flatMap((lesson) =>
@@ -62,10 +37,10 @@ export function extraQuestions(topic: ExtraTopic, seed: number, source: Course =
   }
   if (topic === 'pictures') {
     const illustrated = words.flatMap((entry) => {
-      const pair = illustrations[entry.word.id]
-      return pair && pair[0] === entry.word.bxr.toLowerCase() ? [{ ...entry, answer: pair[1] }] : []
+      const picture = entry.word.picture
+      return picture && picture.text === entry.word.bxr ? [{ ...entry, answer: picture.emoji }] : []
     })
-    if (illustrated.length < 3) return []
+    if (new Set(illustrated.map((entry) => entry.answer)).size < 3) return []
     return shuffle(illustrated, rng)
       .slice(0, 6)
       .map((entry) => ({

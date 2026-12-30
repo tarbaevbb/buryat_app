@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-/** Мок обязателен: `useCloudAuth` тянет за собой Supabase-клиент. */
+/** Мок обязателен: `authService` тянет за собой Supabase-клиент. */
 vi.mock('../lib/supabase', () => ({
   isCloudEnabled: false,
   supabase: null,
   signOut: () => Promise.resolve(),
 }))
 
-const { checkSessionOwner } = await import('./useCloudAuth')
+const { checkSessionOwner } = await import('../services/authService')
 const { useProgress } = await import('../store/progressStore')
 
 /**

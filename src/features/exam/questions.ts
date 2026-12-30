@@ -1,8 +1,9 @@
+import { canPracticeTyping } from '../../data/wordSettings'
 import { course } from '../../data/course'
 import { spellingMasks } from '../../data/exercises/spelling'
-import type { Unit, VocabItem } from '../../data/types'
+import type { Course, Unit, VocabItem } from '../../data/types'
 import { buildReverseSelect, buildSelect } from '../../data/exercises/select'
-import { normalize } from '../../lib/normalize'
+import { matchAnswer, normalize } from '../../lib/normalize'
 import { makeRng, shuffle } from '../../lib/rng'
 
 export interface Question {
@@ -17,9 +18,7 @@ export interface Question {
 }
 
 export function isCorrectAnswer(question: Question, input: string): boolean {
-  const value = normalize(input)
-  return normalize(question.answer) === value ||
-    (question.alternatives ?? []).some((answer) => normalize(answer) === value)
+  return !!matchAnswer(input, [question.answer, ...(question.alternatives ?? [])])
 }
 
 export function medal(percent: number) {
@@ -29,9 +28,9 @@ export function medal(percent: number) {
   return ''
 }
 
-function available(ids: string[]) {
+function available(ids: string[], source: Course = course) {
   return ids
-    .map((id) => course.vocab.get(id))
+    .map((id) => source.vocab.get(id))
     .filter((v): v is VocabItem => !!v && !v.needsReview && v.pos !== 'sound' && v.pos !== 'letter')
 }
 
@@ -90,21 +89,18 @@ const gaps = {
   endings: { pattern: /б(ши|та)?(?=[.?!]*$)/i, choices: ['б', 'бши', 'бта'] },
 }
 
-export function practicePool(topic: Topic, rng: () => number): Question[] {
+export function practicePool(topic: Topic, rng: () => number, source: Course = course): Question[] {
   const questions: Question[] = []
-  const words = available(course.lessons.flatMap((l) => l.newVocabIds))
+  const words = available(source.lessons.flatMap((l) => l.newVocabIds), source)
   for (const word of shuffle(words, rng)) {
-    const lessonId = course.lessons.find((l) => l.newVocabIds.includes(word.id))!.id
+    const lessonId = source.lessons.find((l) => l.newVocabIds.includes(word.id))!.id
     if (topic === 'typing') {
-      if (/^[а-яёүөһ]{2,10}$/i.test(word.bxr) && /[үөһ]/i.test(word.bxr)) {
+      if (canPracticeTyping(word)) {
         // Подсказка «семья» допускает и одно слово, и выражение «гэр бүлэ».
         const alternatives = words
           .filter((other) => other.id !== word.id && normalize(other.ru) === normalize(word.ru))
           .map((other) => other.bxr)
-        const tomorrow = course.sentences.get('u2_tomorrow')
-        if (word.id === 'ugloo' && tomorrow?.gapWord === word.bxr) {
-          alternatives.push(...(tomorrow.gapAlternatives ?? []))
-        }
+        alternatives.push(...(word.typingAlternatives ?? []))
         const hint = word.pos === 'num' ? 'Напишите полную форму числа вне счётного ряда.' : undefined
         questions.push({ word, lessonId, prompt: word.ru, hint, answer: word.bxr, alternatives })
       }

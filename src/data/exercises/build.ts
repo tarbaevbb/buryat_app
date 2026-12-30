@@ -66,8 +66,8 @@ export function buildSentenceTask(
   const group = choiceGroup(sentence)
   const extraPool = sentence.tags.includes('number')
     ? knownVocab.flatMap((v) => {
-        if (v.tags.includes('num1_10') && v.id !== 'arba') return [v.bxr.toLowerCase()]
-        if (v.tags.includes('num10_100') || v.id === 'arba') return [v.bxr]
+        if (v.tags.includes('num10_100')) return [v.bxr]
+        if (v.tags.includes('num1_10')) return [v.bxr.toLowerCase()]
         return []
       })
     : group

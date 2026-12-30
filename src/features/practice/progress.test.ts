@@ -31,3 +31,14 @@ it('проверяет краткую основу уһа и запрошенн�
     if (!water) expect(task.prompt).toContain('«-б»')
   }
 })
+
+it('сохраняет старый результат даже при первой загрузке уже отредактированного пояснения', () => {
+  const item = structuredClone(original.grammar![0])
+  const marks = item.tasks.map(() => 'correct')
+  const saved = { marks, best: marks.length, version: 2918288003 }
+  localStorage.setItem(account.progress + ':grammar-v1', JSON.stringify({ [item.id]: saved }))
+  item.tasks[0].explanation += ' Правка'
+  expect(readPractice(item).best).toBe(marks.length)
+  item.tasks[0].prompt += ' Изменённое задание'
+  expect(readPractice(item).best).toBeNull()
+})

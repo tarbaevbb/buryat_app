@@ -57,3 +57,22 @@ it('сравнивает три названия старшей сестры н�
     .toEqual(['Эгэшэ', 'Абгай', 'Абжаа'])
   expect(table.getByRole('row', { name: /Абжаа Старшая сестра .*Аге/ })).toBeTruthy()
 })
+
+it('читает заголовки из данных даже при другом ID карточки', () => {
+  const word = { ...course.vocab.get('usun')!, id: 'water' }
+  render(<WordCard word={word} />)
+  expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent))
+    .toEqual(['Словарная форма', 'Бурятский', 'Перевод'])
+})
+
+it('проверяет заголовки, соответствие картинки и варианты письменного ответа', () => {
+  const data = structuredClone(original)
+  const word = data.vocab.find((v) => v.id === 'usun')!
+  word.usageHeaders = ['Слово', 'Перевод']
+  word.picture!.text = 'Сай'
+  word.typingAlternatives = ['УҺАН!']
+  const errors = validate(data).join()
+  expect(errors).toContain('число заголовков')
+  expect(errors).toContain('проверьте картинку')
+  expect(errors).toContain('повторяется уһан')
+})

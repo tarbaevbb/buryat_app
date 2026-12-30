@@ -83,3 +83,19 @@ it('проверяет последнюю гласную в Боро и Боро
   expect(pool.some((q) => q.options?.includes('ө'))).toBe(false)
   expect(practicePool('letters', () => 0).some((q) => q.word.bxr === 'Мүнөө')).toBe(true)
 })
+
+it('читает альтернативы со словарной карточки независимо от ID и предложений', () => {
+  const copy = structuredClone(course)
+  copy.sentences.clear()
+  const word = copy.vocab.get('ugloo')!
+  word.id = 'tomorrow'
+  copy.vocab.delete('ugloo')
+  copy.vocab.set(word.id, word)
+  const lesson = copy.lessons.find((l) => l.newVocabIds.includes('ugloo'))!
+  lesson.newVocabIds = [word.id]
+  const task = () => practicePool('typing', () => 0, copy).find((q) => q.word.id === word.id)!
+  expect(isCorrectAnswer(task(), 'үглөө!')).toBe(true)
+  expect(isCorrectAnswer(task(), 'углоо')).toBe(false)
+  delete word.typingAlternatives
+  expect(isCorrectAnswer(task(), 'үглөө')).toBe(false)
+})

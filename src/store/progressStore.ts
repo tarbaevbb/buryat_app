@@ -12,6 +12,7 @@ import { dayKey, daysBetween } from '../lib/dates'
 import {
   MAX_HEARTS,
   computeHearts,
+  materializeHearts,
   currentWordStats,
   nextStreak,
   reviewXp,
@@ -228,10 +229,9 @@ export const useProgress = create<ProgressState>()(
 
       regenHearts: () => {
         const { hearts, heartsUpdatedAt } = get()
-        const now = Date.now()
-        const restored = computeHearts(hearts, heartsUpdatedAt, now)
-        if (restored !== hearts) {
-          set({ hearts: restored, heartsUpdatedAt: restored >= MAX_HEARTS ? now : heartsUpdatedAt })
+        const restored = materializeHearts(hearts, heartsUpdatedAt, Date.now())
+        if (restored.hearts !== hearts) {
+          set({ hearts: restored.hearts, heartsUpdatedAt: restored.at })
         }
       },
 
@@ -292,11 +292,11 @@ export const useProgress = create<ProgressState>()(
       loseHeart: () => {
         const now = Date.now()
         set((state) => {
-          const current = computeHearts(state.hearts, state.heartsUpdatedAt, now)
+          const current = materializeHearts(state.hearts, state.heartsUpdatedAt, now)
           return {
-            hearts: Math.max(0, current - 1),
+            hearts: Math.max(0, current.hearts - 1),
             // Если сердца были полными — с этого момента идёт восстановление.
-            heartsUpdatedAt: current >= MAX_HEARTS ? now : state.heartsUpdatedAt,
+            heartsUpdatedAt: current.at,
           }
         })
       },

@@ -359,3 +359,18 @@ it('передаёт выполненное обновление без изме
   expect(await flushProgress()).toBe(true)
   expect(useProgress.getState().lessons.intro6.material).toEqual(updated.material)
 })
+
+it('прерывает отправку старой очереди при сбросе между двумя наградами', async () => {
+  const result = { lessonId: 'intro1', score: 100, accuracy: 100, xp: 20 }
+  useProgress.getState().awardLesson(result, 'one')
+  useProgress.getState().awardLesson(result, 'two')
+  onAttempt = () => {
+    useProgress.getState().reset()
+    return 20
+  }
+  expect(await flushProgress()).toBe(true)
+  expect(calls.map((call) => call.fn)).toEqual([
+    'fn_sync_progress', 'fn_award_material', 'fn_reset_progress', 'fn_sync_progress',
+  ])
+  expect(useProgress.getState()).toMatchObject({ xp: 0, pendingLessons: [], lastAward: null })
+})
