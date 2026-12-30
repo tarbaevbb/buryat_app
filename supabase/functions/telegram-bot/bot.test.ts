@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { change, clock, due, examples, nextLesson, view, type Report, type Settings } from './bot.ts'
+import { buildExamples, change, clock, due, examples, nextLesson, view, type Report, type Settings } from './bot.ts'
 import content from '../../../src/data/content.json'
 
 const settings: Settings = {
@@ -43,6 +43,14 @@ describe('Telegram bot', () => {
     expect(change('time:26:45')).toBeUndefined()
     expect(change('zone:Europe/Moscow')).toEqual({zone:'Europe/Moscow'})
     expect(change('zone:unknown')).toBeUndefined()
+  })
+  it('показывает слово дня без флага проверки и скрывает пару, если проверяется любая её часть', () => {
+    const word = { id: 'ger', bxr: 'Гэр', ru: 'Дом' }
+    const example = { id: 'u1s1', bxr: 'Энэ гэр.', ru: 'Это дом.' }
+    expect(buildExamples({ vocab: [word], sentences: [example] })).toHaveLength(1)
+    expect(buildExamples({ vocab: [{ ...word, needsReview: false }], sentences: [example] })).toHaveLength(1)
+    expect(buildExamples({ vocab: [{ ...word, needsReview: true }], sentences: [example] })).toEqual([])
+    expect(buildExamples({ vocab: [word], sentences: [{ ...example, needsReview: true }] })).toEqual([])
   })
   it('прикладывает пример из курса и кнопку урока', () => {
     expect(examples.length).toBeGreaterThanOrEqual(7)

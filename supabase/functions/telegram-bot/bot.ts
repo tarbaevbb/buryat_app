@@ -90,8 +90,10 @@ export function nextLesson(done: string[]) {
   return lessons.find((l) => !done.includes(l.id))?.id
 }
 
-// Материал из курса. Пары без перевода, с needsReview или без урока не публикуем.
-export const examples = [
+// В проверенном курсе поле needsReview может отсутствовать во всех записях JSON.
+type CourseEntry = { id: string; bxr: string; ru: string; needsReview?: boolean }
+
+const dailyPairs = [
   ['гэр', 'u1s1'],
   ['морин', 'u1s2'],
   ['сагаан', 'u1s4'],
@@ -102,13 +104,21 @@ export const examples = [
   ['багша', 'u4s6'],
   ['сай', 'u5s1'],
   ['мяһан', 'u5s6'],
-].flatMap(([term, id]) => {
-  const v = content.vocab.find((v) => v.bxr.toLowerCase() === term && !v.needsReview)
-  const s = content.sentences.find((s) => s.id === id && !s.needsReview)
-  const l = v && lessons.find((l) => l.vocabIds.includes(v.id))
-  if (!v?.ru || !s?.ru || !l || !s.bxr.toLowerCase().includes(term)) return []
-  return [{ text: `Слово дня\n\n${v.bxr} — ${v.ru}\n\n${s.bxr}\n${s.ru}`, id: l.id }]
-})
+]
+
+export function buildExamples(
+  course: { vocab: CourseEntry[]; sentences: CourseEntry[] },
+) {
+  return dailyPairs.flatMap(([term, id]) => {
+    const v = course.vocab.find((v) => v.bxr.toLowerCase() === term && !v.needsReview)
+    const s = course.sentences.find((s) => s.id === id && !s.needsReview)
+    const l = v && lessons.find((l) => l.vocabIds.includes(v.id))
+    if (!v?.ru || !s?.ru || !l || !s.bxr.toLowerCase().includes(term)) return []
+    return [{ text: `Слово дня\n\n${v.bxr} — ${v.ru}\n\n${s.bxr}\n${s.ru}`, id: l.id }]
+  })
+}
+
+export const examples = buildExamples(content)
 
 export function milestone(r: Report) {
   const n = r.done.length
