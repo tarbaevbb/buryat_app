@@ -54,8 +54,8 @@ export default function App() {
     location.pathname.startsWith('/language-practice/')
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <div className="flex-1">
+    <div className={`flex flex-col ${location.pathname === '/' ? 'h-full' : 'min-h-dvh'}`}>
+      <div className="min-h-0 flex-1">
         <ButtonsPaused.Provider value={!!origin}>
           {/* Карте нужен исходный тип навигации REPLACE для возврата к пройденному уроку. */}
           <Routes location={location.pathname === '/' ? undefined : location}>

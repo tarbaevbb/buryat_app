@@ -71,16 +71,19 @@ it('открывает повторение из кнопки Telegram Web App',
 })
 
 it('после завершения прерванного урока возвращает карту к его кнопке', () => {
-  const original = HTMLElement.prototype.scrollIntoView
-  const scroll = vi.fn()
-  HTMLElement.prototype.scrollIntoView = scroll
+  // В jsdom нет раскладки. Задаём размеры карты и положение нужного урока.
+  const height = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600)
+  const nodeHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100)
+  const top = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.querySelector('[aria-label^="Урок 1: Семья"]') ? 4200 : 0
+  })
   useProgress.getState().clearLocal()
   try {
     renderAt('/lesson/u4l1')
     fireEvent.click(screen.getByText('Запомнил'))
     fireEvent.click(screen.getByLabelText('Выйти из урока'))
     fireEvent.click(screen.getByText('Выйти'))
-    expect(scroll).not.toHaveBeenCalled()
+    expect(screen.getByRole('main').scrollTop).toBe(0)
 
     fireEvent.click(screen.getByText('Продолжить урок →'))
     fireEvent.click(screen.getByText('Продолжить'))
@@ -93,11 +96,11 @@ it('после завершения прерванного урока возвр
     })
     fireEvent.click(screen.getByText('Продолжить'))
     expect(screen.queryByText('Продолжить урок →')).toBeNull()
-    const lesson = screen.getByLabelText(/Урок 1: Семья/)
-    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }))
-    expect((scroll.mock.contexts[0] as HTMLElement).contains(lesson)).toBe(true)
+    expect(screen.getByRole('main').scrollTop).toBe(3950)
   } finally {
-    HTMLElement.prototype.scrollIntoView = original
+    top.mockRestore()
+    nodeHeight.mockRestore()
+    height.mockRestore()
     cleanup()
     useProgress.getState().clearLocal()
   }

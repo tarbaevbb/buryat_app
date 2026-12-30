@@ -26,9 +26,14 @@ export function LearnPathScreen() {
   const { state } = useLocation()
   // Не повторяем автопрокрутку при перезагрузке и возврате по истории браузера.
   const completedId = useNavigationType() === 'REPLACE' ? state?.completedLessonId : undefined
+  const path = useRef<HTMLElement>(null)
   const completedNode = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    completedNode.current?.scrollIntoView?.({ block: 'center' })
+    const list = path.current
+    const node = completedNode.current
+    if (!list || !node) return
+    // Прокручиваем саму карту, чтобы сброс позиции окна WebView не сдвинул урок.
+    list.scrollTop = node.offsetTop - (list.clientHeight - node.offsetHeight) / 2
   }, [completedId])
 
   const today = useToday()
@@ -44,10 +49,10 @@ export function LearnPathScreen() {
   const firstUnfinished = course.lessons.find((lesson) => !lessons[lesson.id])?.id
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex h-full flex-col">
       <TopBar showXp />
 
-      <main className="flex-1 px-4 pb-8">
+      <main ref={path} className="relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-8">
         <div className="mb-5">
           <Hearts />
         </div>
