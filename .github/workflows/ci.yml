@@ -149,6 +149,8 @@ jobs:
   backend:
     name: Supabase
     needs: ci-ok
+    outputs:
+      release: ${{ steps.guard.outputs.release }}
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -171,14 +173,25 @@ jobs:
         with:
           version: 3.8.0
 
-      - name: Защита от повторного выпуска устаревшего коммита
+      - name: Сверить коммит выпуска с main
+        id: guard
+        shell: bash
         run: |
-          head=$(git ls-remote origin refs/heads/main | cut -f1)
-          if [[ "$head" != "$GITHUB_SHA" ]]; then
-            echo "::error::Для выпуска выберите текущий коммит main"
+          head=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ ! "$head" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Не удалось определить текущий коммит main"
             exit 1
           fi
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo "release=current" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=superseded" >> "$GITHUB_OUTPUT"
+            echo "::notice::В main уже $head. Пропускаем выпуск $GITHUB_SHA."
+            echo "Выпуск пропущен. Текущий коммит main — $head." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Проверить доступ к Supabase
+        if: steps.guard.outputs.release == 'current'
         run: |
           if [[ -z "$SUPABASE_ACCESS_TOKEN" || -z "$SUPABASE_PROJECT_ID" ]]; then
             echo "::error::Для автоматического деплоя проверьте SUPABASE_ACCESS_TOKEN и SUPABASE_PROJECT_ID в GitHub Actions."
@@ -186,39 +199,49 @@ jobs:
           fi
 
       - name: Связать проект
+        if: steps.guard.outputs.release == 'current'
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --yes
 
       - name: Показать ожидающие миграции
+        if: steps.guard.outputs.release == 'current'
         run: supabase migration list --remote
 
       - name: План миграций
+        if: steps.guard.outputs.release == 'current'
         run: supabase db push --remote --dry-run --yes
 
       - name: Применить миграции
+        if: steps.guard.outputs.release == 'current'
         run: supabase db push --remote --yes
 
       - name: Сверить рабочий каталог уроков с клиентом
+        if: steps.guard.outputs.release == 'current'
         run: |
           node scripts/check-catalog.mjs > "$RUNNER_TEMP/catalog.sql"
           supabase db query --remote --yes --file "$RUNNER_TEMP/catalog.sql"
 
       - name: Оповещения о релизах
+        if: steps.guard.outputs.release == 'current'
         run: supabase functions deploy release-notify --no-verify-jwt --use-api --yes
 
       # Функция вызывается до авторизации, поэтому verify_jwt = false
       # (задано в supabase/config.toml и подтверждено флагом).
       - name: Задеплоить Edge Function
+        if: steps.guard.outputs.release == 'current'
         run: supabase functions deploy telegram-auth --no-verify-jwt --use-api --yes
 
       - name: Опубликовать Telegram-бота
+        if: steps.guard.outputs.release == 'current'
         run: supabase functions deploy telegram-bot --no-verify-jwt --use-api --yes
 
       - name: Опубликовать приглашения редакторов
+        if: steps.guard.outputs.release == 'current'
         run: supabase functions deploy editor-invite --no-verify-jwt --use-api --yes
 
   pages:
     name: GitHub Pages
     needs: backend
+    if: needs.backend.outputs.release == 'current'
     permissions:
       contents: read
       pages: write
@@ -271,7 +294,10 @@ jobs:
   notify:
     name: Уведомление в Telegram
     needs: [workflow, lint, test, build, deno, migrations, secrets, codeql, backend, pages, smoke]
-    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'tarbaevbb/buryat_app'
+    if: >-
+      always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      github.repository == 'tarbaevbb/buryat_app' &&
+      !(needs.backend.result == 'success' && needs.backend.outputs.release == 'superseded')
     permissions:
       contents: read
       id-token: write
