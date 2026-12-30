@@ -237,7 +237,15 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
               {bank === 'sentences' && !('pos' in v) && !v.ruDistractors &&
                 field('Слово для ввода вместо сборки · как во фразе, без знаков препинания', v.gapWord ?? '', (value) => {
                   if (value) v.gapWord = value
-                  else delete v.gapWord
+                  else {
+                    delete v.gapWord
+                    delete v.gapAlternatives
+                  }
+                })}
+              {bank === 'sentences' && !('pos' in v) && v.gapWord &&
+                field('Другие верные ответы для этого пропуска · через |', v.gapAlternatives?.join('|') ?? '', (value) => {
+                  if (value) v.gapAlternatives = value.split('|').map((word) => word.trim())
+                  else delete v.gapAlternatives
                 })}
               {bank === 'sentences' && !('pos' in v) && !v.gapWord &&
                 field('Выбор перевода · 2–3 неверных варианта через |', v.ruDistractors?.join('|') ?? '', (value) => {

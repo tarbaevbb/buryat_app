@@ -35,6 +35,8 @@ export interface VocabItem extends TeachingNotes {
 export interface SentenceItem extends TeachingNotes {
   /** Слово для письменного восстановления вместо сборки из плиток. */
   gapWord?: string
+  /** Другие допустимые слова только для этого пропуска. */
+  gapAlternatives?: string[]
   /** Варианты для выбора перевода вместо сборки. Верный ответ берётся из ru. */
   ruDistractors?: string[]
   id: string

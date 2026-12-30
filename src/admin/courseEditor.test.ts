@@ -144,3 +144,17 @@ it('проверяет, что пропуск обозначает одно це
   sentence.bxr = 'Һайн Һайн'
   expect(validate(data).join()).toContain('Для пропуска')
 })
+
+it('принимает дополнительные ответы только для пропуска и без повторов', () => {
+  const data = structuredClone(original)
+  const sentence = data.sentences.find((s) => s.id === 'u2_tomorrow')!
+  expect(sentence.gapAlternatives).toEqual(['Үглөө'])
+  expect(validate(data)).toEqual([])
+  sentence.gapAlternatives = ['үглөөдэр']
+  expect(validate(data).join()).toContain('повторяется')
+  sentence.gapAlternatives = ['Үглөө ямар']
+  expect(validate(data).join()).toContain('gapAlternatives')
+  sentence.gapAlternatives = ['Үглөө']
+  delete sentence.gapWord
+  expect(validate(data).join()).toContain('укажите слово для пропуска')
+})

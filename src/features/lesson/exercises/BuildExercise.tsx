@@ -35,6 +35,9 @@ function WriteWord({
   const [typed, setTyped] = useState(draft?.typed ?? '')
   const [tried, setTried] = useState(draft?.tried)
   const answer = normalize(typed)
+  const words = [gap.word, ...(sentence?.gapAlternatives ?? [])]
+  const matched = words.find((word) => normalize(word) === answer)
+  const blocked = !answer || (answer === tried && !matched)
 
   function edit(value: string) {
     setTyped(value)
@@ -55,9 +58,9 @@ function WriteWord({
   }
 
   function check() {
-    if (checked || !answer || answer === tried) return
+    if (checked || blocked) return
     primeFeedback()
-    if (answer === normalize(gap.word)) {
+    if (matched) {
       feedback('correct')
       onCorrect()
     } else {
@@ -73,7 +76,7 @@ function WriteWord({
       <h2 className="mb-4 text-xl font-black">Впишите пропущенное слово</h2>
       <div className="mb-4 rounded-2xl bg-tg-secondary-bg p-4">
         <p lang="bxr" className="text-2xl font-black">
-          {checked ? exercise.answer : gap.prompt}
+          {checked ? gap.prompt.replace('___', matched ?? gap.word) : gap.prompt}
         </p>
         <p className="mt-1">{exercise.prompt}</p>
       </div>
@@ -118,7 +121,7 @@ function WriteWord({
           </div>
           <button
             type="submit"
-            disabled={!answer || answer === tried}
+            disabled={blocked}
             className="btn-3d w-full bg-brand py-3.5 text-white"
           >
             Проверить
@@ -126,7 +129,7 @@ function WriteWord({
           {tried && (
             <div role="status" className="rounded-xl bg-sky/10 p-3">
               <p>
-                Впишите «{gap.word}». {exercise.answer}
+                Впишите «{words.join('» или «')}». {exercise.answer}
               </p>
               <p className="mt-1 text-sm">{sentence?.explanation}</p>
             </div>

@@ -8,6 +8,7 @@ import { normalize } from '../lib/normalize'
 import { gapPrompt } from '../data/exercises/build'
 
 const id = z.string().regex(/^[a-z0-9_]+$/)
+const gapWordSchema = z.string().max(64).regex(/^[а-яёүөһ]+$/i)
 const text = z.string().refine((value) => value.trim().length > 0)
 const entry = {
   explanation: z.string().max(500).optional(),
@@ -104,7 +105,8 @@ const schema = z.strictObject({
   ),
   sentences: z.array(z.strictObject({
     ...entry,
-    gapWord: z.string().regex(/^[а-яёүөһ]+$/i).optional(),
+    gapWord: gapWordSchema.optional(),
+    gapAlternatives: z.array(gapWordSchema).min(1).optional(),
     ruDistractors: z.array(text).min(2).max(3).optional(),
   })),
 })
@@ -183,13 +185,17 @@ export function validate(input: unknown, previous?: Content) {
       errors.push(item.id + ' · После изменения текста замените или уберите запись.')
   }
   const learned = new Set<string>()
-  for (const { id, bxr, ru, gapWord, ruDistractors } of data.sentences) {
+  for (const { id, bxr, ru, gapWord, gapAlternatives, ruDistractors } of data.sentences) {
     if (ruDistractors) {
       if (gapWord) errors.push(id + ' · Выберите один формат задания — пропуск или выбор перевода.')
       unique([ru, ...ruDistractors].map(normalize), id)
     }
     if (gapWord && !gapPrompt(bxr, gapWord))
       errors.push(id + ' · Для пропуска выберите одно слово, которое встречается во фразе ровно один раз.')
+    if (gapAlternatives) {
+      if (!gapWord) errors.push(id + ' · Для дополнительных ответов укажите слово для пропуска.')
+      else unique([gapWord, ...gapAlternatives].map(normalize), id)
+    }
   }
   for (const u of data.units) {
     if (

@@ -211,6 +211,36 @@ it('в повторении сохраняет ввод, различает с �
   expect(screen.getByText('Һонин юун бэ?')).toBeTruthy()
 })
 
+it.each([
+  [' ҮГЛӨӨ ', 'Үглөө'],
+  ['үглөөдэр', 'Үглөөдэр'],
+])('засчитывает «%s» в вопросе о завтрашнем дне и сохраняет выбранную форму', (value, word) => {
+  const open = () => render(<LessonScreen lessonId="u2l5" onExit={vi.fn()} />)
+  open()
+  const session = useSession.getState()
+  const index = session.exercises.findIndex((task) => task.id === 'build:u2_tomorrow')
+  expect(index).toBeGreaterThanOrEqual(0)
+  act(() => {
+    for (const task of session.exercises.slice(0, index)) {
+      session.submitCorrect([task.id])
+      session.next()
+    }
+  })
+  const submit = (text: string) => {
+    fireEvent.change(screen.getByLabelText('Пропущенное слово'), { target: { value: text } })
+    fireEvent.click(screen.getByText('Проверить'))
+  }
+  submit('Мүнөөдэр')
+  expect(screen.getByText(/Впишите «Үглөөдэр» или «Үглөө»/)).toBeTruthy()
+  submit(value)
+  expect(useSession.getState()).toMatchObject({ phase: 'checked', mistakes: 1 })
+  expect(screen.getByText(word + ' ямар гараг бэ?')).toBeTruthy()
+  cleanup()
+  open()
+  fireEvent.click(screen.getByText('Продолжить'))
+  expect(screen.getByText(word + ' ямар гараг бэ?')).toBeTruthy()
+})
+
 it.each(['Баярлаа', 'Һайн даа'])('засчитывает «%s» за перевод и в ситуации благодарности', (answer) => {
   render(<LessonScreen lessonId="intro1" onExit={vi.fn()} />)
   const session = useSession.getState()
