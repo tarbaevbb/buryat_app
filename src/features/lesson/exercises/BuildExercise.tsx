@@ -1,3 +1,4 @@
+import { GrammarLinks } from '../../grammar/GrammarLinks'
 import { Pronunciation } from '../../../components/Pronunciation'
 import type { AnswerProps } from '../checkpoint'
 import { Material } from '../material'
@@ -132,6 +133,7 @@ function WriteWord({
           )}
         </form>
       )}
+      <GrammarLinks sentenceId={exercise.sentenceId} />
     </div>
   )
 }
@@ -246,6 +248,7 @@ function BuildTiles({ exercise, checked, onWrong, onCorrect, draft, onDraft }: P
           {exercise.answer} {material.sentences.get(exercise.sentenceId)?.explanation}
         </p>
       )}
+      <GrammarLinks sentenceId={exercise.sentenceId} />
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { GrammarLinks } from '../../grammar/GrammarLinks'
 import { HourClock } from './HourClock'
 import { Pronunciation } from '../../../components/Pronunciation'
 import type { AnswerProps } from '../checkpoint'
@@ -166,6 +167,7 @@ export function SelectExerciseView({ exercise, checked, onWrong, onCorrect, draf
           )}
         </p>
       )}
+      <GrammarLinks vocabId={exercise.sentenceId ? undefined : exercise.vocabId} sentenceId={exercise.sentenceId} />
     </div>
   )
 }

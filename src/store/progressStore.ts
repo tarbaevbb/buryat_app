@@ -2,7 +2,7 @@ import { getLesson } from '../data/course'
 import { addWords, completedWords } from '../data/courseUpdates'
 import { clearCheckpoint } from '../features/lesson/checkpoint'
 import { clearFavorites } from '../lib/favorites'
-import { clearWorkshops } from '../features/workshops/progress'
+import { clearPracticeResults } from '../features/practice/progress'
 import { clearExamResults } from '../features/exam/records'
 import { answerWord } from '../lib/wordSchedule'
 import { create } from 'zustand'
@@ -26,7 +26,7 @@ function clearLocalExtras() {
   clearCheckpoint()
   clearFavorites()
   clearExamResults()
-  clearWorkshops()
+  clearPracticeResults()
 }
 
 export interface AnswerCounters {

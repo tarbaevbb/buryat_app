@@ -2,6 +2,7 @@ import { sceneAnswers } from '../data/scenes'
 import { voiceName } from '../lib/recording'
 import { z } from 'zod'
 import { buildCourse, type Content } from '../data/course'
+import type { WorkshopTask } from '../data/types'
 import { generateExercises, exerciseVocabIds } from '../data/exercises'
 import { normalize } from '../lib/normalize'
 import { gapPrompt } from '../data/exercises/build'
@@ -36,6 +37,28 @@ const lesson = z.strictObject({
   exerciseKinds: z.array(z.enum(['select', 'match', 'build'])).optional(),
 })
 const workshopLine = z.strictObject({ bxr: text, ru: text })
+const practiceTask = z.strictObject({
+  kind: z.enum(['choice', 'input']),
+  prompt: text,
+  options: z.array(text).optional(),
+  answers: z.array(text),
+  explanation: text,
+})
+const grammar = z.strictObject({
+  id,
+  topic: text.optional(),
+  title: text,
+  goal: text,
+  source: text,
+  sections: z.array(z.strictObject({
+    title: text,
+    text,
+    examples: z.array(workshopLine).min(1),
+  })).min(1),
+  tasks: z.array(practiceTask).min(1),
+  vocabIds: z.array(id),
+  sentenceIds: z.array(id),
+})
 const workshop = z.strictObject({
   unitId: id,
   title: text,
@@ -44,16 +67,13 @@ const workshop = z.strictObject({
   source: text,
   examples: z.array(workshopLine).min(1),
   dialogue: z.array(workshopLine).min(2),
-  tasks: z.array(z.strictObject({
+  tasks: z.array(practiceTask.extend({
     kind: z.enum(['choice', 'input', 'self']),
-    prompt: text,
-    options: z.array(text).optional(),
-    answers: z.array(text),
-    explanation: text,
   })).min(1),
 })
 const schema = z.strictObject({
   workshops: z.array(workshop).optional(),
+  grammar: z.array(grammar).optional(),
   units: z
     .array(
       z.strictObject({
@@ -108,6 +128,7 @@ export function validate(input: unknown, previous?: Content) {
     ['Уроки', lessons, previous?.units.flatMap((u) => u.lessons)],
     ['Словарь', data.vocab, previous?.vocab],
     ['Предложения', data.sentences, previous?.sentences],
+    ['Грамматика', data.grammar ?? [], previous?.grammar],
     ['Практикумы', data.workshops?.map((w) => ({ id: w.unitId })) ?? [],
       previous?.workshops?.map((w) => ({ id: w.unitId }))],
   ] as const) {
@@ -116,15 +137,15 @@ export function validate(input: unknown, previous?: Content) {
     for (const item of old ?? [])
       if (!ids.includes(item.id)) errors.push(name + ': нельзя удалить опубликованный ID ' + item.id)
   }
-  for (const w of data.workshops ?? []) {
-    if (!data.units.some((u) => u.id === w.unitId))
-      errors.push('Практикум «' + w.title + '» · нет раздела ' + w.unitId)
-    for (const [i, task] of w.tasks.entries()) {
-      const name = 'Практикум «' + w.title + '» · задание ' + (i + 1)
+  function checkTasks(label: string, tasks: WorkshopTask[]) {
+    for (const [i, task] of tasks.entries()) {
+      const name = label + ' · задание ' + (i + 1)
       if (!task.answers.length) errors.push(name + ' · укажите правильный ответ')
       if (task.kind === 'choice') {
         const options = task.options ?? []
-        unique(options.map(normalize), name)
+        const normalized = options.map(normalize)
+        unique(normalized, name)
+        if (normalized.includes('')) errors.push(name + ' · варианты не могут состоять только из знаков препинания')
         unique(task.answers, name)
         if (options.length < 2 || task.answers.some((answer) => !options.includes(answer)))
           errors.push(name + ' · проверьте варианты и отмеченные ответы')
@@ -141,6 +162,21 @@ export function validate(input: unknown, previous?: Content) {
         }
       }
     }
+  }
+  for (const w of data.workshops ?? []) {
+    if (!data.units.some((u) => u.id === w.unitId))
+      errors.push('Практикум «' + w.title + '» · нет раздела ' + w.unitId)
+    checkTasks('Практикум «' + w.title + '»', w.tasks)
+  }
+  for (const rule of data.grammar ?? []) {
+    const label = 'Грамматика «' + rule.title + '»'
+    unique(rule.vocabIds, label)
+    unique(rule.sentenceIds, label)
+    for (const key of rule.vocabIds)
+      if (!course.vocab.has(key)) errors.push(label + ' · нет слова ' + key)
+    for (const key of rule.sentenceIds)
+      if (!course.sentences.has(key)) errors.push(label + ' · нет предложения ' + key)
+    checkTasks(label, rule.tasks)
   }
   for (const item of [...data.vocab, ...data.sentences]) {
     if (item.recording && item.recording.text !== item.bxr)

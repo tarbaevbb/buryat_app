@@ -4,6 +4,11 @@ export function courseImpact(before: Content, after: Content) {
   const previous = buildCourse(before)
   const current = buildCourse(after)
   const notices: string[] = []
+  for (const rule of after.grammar ?? []) {
+    const old = before.grammar?.find((item) => item.id === rule.id)
+    if (old && JSON.stringify(rule.tasks) !== JSON.stringify(old.tasks))
+      notices.push('Грамматика · «' + rule.title + '». После публикации изменённых заданий результат этого урока будет сброшен.')
+  }
   for (const [index, lesson] of current.lessons.entries()) {
     const oldIndex = previous.lessons.findIndex((l) => l.id === lesson.id)
     const old = previous.lessons[oldIndex]

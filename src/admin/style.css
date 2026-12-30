@@ -376,3 +376,27 @@ body {
 .editor-users fieldset {
   min-width: 0;
 }
+
+.editor .grammar-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.editor .grammar-links label {
+  cursor: pointer;
+  padding: 10px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.editor .grammar-links label:hover {
+  background: #f1f6fa;
+}
+.editor .grammar-links label:has(:checked) {
+  background: #e0f6f0;
+  color: #075949;
+}
+.editor .grammar-links small {
+  margin: 2px 0 0 20px;
+}

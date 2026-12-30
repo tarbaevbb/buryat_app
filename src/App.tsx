@@ -1,5 +1,7 @@
 import { UpdatedExercisesScreen } from './screens/UpdatedExercisesScreen'
 import { NewWordsScreen } from './screens/NewWordsScreen'
+import { GrammarScreen } from './screens/GrammarScreen'
+import { ButtonsPaused } from './telegram/hooks'
 import { WorkshopScreen } from './screens/WorkshopScreen'
 import { ExamScreen, LanguagePracticeScreen } from './screens/ExamScreen'
 import { useEffect, useRef } from 'react'
@@ -16,7 +18,10 @@ import { getLesson } from './data/course'
 import { startParam, tgUser } from './telegram/init'
 
 export default function App() {
-  const location = useLocation()
+  const current = useLocation()
+  // Оставляем исходный маршрут смонтированным при переходе по ссылке с карточки.
+  const origin = current.pathname.startsWith('/grammar/') && current.state?.grammarOrigin
+  const location = origin || current
   const navigate = useNavigate()
   const setDisplayName = useProgress((s) => s.setDisplayName)
   const displayName = useProgress((s) => s.displayName)
@@ -39,6 +44,8 @@ export default function App() {
   }, [navigate])
 
   const inLesson =
+    location.pathname === '/grammar' ||
+    location.pathname.startsWith('/grammar/') ||
     location.pathname.startsWith('/lesson/') ||
     location.pathname.startsWith('/exam/') ||
     location.pathname === '/new-words' ||
@@ -49,21 +56,30 @@ export default function App() {
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="flex-1">
-        <Routes>
-          <Route path="/" element={<LearnPathScreen />} />
-          <Route path="/lesson/:lessonId" element={<LessonRoute />} />
-          <Route path="/exam/:unitId" element={<ExamScreen />} />
-          <Route path="/updated-exercises" element={<UpdatedExercisesScreen />} />
-          <Route path="/new-words" element={<NewWordsScreen key={location.key} />} />
-          <Route path="/language-practice" element={<LanguagePracticeScreen />} />
-          <Route path="/language-practice/workshops/:unitId?" element={<WorkshopScreen />} />
-          <Route path="/review" element={<ReviewScreen />} />
-          <Route path="/leaderboard" element={<LeaderboardScreen />} />
-          <Route path="/profile" element={<ProfileScreen />} />
-          <Route path="/profile/known-words" element={<WordListScreen kind="known" />} />
-          <Route path="/profile/weak-words" element={<WordListScreen kind="weak" />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <ButtonsPaused.Provider value={!!origin}>
+          {/* Карте нужен исходный тип навигации REPLACE для возврата к пройденному уроку. */}
+          <Routes location={location.pathname === '/' ? undefined : location}>
+            <Route path="/grammar/:ruleId?" element={<GrammarScreen />} />
+            <Route path="/" element={<LearnPathScreen />} />
+            <Route path="/lesson/:lessonId" element={<LessonRoute />} />
+            <Route path="/exam/:unitId" element={<ExamScreen />} />
+            <Route path="/updated-exercises" element={<UpdatedExercisesScreen />} />
+            <Route path="/new-words" element={<NewWordsScreen key={location.key} />} />
+            <Route path="/language-practice" element={<LanguagePracticeScreen />} />
+            <Route path="/language-practice/workshops/:unitId?" element={<WorkshopScreen />} />
+            <Route path="/review" element={<ReviewScreen />} />
+            <Route path="/leaderboard" element={<LeaderboardScreen />} />
+            <Route path="/profile" element={<ProfileScreen />} />
+            <Route path="/profile/known-words" element={<WordListScreen kind="known" />} />
+            <Route path="/profile/weak-words" element={<WordListScreen kind="weak" />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ButtonsPaused.Provider>
+        {origin && (
+          <Routes>
+            <Route path="/grammar/:ruleId" element={<GrammarScreen overlay />} />
+          </Routes>
+        )}
       </div>
       {!inLesson && <BottomNav />}
     </div>

@@ -12,6 +12,7 @@ import { validate } from './validate'
 import { Preview } from './Preview'
 import { Import } from './Import'
 import { WorkshopEditor } from './WorkshopEditor'
+import { GrammarEditor, CardRules } from './GrammarEditor'
 
 export interface Snapshot {
   data: Content
@@ -49,10 +50,14 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
   const draftKey = (snapshot: Snapshot) =>
     workspace ? `cloud:${workspace.email} · ${workspace.roleLabel}:${key(snapshot)}` : key(snapshot)
   const [base, setBase] = useState(initial)
-  const [draft, setDraft] = useState<Content>(
-    () => JSON.parse(storage.getItem(draftKey(initial)) ?? 'null') ?? initial.data,
-  )
+  const [draft, setDraft] = useState<Content>(() => {
+    const saved: Content | null = JSON.parse(storage.getItem(draftKey(initial)) ?? 'null')
+    // Старый черновик той же ревизии может ещё не содержать раздела грамматики.
+    if (saved && !saved.grammar && initial.data.grammar) saved.grammar = initial.data.grammar
+    return saved ?? initial.data
+  })
   const [active, setActive] = useState(draft.units[0].lessons[0].id)
+  const [ruleId, setRuleId] = useState(draft.grammar?.[0]?.id)
   const [view, show] = useState('Урок')
   const [query, search] = useState('')
   const [notice, tell] = useState('')
@@ -250,6 +255,9 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
                   commit()
                 }}
               />
+              {!!data.grammar?.length && (
+                <CardRules rules={data.grammar} bank={bank} entryId={v.id} commit={commit} />
+              )}
               {word && (
                 <details>
                   <summary>
@@ -458,7 +466,7 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
       </aside>
       <main>
         <header className="line">
-          {['Урок', 'Практикум', 'Словарь', 'Предложения', 'На проверке', 'Импорт'].map((tab) => (
+          {['Урок', 'Практикум', 'Грамматика', 'Словарь', 'Предложения', 'На проверке', 'Импорт'].map((tab) => (
             <button
               key={tab}
               className={view === tab ? 'active' : ''}
@@ -492,7 +500,7 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
         {view !== 'Сообщения' && view !== 'Аналитика' && view !== 'Пользователи' && notice && (
           <p role="status">{notice}</p>
         )}
-        {view !== 'Сообщения' && view !== 'Аналитика' && view !== 'Пользователи' && view !== 'Практикум' && (
+        {!['Сообщения', 'Аналитика', 'Пользователи', 'Практикум', 'Грамматика'].includes(view) && (
           <p>
             {unit.title} / {l.title}
           </p>
@@ -557,6 +565,15 @@ export function Editor({ initial, workspace }: { initial: Snapshot; workspace?: 
               </button>
             </div>
           </section>
+        ) : view === 'Грамматика' ? (
+          <GrammarEditor
+            data={data}
+            base={base.data}
+            published={workspace ? original.grammar : undefined}
+            selectedId={ruleId}
+            select={setRuleId}
+            commit={commit}
+          />
         ) : view === 'Практикум' ? (
           <WorkshopEditor
             key={unit.id}

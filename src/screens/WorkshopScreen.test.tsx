@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
 import { course, original } from '../data/course'
-import { isAccepted, readWorkshop } from '../features/workshops/progress'
+import { isAccepted, readPractice } from '../features/practice/progress'
 import { useProgress } from '../store/progressStore'
 
 const list = original.workshops!
@@ -71,17 +71,17 @@ it('открывает все темы, продолжает с места ос�
     }
     click(i === 9 ? 'К результатам' : 'Дальше')
   }
-  expect(readWorkshop(intro).best).toBe(9)
+  expect(readPractice(intro).best).toBe(9)
   click(/Повторить сложные/)
   click(intro.tasks[0].answers[0])
   click('Проверить')
   click('К результатам')
-  expect(readWorkshop(intro).best).toBe(10)
-  expect(readWorkshop({ ...intro, tasks: intro.tasks.slice().reverse() }).best).toBeNull()
+  expect(readPractice(intro).best).toBe(10)
+  expect(readPractice({ ...intro, tasks: intro.tasks.slice().reverse() }).best).toBeNull()
   expect(useProgress.getState()).toBe(before)
   cleanup()
   useProgress.getState().clearLocal()
-  expect(readWorkshop(intro).best).toBeNull()
+  expect(readPractice(intro).best).toBeNull()
 })
 
 it.each(list)('проходит «$title» от начала до конца', (workshop) => {
@@ -104,5 +104,5 @@ it.each(list)('проходит «$title» от начала до конца', (
     }
     click(i === workshop.tasks.length - 1 ? 'К результатам' : 'Дальше')
   })
-  expect(readWorkshop(workshop).best).toBe(workshop.tasks.length)
+  expect(readPractice(workshop).best).toBe(workshop.tasks.length)
 })

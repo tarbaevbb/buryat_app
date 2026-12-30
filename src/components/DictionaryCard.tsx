@@ -1,3 +1,4 @@
+import { GrammarLinks } from '../features/grammar/GrammarLinks'
 import { Link } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
 import { sceneAnswers } from '../data/scenes'
@@ -34,6 +35,7 @@ export function DictionaryCard({ word, stat, review }: { word: VocabItem; stat: 
         <span className="font-bold">{partsOfSpeech[word.pos]}</span>
         <Pronunciation kind="word" id={word.id} text={word.bxr} />
       </div>
+      <GrammarLinks vocabId={word.id} />
       {word.note && <p className="break-words">{word.note}</p>}
       {examples.map((example) => (
         <div key={example.id} className="rounded-xl bg-tg-secondary-bg p-3">

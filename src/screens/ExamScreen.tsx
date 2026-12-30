@@ -1,3 +1,4 @@
+import { GrammarLinks } from '../features/grammar/GrammarLinks'
 import { extraTopics, extraQuestions, type ExtraTopic } from '../features/exam/extraPractice'
 import { CourseReport } from '../components/CourseReport'
 import { Pronunciation } from '../components/Pronunciation'
@@ -245,6 +246,13 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
                 ? 'К результатам'
                 : 'Дальше'}
           </Button>
+          {topic && (
+            <GrammarLinks
+              ruleId={topic === 'harmony' ? 'harmony' : topic === 'length' ? 'vowels' : undefined}
+              vocabId={question.sentence ? undefined : question.word.id}
+              sentenceId={question.sentence ? question.word.id : undefined}
+            />
+          )}
           <CourseReport
             key={answers.length}
             lesson={question.lessonId}

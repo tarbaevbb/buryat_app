@@ -28,7 +28,8 @@ export function addUnit(data: Content) {
   return unit
 }
 export type Bank = 'vocab' | 'sentences'
-export const ids = (l: LessonSpec, bank: Bank) => (bank === 'vocab' ? l.vocabIds : l.sentenceIds)
+export const ids = (l: Pick<LessonSpec, 'vocabIds' | 'sentenceIds'>, bank: Bank) =>
+  bank === 'vocab' ? l.vocabIds : l.sentenceIds
 export function parseTable(source: string) {
   const result = Papa.parse<string[]>(source.trim().replace(/^\uFEFF/, ''), {
     skipEmptyLines: 'greedy',
@@ -79,5 +80,6 @@ export function changes(base: Content, data: Content) {
   compare(base.sentences, data.sentences, 'Предложение')
   const workshops = (d: Content) => (d.workshops ?? []).map((w) => ({ ...w, id: w.unitId }))
   compare(workshops(base), workshops(data), 'Практикум')
+  compare(base.grammar ?? [], data.grammar ?? [], 'Грамматика')
   return lines
 }

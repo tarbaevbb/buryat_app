@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, GraduationCap, Languages } from 'lucide-react'
+import { BookOpen, BookOpenText, ChevronRight, GraduationCap, Languages } from 'lucide-react'
 import { DailyGoal } from '../components/DailyGoal'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { updatedLessons } from '../data/updatedExercises'
@@ -106,6 +106,21 @@ export function LearnPathScreen() {
           </span>
           <ChevronRight size={18} className="shrink-0 text-tg-hint" aria-hidden />
         </button>
+
+        {!!original.grammar?.length && (
+          <button
+            type="button"
+            onClick={() => navigate('/grammar')}
+            className="mb-5 flex w-full items-center gap-3 rounded-2xl border-2 border-tg-secondary-bg px-4 py-3 text-left"
+          >
+            <BookOpenText className="shrink-0 text-teal-500" size={24} aria-hidden />
+            <span className="flex-1">
+              <span className="block font-bold">Грамматика</span>
+              <span className="block text-xs text-tg-hint">Правила · примеры · упражнения</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-tg-hint" aria-hidden />
+          </button>
+        )}
 
         {course.units.map((unit) => {
           const unitLessons: Lesson[] = unit.lessonIds

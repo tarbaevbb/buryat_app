@@ -1,3 +1,4 @@
+import { GrammarLinks } from '../grammar/GrammarLinks'
 import { Pronunciation } from '../../components/Pronunciation'
 import type { VocabItem } from '../../data/types'
 
@@ -62,6 +63,7 @@ export function WordCard({ word }: { word: VocabItem }) {
           </div>
         )}
       </div>
+      <GrammarLinks vocabId={word.id} />
       {letters.length > 0 && (
         <div className="mt-6 rounded-2xl bg-sky/10 p-4">
           <p className="text-sm font-bold">Обратите внимание на написание</p>

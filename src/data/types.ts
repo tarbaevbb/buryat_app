@@ -149,6 +149,25 @@ export interface WorkshopTask {
   explanation: string
 }
 
+export interface GrammarSection {
+  title: string
+  text: string
+  examples: WorkshopLine[]
+}
+
+export interface GrammarLesson {
+  id: string
+  /** Общее название для нескольких уроков, например «Падежи». */
+  topic?: string
+  title: string
+  goal: string
+  sections: GrammarSection[]
+  tasks: WorkshopTask[]
+  source: string
+  vocabIds: string[]
+  sentenceIds: string[]
+}
+
 export interface Workshop {
   unitId: string
   title: string

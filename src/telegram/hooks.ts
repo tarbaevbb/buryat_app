@@ -1,5 +1,8 @@
-import { useEffect } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { tg } from './init'
+
+// Пока открыто правило, кнопками Telegram управляет только верхний экран.
+export const ButtonsPaused = createContext(false)
 
 interface MainButtonOptions {
   text: string
@@ -25,7 +28,9 @@ export function useMainButton({
   textColor,
   progress = false,
 }: MainButtonOptions): void {
+  const paused = useContext(ButtonsPaused)
   useEffect(() => {
+    if (paused) return
     const mb = tg().MainButton
     mb.setParams({
       text,
@@ -42,11 +47,13 @@ export function useMainButton({
       mb.hide()
       mb.hideProgress()
     }
-  }, [text, visible, enabled, onClick, color, textColor, progress])
+  }, [paused, text, visible, enabled, onClick, color, textColor, progress])
 }
 
 export function useBackButton(visible: boolean, onClick: () => void): void {
+  const paused = useContext(ButtonsPaused)
   useEffect(() => {
+    if (paused) return
     const bb = tg().BackButton
     bb.onClick(onClick)
     if (visible) bb.show()
@@ -55,5 +62,5 @@ export function useBackButton(visible: boolean, onClick: () => void): void {
       bb.offClick(onClick)
       bb.hide()
     }
-  }, [visible, onClick])
+  }, [paused, visible, onClick])
 }
