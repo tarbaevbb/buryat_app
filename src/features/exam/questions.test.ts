@@ -65,3 +65,21 @@ it('принимает обе формы благодарности при пе�
   expect(isCorrectAnswer(task, 'һайн даа!')).toBe(true)
   expect(isCorrectAnswer(task, 'Баяртай!')).toBe(false)
 })
+
+it('принимает оба перевода «Завтра» и уточняет форму числа', () => {
+  const pool = practicePool('typing', () => 0)
+  const tomorrow = pool.find((q) => q.prompt === 'Завтра')!
+  expect(isCorrectAnswer(tomorrow, 'ҮГЛӨӨ')).toBe(true)
+  expect(isCorrectAnswer(tomorrow, 'үглөөдэр')).toBe(true)
+  expect(isCorrectAnswer(tomorrow, 'Мүнөөдэр')).toBe(false)
+  for (const prompt of ['Четыре', 'Девять', 'Сорок']) {
+    expect(pool.find((q) => q.prompt === prompt)?.hint).toContain('полную форму')
+  }
+})
+
+it('проверяет последнюю гласную в Боро и Бороо и не предлагает краткую ө', () => {
+  const pool = practicePool('length', () => 0)
+  expect(pool.filter((q) => q.prompt === 'Бор___').map((q) => q.answer).sort()).toEqual(['о', 'оо'])
+  expect(pool.some((q) => q.options?.includes('ө'))).toBe(false)
+  expect(practicePool('letters', () => 0).some((q) => q.word.bxr === 'Мүнөө')).toBe(true)
+})

@@ -1,4 +1,5 @@
 import { course } from '../../data/course'
+import { spellingMasks } from '../../data/exercises/spelling'
 import type { Unit, VocabItem } from '../../data/types'
 import { buildReverseSelect, buildSelect } from '../../data/exercises/select'
 import { normalize } from '../../lib/normalize'
@@ -84,7 +85,7 @@ export type Topic = keyof typeof topics
 // Проверяем написание по курсу. Не образуем новые формы по предполагаемым правилам.
 const gaps = {
   letters: { pattern: /[үөһ]/i, choices: ['ү', 'ө', 'һ'] },
-  length: { pattern: /[аоэүөу](?!й)/i, choices: [] },
+  length: { pattern: /[аоэүу](?!й)/i, choices: [] },
   harmony: { pattern: /т[аоэ]й/i, choices: ['тай', 'той', 'тэй'] },
   endings: { pattern: /б(ши|та)?(?=[.?!]*$)/i, choices: ['б', 'бши', 'бта'] },
 }
@@ -100,14 +101,20 @@ export function practicePool(topic: Topic, rng: () => number): Question[] {
         const alternatives = words
           .filter((other) => other.id !== word.id && normalize(other.ru) === normalize(word.ru))
           .map((other) => other.bxr)
-        questions.push({ word, lessonId, prompt: word.ru, answer: word.bxr, alternatives })
+        const tomorrow = course.sentences.get('u2_tomorrow')
+        if (word.id === 'ugloo' && tomorrow?.gapWord === word.bxr) {
+          alternatives.push(...(tomorrow.gapAlternatives ?? []))
+        }
+        const hint = word.pos === 'num' ? 'Напишите полную форму числа вне счётного ряда.' : undefined
+        questions.push({ word, lessonId, prompt: word.ru, hint, answer: word.bxr, alternatives })
       }
       continue
     }
     const { pattern, choices } = gaps[topic]
     // Для долготы выбираем слова и с одиночными, и с двойными гласными.
-    const doubled = topic === 'length' && /^[а-яёүөһ]+$/i.test(word.bxr) && /([аоэүөу])\1/i.exec(word.bxr)
-    if (topic === 'length' && !/^[а-яёүөһ]+$/i.test(word.bxr)) continue
+    // У «өө» нет краткой пары. Эти слова остаются в тренировке букв.
+    if (topic === 'length' && !/^[а-яёүһ]+$/i.test(word.bxr)) continue
+    const doubled = topic === 'length' && /([аоэүу])\1/i.exec(word.bxr)
     const special = topic === 'letters' && /ө/i.exec(word.bxr)
     const match = doubled || special || pattern.exec(word.bxr)
     if (!match) continue
@@ -116,7 +123,8 @@ export function practicePool(topic: Topic, rng: () => number): Question[] {
     questions.push({
       word,
       lessonId,
-      prompt: word.bxr.slice(0, match.index) + '___' + word.bxr.slice(match.index + match[0].length),
+      prompt: (topic === 'length' ? spellingMasks(word.bxr).get(answer) : undefined) ??
+        word.bxr.slice(0, match.index) + '___' + word.bxr.slice(match.index + match[0].length),
       hint: word.ru,
       options,
       answer,

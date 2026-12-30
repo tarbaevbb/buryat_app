@@ -27,7 +27,7 @@ export function WordCard({ word }: { word: VocabItem }) {
               <thead className="bg-tg-secondary-bg text-xs">
                 <tr>
                   <th scope="col" className={comparison ? 'w-[24%] py-2 pl-2 pr-1' : cases ? 'w-[44%] py-2 pl-2 pr-1' : 'w-[33%] py-2 pl-2 pr-1'}>
-                    {comparison ? 'Слово' : cases ? 'Падеж и вопрос' : parts ? 'Часть' : 'Ситуация'}
+                    {comparison ? 'Слово' : cases ? 'Падеж и вопрос' : parts ? 'Часть' : word.id === 'usun' ? 'Словарная форма' : 'Ситуация'}
                   </th>
                   {!parts && <th scope="col" className="px-1 py-2">Бурятский</th>}
                   <th scope="col" className={comparison ? 'w-[30%] py-2 px-1' : parts || cases ? 'py-2 pl-1 pr-2' : 'w-[36%] py-2 pl-1 pr-2'}>
