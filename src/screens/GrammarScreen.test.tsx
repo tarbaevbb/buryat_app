@@ -34,19 +34,63 @@ it('объединяет уроки только по общей теме, да�
 it('показывает все темы с карты, ищет по примеру и возвращает к выбранному падежу', () => {
   open()
   click('Грамматика')
-  expect(topics).toHaveLength(15)
-  expect(grammar).toHaveLength(21)
+  expect(topics).toHaveLength(17)
+  expect(grammar).toHaveLength(23)
   const cases = screen.getByText('Падежи').closest('details')!
   expect(cases.open).toBe(false)
   click('Падежи')
   expect(cases.open).toBe(true)
-  expect(screen.getAllByRole('link')).toHaveLength(21)
+  click('Новости для родителей')
+  click('Как проходит мой день дома')
+  expect(screen.getAllByRole('link')).toHaveLength(grammar.length)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'һҮтЭй' } })
   click('Совместный падеж')
   expect(screen.getByText('Хэнтэй?', { exact: false })).toBeTruthy()
   fireEvent.click(screen.getByLabelText('Назад'))
   expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('һҮтЭй')
   expect(screen.getByRole('link', { name: /Совместный падеж/ })).toBeTruthy()
+})
+
+it.each([
+  ['Новости для родителей', 'Что нового?', 'дҮҮргээб', 'дүүргэжэ байнаб'],
+  ['Как проходит мой день дома', 'Обычно и сейчас', 'хэдэгБИ', 'хэжэ байнаб'],
+])('находит тему «%s» по примеру и различает ответы при смене ситуации', (topic, title, first, next) => {
+  open('/grammar')
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: first } })
+  const group = screen.getByText(topic).closest('details')!
+  expect(group.open).toBe(true)
+  fireEvent.click(within(group).getByText(title))
+  const lesson = grammar.find((item) => item.title === title)!
+  expect(screen.getByText(lesson.goal)).toBeTruthy()
+  expect(lesson.tasks.map((t) => t.kind)).toEqual(['choice', 'choice', 'input', 'input', 'input'])
+  const [, , originalTask, changedTask] = lesson.tasks
+  expect(isAccepted(originalTask, first)).toBe(true)
+  expect(isAccepted(originalTask, next)).toBe(false)
+  expect(isAccepted(changedTask, first)).toBe(false)
+  expect(isAccepted(changedTask, next)).toBe(true)
+})
+
+it('связывает разбор пути домой с карточкой и проверяет обе части сказуемого', () => {
+  const news = grammar.find((g) => g.id === 'family_news')!
+  const card = original.vocab.find((v) => v.id === 'city_home')!
+  const parts = card.usageExamples!
+  expect(parts.map((part) => part.bxr).join(' ').toLowerCase() + '.').toBe(card.bxr.toLowerCase())
+  expect(news.sections.map((s) => s.examples)).toContainEqual(parts)
+  const finish = news.tasks[4]
+  expect(finish.prompt).toContain('Би ажалаа дүүргээб. Би гэртээ ___.')
+  expect(isAccepted(finish, 'харижа ябанаб')).toBe(true)
+  expect(isAccepted(finish, 'ябанаб')).toBe(false)
+})
+
+it('при смене говорящего на брата проверяет форму глагола без частицы первого лица', () => {
+  const home = grammar.find((g) => g.id === 'home_routine')!
+  const [, , , self, brother] = home.tasks
+  expect(brother.prompt).toContain('Ахамни бууза ___.')
+  expect(isAccepted(self, 'хэжэ байна')).toBe(false)
+  expect(isAccepted(brother, 'хэжэ байна')).toBe(true)
+  expect(isAccepted(brother, 'хэжэ байнаб')).toBe(false)
+  expect(isAccepted(brother, 'хэдэг')).toBe(false)
+  expect(isAccepted(brother, 'Ахамни')).toBe(false)
 })
 
 it.each(grammar)('проверяет все ключи урока «$title» и сохраняет результат отдельно', (lesson) => {
@@ -102,6 +146,25 @@ it('повторяет только ошибки и подсказки, учит
   cleanup()
   useProgress.getState().clearLocal()
   expect(readPractice(rule).best).toBeNull()
+})
+
+it.each([
+  ['u6l3', 'city_home', 'Что нового?'],
+  ['u5l4', 'food_like_cooking', 'Обычно и сейчас'],
+])('открывает урок по ссылке из %s и возвращает к исходной карточке', (id, vocabId, title) => {
+  open('/lesson/' + id)
+  const session = useSession.getState()
+  const index = session.exercises.findIndex((t) => t.kind === 'select' && t.vocabId === vocabId)
+  expect(index).toBeGreaterThanOrEqual(0)
+  act(() => useSession.setState({ index }))
+  const initial = screen.getByRole('main').textContent
+  fireEvent.click(screen.getByRole('link', { name: 'Изучить правило «' + title + '»' }))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByRole('heading', { name: title, level: 1 })).toBeTruthy()
+  fireEvent.click(dialog.getByLabelText('Назад'))
+  expect(useSession.getState().attemptId).toBe(session.attemptId)
+  expect(useSession.getState().index).toBe(index)
+  expect(screen.getByRole('main').textContent).toBe(initial)
 })
 
 it('открывает правило с карточки, возвращает к той же попытке и сохраняет набранное слово', () => {
