@@ -163,10 +163,10 @@ it('создаёт урок в старом курсе и запрещает с�
   fireEvent.click(screen.getByText('+ Урок грамматики'))
   fireEvent.click(screen.getByText('+ Объяснение с примерами'))
   fireEvent.click(screen.getByText('+ Ввод текста'))
-  expect(screen.queryByText('+ Самопроверка')).toBeNull()
+  fireEvent.click(screen.getByText('+ Самопроверка'))
   const [lesson] = saved().grammar!
   expect(lesson.sections).toHaveLength(2)
-  expect(lesson.tasks.map((t) => t.kind)).toEqual(['choice', 'input'])
+  expect(lesson.tasks.map((t) => t.kind)).toEqual(['choice', 'input', 'self'])
   fireEvent.click(screen.getByText('Изменения · 1'))
   expect(screen.getByText<HTMLButtonElement>('Сохранить курс').disabled).toBe(true)
 })
@@ -189,6 +189,11 @@ it('проверяет ID, привязки, образцы ответов и к
   expect(errors).toContain('проверьте варианты')
   expect(errors).toContain('знаков препинания')
   expect(errors).toContain('повторяется ээ')
-  lesson.tasks[0].kind = 'self'
-  expect(validate(invalid).join()).toContain('grammar.0.tasks.0.kind')
+  const free = structuredClone(data)
+  const task = free.grammar![0].tasks[1]
+  task.kind = 'self'
+  task.answers = ['Жаргал']
+  expect(validate(free)).toEqual([])
+  task.answers.push('Баир')
+  expect(validate(free).join()).toContain('нужен один образец ответа')
 })

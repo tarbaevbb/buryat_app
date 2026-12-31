@@ -40,7 +40,7 @@ const lesson = z.strictObject({
 })
 const workshopLine = z.strictObject({ bxr: text, ru: text })
 const practiceTask = z.strictObject({
-  kind: z.enum(['choice', 'input']),
+  kind: z.enum(['choice', 'input', 'self']),
   prompt: text,
   options: z.array(text).optional(),
   answers: z.array(text),
@@ -69,9 +69,7 @@ const workshop = z.strictObject({
   source: text,
   examples: z.array(workshopLine).min(1),
   dialogue: z.array(workshopLine).min(2),
-  tasks: z.array(practiceTask.extend({
-    kind: z.enum(['choice', 'input', 'self']),
-  })).min(1),
+  tasks: z.array(practiceTask).min(1),
 })
 const schema = z.strictObject({
   workshops: z.array(workshop).optional(),

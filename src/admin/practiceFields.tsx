@@ -129,8 +129,8 @@ export function practiceFields(commit: () => void) {
       </>
     )
   }
-  function tasks(items: WorkshopTask[], allowSelf = false) {
-    const allowed: WorkshopTask['kind'][] = allowSelf ? ['choice', 'input', 'self'] : ['choice', 'input']
+  function tasks(items: WorkshopTask[]) {
+    const allowed: WorkshopTask['kind'][] = ['choice', 'input', 'self']
     return (
       <>
         <h3>Задания и ключи</h3>

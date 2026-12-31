@@ -34,14 +34,16 @@ it('объединяет уроки только по общей теме, да�
 it('показывает все темы с карты, ищет по примеру и возвращает к выбранному падежу', () => {
   open()
   click('Грамматика')
-  expect(topics).toHaveLength(17)
-  expect(grammar).toHaveLength(23)
+  expect(topics).toHaveLength(19)
+  expect(grammar).toHaveLength(35)
   const cases = screen.getByText('Падежи').closest('details')!
   expect(cases.open).toBe(false)
   click('Падежи')
   expect(cases.open).toBe(true)
   click('Новости для родителей')
   click('Как проходит мой день дома')
+  click('A2 · Повседневные разговоры')
+  click('B1 · Рассказы и решения')
   expect(screen.getAllByRole('link')).toHaveLength(grammar.length)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'һҮтЭй' } })
   click('Совместный падеж')
@@ -99,7 +101,9 @@ it.each(grammar)('проверяет все ключи урока «$title» и 
   expect(screen.getAllByRole('table')).toHaveLength(lesson.sections.length)
   expect(lesson.source.trim()).toBeTruthy()
   expect(lesson.tasks).toHaveLength(5)
-  expect(new Set(lesson.tasks.map((t) => t.kind))).toEqual(new Set(['choice', 'input']))
+  const kinds = new Set(['choice', 'input'])
+  if (/^(a2|b1)_/.test(lesson.id)) kinds.add('self')
+  expect(new Set(lesson.tasks.map((t) => t.kind))).toEqual(kinds)
   click('К упражнениям')
   for (const [index, task] of lesson.tasks.entries()) {
     if (task.kind === 'input') {
@@ -108,11 +112,17 @@ it.each(grammar)('проверяет все ключи урока «$title» и 
       fireEvent.change(screen.getByRole('textbox'), {
         target: { value: task.answers[0].toUpperCase() },
       })
+    } else if (task.kind === 'self') {
+      click('Показать пример')
+      expect(screen.getByRole('status').textContent).toContain(task.answers[0])
+      click('Получилось')
     } else {
       fireEvent.click(screen.getByRole('button', { name: task.answers[0] }))
     }
-    click('Проверить')
-    expect(screen.getByText('Верно!')).toBeTruthy()
+    if (task.kind !== 'self') {
+      click('Проверить')
+      expect(screen.getByText('Верно!')).toBeTruthy()
+    }
     expect(screen.getByText(task.explanation)).toBeTruthy()
     click(index === 4 ? 'К результатам' : 'Дальше')
   }

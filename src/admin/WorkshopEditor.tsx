@@ -50,7 +50,7 @@ export function WorkshopEditor({ data, unit, setActive, commit, published }: Pro
           {field('Источник', workshop.source, (value) => (workshop.source = value))}
           {lines(workshop.examples)}
           {lines(workshop.dialogue, true)}
-          {tasks(workshop.tasks, true)}
+          {tasks(workshop.tasks)}
           {!published && (
             <button
               onClick={() => {
