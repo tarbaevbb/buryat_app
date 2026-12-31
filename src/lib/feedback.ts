@@ -19,7 +19,6 @@ export type FeedbackKind =
   | 'correct' // верный ответ
   | 'wrong' // ошибка
   | 'complete' // урок пройден
-  | 'heartLost' // потеря сердца
 
 /** Что делаем для каждого события. */
 const MAP: Record<FeedbackKind, { haptic: Parameters<typeof tgHaptic>[0]; sound?: SoundName }> = {
@@ -28,7 +27,6 @@ const MAP: Record<FeedbackKind, { haptic: Parameters<typeof tgHaptic>[0]; sound?
   correct: { haptic: 'success', sound: 'correct' },
   wrong: { haptic: 'error', sound: 'wrong' },
   complete: { haptic: 'success', sound: 'complete' },
-  heartLost: { haptic: 'heavy', sound: 'heartLost' },
 }
 
 /**

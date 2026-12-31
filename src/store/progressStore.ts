@@ -10,9 +10,6 @@ import { account } from '../lib/accountStorage'
 import { persist } from 'zustand/middleware'
 import { dayKey, daysBetween } from '../lib/dates'
 import {
-  MAX_HEARTS,
-  computeHearts,
-  materializeHearts,
   currentWordStats,
   nextStreak,
   reviewXp,
@@ -20,7 +17,6 @@ import {
   type ProgressSnapshot,
 } from '../lib/progress'
 
-export { MAX_HEARTS, HEART_REFILL_MS } from '../lib/progress'
 export type { LessonResult } from '../lib/progress'
 
 function clearLocalExtras() {
@@ -95,11 +91,8 @@ export interface ProgressState extends ProgressSnapshot, LessonAwards {
   /** Сколько раз запускали урок — соль для перемешивания заданий. */
   lessonAttempts: Record<string, number>
 
-  heartsNow: () => number
-  regenHearts: () => void
   awardLesson: (result: Omit<LessonResult, 'completedAt'>, attemptId?: string) => void
   awardReview: (correct: number, total: number, id?: string) => void
-  loseHeart: () => void
   recordWord: (wordId: string, correct: boolean) => void
   /**
    * Учитывает завершённое задание для общей точности.
@@ -143,6 +136,26 @@ export interface PersistedState extends XpCarrier, LessonAwards {
   lessonAttempts: Record<string, number>
 }
 
+/** В v3 убрали гемы, в v4 перенумеровали уроки, в v5 убрали жизни. */
+function migrateProgress(persisted: unknown, version: number): PersistedState {
+  const saved = (persisted ?? {}) as Partial<PersistedState> & {
+    gems?: number
+    hearts?: number
+    heartsUpdatedAt?: number
+  }
+  const { gems: _gems, hearts: _hearts, heartsUpdatedAt: _timer, ...state } = saved
+
+  const lessons = state.lessons ?? {}
+  return {
+    ...emptyPersisted(),
+    ...state,
+    lessons: version < 4 ? remapReorderedLessonProgress(lessons) : lessons,
+    resetPending: version >= 4 && state.resetPending === true,
+    // У старых версий подпись зависела от количества жизней.
+    syncedSignature: null,
+  }
+}
+
 /** Сохраняет пройденные уроки при перенумерации первых трёх разделов. */
 function remapReorderedLessonProgress(lessons: Record<string, LessonResult>): Record<string, LessonResult> {
   const remapId = (id: string) =>
@@ -169,8 +182,6 @@ function currentLessons(lessons: ProgressSnapshot['lessons']) {
 function emptyPersisted(): PersistedState {
   return {
     xp: 0,
-    hearts: MAX_HEARTS,
-    heartsUpdatedAt: Date.now(),
     streak: 0,
     lastActiveDay: null,
     lessons: {},
@@ -197,8 +208,6 @@ function emptyPersisted(): PersistedState {
 export function progressSnapshot(state: XpCarrier | PersistedState | ProgressSnapshot): ProgressSnapshot {
   return {
     xp: state.xp,
-    hearts: state.hearts,
-    heartsUpdatedAt: state.heartsUpdatedAt,
     streak: state.streak,
     lastActiveDay: state.lastActiveDay,
     lessons: state.lessons,
@@ -221,19 +230,6 @@ export const useProgress = create<ProgressState>()(
   persist(
     (set, get) => ({
       ...emptyPersisted(),
-
-      heartsNow: () => {
-        const { hearts, heartsUpdatedAt } = get()
-        return computeHearts(hearts, heartsUpdatedAt, Date.now())
-      },
-
-      regenHearts: () => {
-        const { hearts, heartsUpdatedAt } = get()
-        const restored = materializeHearts(hearts, heartsUpdatedAt, Date.now())
-        if (restored.hearts !== hearts) {
-          set({ hearts: restored.hearts, heartsUpdatedAt: restored.at })
-        }
-      },
 
       awardLesson: (result, attemptId) => {
         const today = dayKey()
@@ -289,18 +285,6 @@ export const useProgress = create<ProgressState>()(
         })
       },
 
-      loseHeart: () => {
-        const now = Date.now()
-        set((state) => {
-          const current = materializeHearts(state.hearts, state.heartsUpdatedAt, now)
-          return {
-            hearts: Math.max(0, current.hearts - 1),
-            // Если сердца были полными — с этого момента идёт восстановление.
-            heartsUpdatedAt: current.at,
-          }
-        })
-      },
-
       recordWord: (wordId, correct) => {
         set(({ wordStats }) => ({
           wordStats: { ...wordStats, [wordId]: answerWord(wordStats[wordId], correct) },
@@ -339,18 +323,15 @@ export const useProgress = create<ProgressState>()(
     }),
     {
       name: account.progress,
-      version: 4,
+      version: 5,
       merge: (saved, current) => {
         const state = { ...current, ...(saved as Partial<PersistedState>) }
         return { ...state, lessons: currentLessons(state.lessons), wordStats: currentWordStats(state.wordStats) }
       },
       partialize: (state) => {
         const {
-          heartsNow: _h,
-          regenHearts: _r,
           awardLesson: _al,
           awardReview: _ar,
-          loseHeart: _lh,
           recordWord: _rw,
           recordAttempt: _ra,
           setDisplayName: _sd,
@@ -363,28 +344,7 @@ export const useProgress = create<ProgressState>()(
         } = state
         return rest as PersistedState
       },
-      /**
-       * Миграция с v1: ключ localStorage менялся с `buryat-progress-v1`,
-       * поэтому старые записи переносим вручную (см. migrateLegacyProgress).
-       *
-       * v2 → v3: механика гемов удалена, а запас сердец вырос с 5 до 20.
-       * v3 → v4: перенумерованы первые три раздела; переносим ключи уроков.
-       * Всем, у кого остался старый запас, выдаём полный — иначе после
-       * обновления игрок оказался бы с 5 сердцами из 20.
-       */
-      migrate: (persisted, version) => {
-        if (!persisted) return persisted as never
-        const state = persisted as Partial<PersistedState> & { gems?: number }
-        const { gems: _legacyGems, ...rest } = state
-        return {
-          ...emptyPersisted(),
-          ...rest,
-          lessons: version < 4 ? remapReorderedLessonProgress(state.lessons ?? {}) : (state.lessons ?? {}),
-          hearts: version < 3 ? MAX_HEARTS : Math.min(MAX_HEARTS, Math.max(0, state.hearts ?? MAX_HEARTS)),
-          syncedSignature: version < 2 ? null : (state.syncedSignature ?? null),
-          resetPending: false,
-        } as never
-      },
+      migrate: migrateProgress,
     },
   ),
 )
@@ -411,23 +371,13 @@ export function migrateLegacyProgress(): void {
     // Переносим только если в новом сторе ещё нет прогресса.
     if (current.xp > 0 || Object.keys(current.lessons).length > 0) return
 
-    const parsed = JSON.parse(raw) as { state?: Partial<PersistedState> & { gems?: number } }
-    const legacy = parsed?.state
-    if (!legacy) return
-
-    // `gems` из старого формата отбрасываем: механики гемов больше нет.
-    const { gems: _legacyGems, hearts: _legacyHearts, ...rest } = legacy
-    void _legacyGems
-    void _legacyHearts
-
+    const parsed = JSON.parse(raw) as { state?: unknown }
+    if (!parsed?.state) return
+    const state = migrateProgress(parsed.state, 1)
     useProgress.setState({
-      ...emptyPersisted(),
-      ...rest,
-      lessons: currentLessons(remapReorderedLessonProgress(legacy.lessons ?? {})),
-      wordStats: currentWordStats(legacy.wordStats ?? {}),
-      syncedSignature: null,
-      // Новая экономика: у всех новый игрок начинает с полного запаса.
-      hearts: MAX_HEARTS,
+      ...state,
+      lessons: currentLessons(state.lessons),
+      wordStats: currentWordStats(state.wordStats),
     })
   } catch {
     // Битые данные не должны мешать запуску.

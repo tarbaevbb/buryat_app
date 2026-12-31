@@ -5,7 +5,6 @@ import {
   newerSchedule,
   fullSignature,
   mergeProgress,
-  heartsNow,
   type ProgressSnapshot,
 } from '../lib/progress'
 import { localAnswers, progressSnapshot, useProgress } from '../store/progressStore'
@@ -24,7 +23,7 @@ function hasLessonChanges(local: ProgressSnapshot, remote: ProgressSnapshot): bo
 }
 
 function needsUpload(local: ProgressSnapshot, remote: ProgressSnapshot): boolean {
-  if (hasLessonChanges(local, remote) || heartsNow(local) > heartsNow(remote)) return true
+  if (hasLessonChanges(local, remote)) return true
   return Object.entries(local.wordStats).some(([id, word]) => {
     const saved = remote.wordStats[id]
     return (

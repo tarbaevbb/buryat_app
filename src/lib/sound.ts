@@ -13,7 +13,7 @@
  */
 
 /** Доступные сигналы. */
-export type SoundName = 'tap' | 'correct' | 'wrong' | 'complete' | 'heartLost'
+export type SoundName = 'tap' | 'correct' | 'wrong' | 'complete'
 
 interface Tone {
   /** Частота в герцах. */
@@ -50,12 +50,6 @@ const SOUNDS: Record<SoundName, Tone[]> = {
     { freq: 1046.5, duration: 0.1, type: 'sine', gain: 0.08 },
     { freq: 1318.5, duration: 0.1, delay: 0.1, type: 'sine', gain: 0.08 },
     { freq: 1568, duration: 0.24, delay: 0.2, type: 'sine', gain: 0.09 },
-  ],
-
-  // Потеря сердца: две ноты вниз.
-  heartLost: [
-    { freq: 392, duration: 0.12, type: 'triangle', gain: 0.07 },
-    { freq: 261.6, duration: 0.2, delay: 0.1, type: 'triangle', gain: 0.07 },
   ],
 }
 

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  HEART_REFILL_MS,
-  MAX_HEARTS,
-  computeHearts,
   emptySnapshot,
   fullSignature,
-  heartsNow,
   levelFromXp,
   mergeProgress,
   nextStreak,
@@ -16,41 +12,9 @@ import {
 } from './progress'
 import { daysBetween } from './dates'
 
-const NOW = 1_700_000_000_000
-
 function snapshot(overrides: Partial<ProgressSnapshot> = {}): ProgressSnapshot {
   return { ...emptySnapshot(), ...overrides }
 }
-
-describe('computeHearts', () => {
-  it('не восстанавливает сердца до истечения интервала', () => {
-    expect(computeHearts(3, NOW, NOW + HEART_REFILL_MS - 1)).toBe(3)
-  })
-
-  it('восстанавливает по одному сердцу за интервал', () => {
-    expect(computeHearts(3, NOW, NOW + HEART_REFILL_MS)).toBe(4)
-    expect(computeHearts(3, NOW, NOW + HEART_REFILL_MS * 2)).toBe(5)
-  })
-
-  it('не превышает максимум', () => {
-    expect(computeHearts(1, NOW, NOW + HEART_REFILL_MS * 100)).toBe(MAX_HEARTS)
-    expect(computeHearts(19, NOW, NOW + HEART_REFILL_MS * 5)).toBe(MAX_HEARTS)
-  })
-
-  it('при полном запасе не зависит от времени', () => {
-    expect(computeHearts(MAX_HEARTS, NOW, NOW + HEART_REFILL_MS * 50)).toBe(MAX_HEARTS)
-  })
-
-  it('устойчив к «сдвигу времени назад»', () => {
-    // Метка времени из будущего не должна давать отрицательное восстановление.
-    expect(computeHearts(2, NOW + HEART_REFILL_MS * 10, NOW)).toBe(2)
-  })
-
-  it('heartsNow использует текущее время', () => {
-    const snap = snapshot({ hearts: 1, heartsUpdatedAt: Date.now() - HEART_REFILL_MS * 2 })
-    expect(heartsNow(snap)).toBe(3)
-  })
-})
 
 describe('nextStreak', () => {
   it('первое занятие даёт серию 1', () => {
@@ -136,7 +100,7 @@ describe('mergeProgress', () => {
         u1l1: { lessonId: 'u1l1', score: 60, accuracy: 55, xp: 12, completedAt: 150 },
       },
     })
-    const merged = mergeProgress(local, remote, NOW)
+    const merged = mergeProgress(local, remote)
 
     expect(merged.xp).toBe(250)
     expect(merged.lessons.u3l1.score).toBe(95)
@@ -152,7 +116,6 @@ describe('mergeProgress', () => {
       snapshot({
         lessons: { b: { lessonId: 'b', score: 70, accuracy: 70, xp: 7, completedAt: 2 } },
       }),
-      NOW,
     )
     expect(Object.keys(merged.lessons).sort()).toEqual(['a', 'b'])
   })
@@ -161,7 +124,6 @@ describe('mergeProgress', () => {
     const merged = mergeProgress(
       snapshot({ dailyXp: { '2026-05-01': 30 } }),
       snapshot({ dailyXp: { '2026-05-01': 50, '2026-05-02': 10 } }),
-      NOW,
     )
     expect(merged.dailyXp['2026-05-01']).toBe(50)
     expect(merged.dailyXp['2026-05-02']).toBe(10)
@@ -176,7 +138,6 @@ describe('mergeProgress', () => {
           sai: { errors: 1, seen: 1, lastErrorAt: 60 },
         },
       }),
-      NOW,
     )
     expect(merged.wordStats.ger).toEqual({ errors: 3, seen: 5, lastErrorAt: 100 })
     expect(merged.wordStats.sai.seen).toBe(1)
@@ -186,7 +147,6 @@ describe('mergeProgress', () => {
     const merged = mergeProgress(
       snapshot({ streak: 10, lastActiveDay: '2026-05-01' }),
       snapshot({ streak: 2, lastActiveDay: '2026-05-05' }),
-      NOW,
     )
     expect(merged.streak).toBe(2)
     expect(merged.lastActiveDay).toBe('2026-05-05')
@@ -196,7 +156,6 @@ describe('mergeProgress', () => {
     const merged = mergeProgress(
       snapshot({ streak: 99, lastActiveDay: '2026-01-01' }),
       snapshot({ streak: 3, lastActiveDay: '2026-05-05' }),
-      NOW,
     )
     expect(merged.streak).toBe(3)
   })
@@ -205,50 +164,8 @@ describe('mergeProgress', () => {
     const merged = mergeProgress(
       snapshot({ streak: 4, lastActiveDay: '2026-05-05' }),
       snapshot({ streak: 9, lastActiveDay: '2026-05-05' }),
-      NOW,
     )
     expect(merged.streak).toBe(9)
-  })
-
-  it('сердца: при равных метках берёт большее значение', () => {
-    const merged = mergeProgress(
-      snapshot({ hearts: 2, heartsUpdatedAt: NOW }),
-      snapshot({ hearts: 4, heartsUpdatedAt: NOW }),
-      NOW,
-    )
-    expect(merged.hearts).toBe(4)
-  })
-
-  it('сердца: побеждает сторона с большим текущим запасом', () => {
-    // Локально 19 сердец, в облаке 3 — при синхронизации запас выравнивается вверх.
-    const merged = mergeProgress(
-      snapshot({ hearts: 19, heartsUpdatedAt: NOW - 10_000 }),
-      snapshot({ hearts: 3, heartsUpdatedAt: NOW }),
-      NOW,
-    )
-    expect(merged.hearts).toBe(19)
-  })
-
-  it('сердца: восстановление до полного запаса учитывается как полный запас', () => {
-    // 16 сердец плюс 4 интервала восстановления = полный запас (20).
-    const merged = mergeProgress(
-      snapshot({ hearts: 16, heartsUpdatedAt: NOW - HEART_REFILL_MS * 4 }),
-      snapshot({ hearts: 3, heartsUpdatedAt: NOW }),
-      NOW,
-    )
-    expect(merged.hearts).toBe(MAX_HEARTS)
-  })
-
-  it('сердца: при равенстве берёт более раннюю метку', () => {
-    const earlier = NOW - 5_000
-    const merged = mergeProgress(
-      snapshot({ hearts: 4, heartsUpdatedAt: earlier }),
-      snapshot({ hearts: 4, heartsUpdatedAt: NOW }),
-      NOW,
-    )
-    expect(merged.hearts).toBe(4)
-    // Более ранняя метка — следующее сердце придёт раньше.
-    expect(merged.heartsUpdatedAt).toBe(earlier)
   })
 
   it('идемпотентно: слияние с самим собой ничего не меняет', () => {
@@ -256,42 +173,24 @@ describe('mergeProgress', () => {
       xp: 123,
       streak: 5,
       lastActiveDay: '2026-05-05',
-      hearts: 3,
-      heartsUpdatedAt: NOW,
       lessons: { a: { lessonId: 'a', score: 90, accuracy: 88, xp: 22, completedAt: 9 } },
       dailyXp: { '2026-05-05': 22 },
       wordStats: { ger: { errors: 2, seen: 3, lastErrorAt: 7 } },
     })
-    expect(mergeProgress(base, base, NOW)).toEqual(base)
+    expect(mergeProgress(base, base)).toEqual(base)
   })
 
   it('коммутативно по ключевым полям', () => {
-    const a = snapshot({ xp: 50, streak: 2, lastActiveDay: '2026-05-01', hearts: 3, heartsUpdatedAt: NOW })
-    const b = snapshot({ xp: 80, streak: 4, lastActiveDay: '2026-05-02', hearts: 2, heartsUpdatedAt: NOW })
-    const ab = mergeProgress(a, b, NOW)
-    const ba = mergeProgress(b, a, NOW)
+    const a = snapshot({ xp: 50, streak: 2, lastActiveDay: '2026-05-01' })
+    const b = snapshot({ xp: 80, streak: 4, lastActiveDay: '2026-05-02' })
+    const ab = mergeProgress(a, b)
+    const ba = mergeProgress(b, a)
     expect(ab.xp).toBe(ba.xp)
     expect(ab.streak).toBe(ba.streak)
-    expect(ab.hearts).toBe(ba.hearts)
   })
 })
 
 describe('подписи состояния', () => {
-  it('меняется при потере сердца', () => {
-    // Метка свежая, поэтому восстановление ещё не произошло.
-    const at = Date.now()
-    const a = snapshot({ hearts: 5, heartsUpdatedAt: at })
-    const b = snapshot({ hearts: 4, heartsUpdatedAt: at })
-    expect(stateSignature(a)).not.toBe(stateSignature(b))
-  })
-
-  it('не считает изменением восстановленное сердце', () => {
-    // 4 сердца с меткой интервал назад = уже 5: подпись совпадает с пятью.
-    const a = snapshot({ hearts: 5, heartsUpdatedAt: Date.now() })
-    const b = snapshot({ hearts: 4, heartsUpdatedAt: Date.now() - HEART_REFILL_MS })
-    expect(stateSignature(a)).toBe(stateSignature(b))
-  })
-
   it('меняется при новом слове в статистике', () => {
     const a = snapshot()
     const b = snapshot({ wordStats: { ger: { errors: 0, seen: 1, lastErrorAt: 0 } } })
@@ -299,8 +198,8 @@ describe('подписи состояния', () => {
   })
 
   it('не меняется, если ничего не произошло', () => {
-    const a = snapshot({ heartsUpdatedAt: NOW })
-    const b = snapshot({ heartsUpdatedAt: NOW })
+    const a = snapshot()
+    const b = snapshot()
     expect(stateSignature(a)).toBe(stateSignature(b))
   })
 
@@ -315,13 +214,8 @@ describe('emptySnapshot', () => {
   it('даёт стартовое состояние', () => {
     const s = emptySnapshot()
     expect(s.xp).toBe(0)
-    expect(s.hearts).toBe(MAX_HEARTS)
     expect(s.streak).toBe(0)
     expect(s.lastActiveDay).toBeNull()
-  })
-
-  it('стартовый запас сердец — 20, гемов нет', () => {
-    expect(MAX_HEARTS).toBe(20)
-    expect(emptySnapshot()).not.toHaveProperty('gems')
+    expect(s).not.toHaveProperty('gems')
   })
 })

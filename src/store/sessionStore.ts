@@ -121,7 +121,6 @@ export function lessonXp(score: number, previousScore = 0) {
 export function sessionSummary(state: SessionState, previousScore = 0) {
   const total = state.exercises.length
   const score = total ? Math.round((state.firstTry / total) * 100) : 0
-  // Повторные ошибки стоят сердец, но снижают точность только один раз за задание.
   const perfect = score === 100
   const xp = total ? lessonXp(score, previousScore) : 0
   return { total, score, accuracy: score, xp, perfect, mistakes: state.mistakes }

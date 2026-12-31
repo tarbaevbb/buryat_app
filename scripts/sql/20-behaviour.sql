@@ -76,7 +76,8 @@ begin
       jsonb_build_object('lessonId', 'выдуманный', 'score', 100, 'accuracy', 100)
     ),
     'wordStats', '{}'::jsonb,
-    'hearts', 4,
+    -- Старый клиент без оставшихся жизней тоже может синхронизировать уроки.
+    'hearts', 0,
     'heartsUpdatedAt', (extract(epoch from now()) * 1000)::bigint
   ));
 
@@ -143,7 +144,9 @@ begin
   if jsonb_typeof(snap -> 'dailyXp') <> 'object' then
     raise exception 'dailyXp должно быть объектом';
   end if;
-  if (snap -> 'hearts') is null then raise exception 'в снимке нет hearts'; end if;
+  if snap ?| array['hearts', 'heartsUpdatedAt'] then
+    raise exception 'сервер вернул устаревшие поля жизней';
+  end if;
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -160,7 +163,7 @@ begin
   if snap #>> '{wordStats,ger,schedule,step}' is distinct from '0' then raise exception 'lapse lost'; end if;
 end $$;
 
--- 8. Сброс: XP, серия, уроки и статистика очищаются, сердца — полный запас.
+-- 8. Сброс: XP, серия, уроки и статистика очищаются.
 -- ---------------------------------------------------------------------
 do $$
 declare p record;
@@ -170,8 +173,8 @@ begin
   select * into p from public.profiles
   where id = '11111111-1111-1111-1111-111111111111';
 
-  if p.xp <> 0 or p.hearts <> 20 or p.streak <> 0 or p.last_active_date is not null then
-    raise exception 'сброс неполный: xp=% hearts=% streak=%', p.xp, p.hearts, p.streak;
+  if p.xp <> 0 or p.streak <> 0 or p.last_active_date is not null then
+    raise exception 'сброс неполный: xp=% streak=%', p.xp, p.streak;
   end if;
 
   if exists (select 1 from public.user_progress
@@ -205,7 +208,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- 10. Ограничения целостности: score ≤ 100, сердца ≤ 20.
+-- 10. Ограничения целостности: score ≤ 100.
 -- ---------------------------------------------------------------------
 do $$
 begin
@@ -213,13 +216,6 @@ begin
     insert into public.user_progress (user_id, lesson_id, best_score)
     values ('11111111-1111-1111-1111-111111111111', 'u1l1', 101);
     raise exception 'CHECK на best_score не сработал';
-  exception when check_violation then null;
-  end;
-
-  begin
-    update public.profiles set hearts = 21
-    where id = '11111111-1111-1111-1111-111111111111';
-    raise exception 'CHECK на hearts не сработал';
   exception when check_violation then null;
   end;
 end $$;

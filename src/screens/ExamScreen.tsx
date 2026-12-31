@@ -79,9 +79,7 @@ export function LanguagePracticeScreen() {
   return (
     <main className={pageStyle}>
       <PracticeHeader title="Бурятский тренажёр" back={back} />
-      <p className="mb-5 text-sm text-tg-hint">
-        Слова и фразы из всех разделов. Можно заниматься без потери сердец.
-      </p>
+      <p className="mb-5 text-sm text-tg-hint">Слова и фразы из всех разделов.</p>
       <div className="grid gap-3">
         {!!original.workshops?.length && (
           <Link
@@ -262,7 +260,7 @@ function Quiz({ topic, unitId, title, makeQuestions, back }: QuizProps) {
           />
           {unitId && (
             <p className="text-center text-sm text-tg-hint">
-              Одна попытка на вопрос. Разбор в конце, без изменения XP и сердец.
+              Одна попытка на вопрос. Разбор в конце. XP не начисляются.
             </p>
           )}
         </div>

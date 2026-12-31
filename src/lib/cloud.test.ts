@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAX_HEARTS, emptySnapshot } from './progress'
+import { emptySnapshot } from './progress'
 
 /**
  * Фейковый Supabase: перехватывает `.rpc(...)` и записывает вызовы,
@@ -93,8 +93,6 @@ describe('cloud: снимок прогресса', () => {
     xp: 300,
     totalExercises: 6,
     totalMistakes: 1,
-    hearts: 4,
-    heartsUpdatedAt: 1_700_000_000_000,
     streak: 9,
     lastActiveDay: '2026-05-05',
     lessons: [
@@ -109,7 +107,6 @@ describe('cloud: снимок прогресса', () => {
     handler = () => ({ data: remotePayload, error: null })
     const snap = await cloud.fetchRemoteProgress(answers)
     expect(snap?.xp).toBe(300)
-    expect(snap?.hearts).toBe(4)
     expect(snap?.lessons.u3l1.score).toBe(95)
     // Пустой lessonId отброшен.
     expect(Object.keys(snap?.lessons ?? {})).toEqual(['u3l1'])
@@ -117,12 +114,12 @@ describe('cloud: снимок прогресса', () => {
     expect(snap?.dailyXp['2026-05-05']).toBe(22)
   })
 
-  it('ограничивает сердца диапазоном 0..MAX_HEARTS', async () => {
-    handler = () => ({ data: { ...remotePayload, hearts: 99 }, error: null })
-    expect((await cloud.fetchRemoteProgress(answers))?.hearts).toBe(MAX_HEARTS)
-
-    handler = () => ({ data: { ...remotePayload, hearts: -3 }, error: null })
-    expect((await cloud.fetchRemoteProgress(answers))?.hearts).toBe(0)
+  it('сохраняет прогресс со старого сервера и игнорирует нулевой запас жизней', async () => {
+    handler = () => ({ data: { ...remotePayload, hearts: 0, heartsUpdatedAt: Date.now() }, error: null })
+    const snap = await cloud.fetchRemoteProgress(answers)
+    expect(snap).toMatchObject({ xp: 300, streak: 9, lessons: { u3l1: { score: 95 } } })
+    expect(snap).not.toHaveProperty('hearts')
+    expect(snap).not.toHaveProperty('heartsUpdatedAt')
   })
 
   it('отклоняет пустое подтверждение вместо обнуления XP', async () => {
@@ -175,14 +172,14 @@ describe('cloud: снимок прогресса', () => {
     expect(payload).not.toHaveProperty('streak')
     expect(payload).not.toHaveProperty('lastActiveDay')
     expect(payload).not.toHaveProperty('dailyXp')
-    // А сердца и статистика слов — отправляются: их ведёт клиент.
-    expect(payload).toHaveProperty('hearts')
+    expect(payload).not.toHaveProperty('hearts')
+    expect(payload).not.toHaveProperty('heartsUpdatedAt')
     expect(payload).toHaveProperty('wordStats')
   })
 
   it('не падает на мусорных числах', async () => {
     handler = () => ({
-      data: { xp: 'abc', gems: null, hearts: 'x', streak: {}, lessons: 'нет', wordStats: 5 },
+      data: { xp: 'abc', gems: null, streak: {}, lessons: 'нет', wordStats: 5 },
       error: null,
     })
     expect(await cloud.fetchRemoteProgress(answers)).toBeNull()
@@ -204,7 +201,7 @@ describe('cloud: сброс', () => {
 
 it('передаёт расписание слова без потери шага и времени', async () => {
   const wordStats = {ger:{seen:5,errors:1,lastErrorAt:1000,schedule:{at:5000, step:3}}}
-  handler = () => ({data:{wordStats,xp:0,lessons:[],hearts:20},error:null})
+  handler = () => ({data:{wordStats,xp:0,lessons:[]},error:null})
   const result = await cloud.pushProgress({...emptySnapshot(),wordStats})
   expect(calls[0].args.payload).toMatchObject({wordStats})
   expect(result?.wordStats).toEqual(wordStats)

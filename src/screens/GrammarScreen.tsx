@@ -176,7 +176,7 @@ function Catalog() {
           />
         </div>
         <p className="mt-3 text-sm">
-          Начните с любой темы. Результаты хранятся на этом устройстве. Сердца и XP не меняются.
+          Начните с любой темы. Результаты хранятся на этом устройстве. XP не начисляются.
         </p>
       </div>
       <div className="flex items-center gap-2 rounded-xl bg-tg-secondary-bg px-3">

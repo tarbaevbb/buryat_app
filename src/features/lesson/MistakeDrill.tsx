@@ -3,7 +3,7 @@ import type { Mistakes } from './mistakes'
 import { BuildExerciseView } from './exercises/BuildExercise'
 import { SelectExerciseView } from './exercises/SelectExercise'
 
-/** Не меняет уже заработанные XP, точность и сердца. */
+/** Не меняет уже заработанные XP и точность. */
 export function MistakeDrill({ mistakes, finish }: { mistakes: Mistakes; finish: () => void }) {
   const [index, setIndex] = useState(0)
   const [checked, setChecked] = useState(false)
@@ -14,7 +14,7 @@ export function MistakeDrill({ mistakes, finish }: { mistakes: Mistakes; finish:
       <h2 className="text-xl font-black">
         Работа над ошибками · {index + 1} из {mistakes.size}
       </h2>
-      <p className="mb-5 mt-1 text-sm text-tg-hint">Без потери сердец и изменения оценки.</p>
+      <p className="mb-5 mt-1 text-sm text-tg-hint">Тренировка не влияет на оценку и XP.</p>
       {task.kind === 'select' ? (
         <SelectExerciseView {...props} exercise={task} />
       ) : (

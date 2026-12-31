@@ -1,5 +1,5 @@
 /**
- * Чистая логика прогресса: сердца, серия дней, уровни и слияние локального
+ * Чистая логика прогресса: серия дней, уровни и слияние локального
  * состояния с облачным. Вынесено из стора, чтобы это можно было тестировать
  * без React и чтобы сервер и клиент считали одинаково.
  */
@@ -26,61 +26,11 @@ export interface LessonResult {
 /** Всё, что синхронизируется между устройством и облаком. */
 export interface ProgressSnapshot {
   xp: number
-  hearts: number
-  heartsUpdatedAt: number
   streak: number
   lastActiveDay: string | null
   lessons: Record<string, LessonResult>
   dailyXp: Record<string, number>
   wordStats: Record<string, WordStat>
-}
-
-/**
- * Запас сердец. Гемов в игре больше нет: восполнять запас нечем,
- * поэтому стартовый и максимальный запас увеличен до 20.
- */
-export const MAX_HEARTS = 20
-export const HEART_REFILL_MS = 30 * 60 * 1000 // одно сердце раз в 30 минут
-
-/** Восстановленные сердца с учётом прошедшего времени. */
-export function computeHearts(hearts: number, updatedAt: number, now: number): number {
-  return materializeHearts(hearts, updatedAt, now).hearts
-}
-
-/**
- * Приводит пару «сырое число сердец + метка старта таймера» к виду,
- * однозначному на момент `now`.
- *
- * Модель: `hearts` — сколько сердец есть на момент `heartsUpdatedAt`,
- * `heartsUpdatedAt` — когда начался отсчёт до следующего сердца.
- * По прошествии целых интервалов счёт растёт, а метка сдвигается ровно
- * на прошедшие интервалы. Благодаря этому пара не «двойного счёта»
- * и одинаково трактуется на клиенте и на сервере.
- *
- * Если сердец стало максимум — метка не важна (таймер не идёт), поэтому
- * выставляем `at = now`.
- */
-export function materializeHearts(
-  hearts: number,
-  updatedAt: number,
-  now: number,
-): { hearts: number; at: number } {
-  const raw = Math.max(0, Math.floor(hearts))
-  if (raw >= MAX_HEARTS) return { hearts: MAX_HEARTS, at: now }
-
-  const elapsed = Math.max(0, now - updatedAt)
-  const steps = Math.floor(elapsed / HEART_REFILL_MS)
-  const value = Math.min(MAX_HEARTS, raw + steps)
-  if (value >= MAX_HEARTS) return { hearts: MAX_HEARTS, at: now }
-  return { hearts: value, at: updatedAt + steps * HEART_REFILL_MS }
-}
-
-/** Текущее число сердец для снимка прогресса. */
-export function heartsNow(
-  snapshot: Pick<ProgressSnapshot, 'hearts' | 'heartsUpdatedAt'>,
-  now = Date.now(),
-): number {
-  return materializeHearts(snapshot.hearts, snapshot.heartsUpdatedAt, now).hearts
 }
 
 /** Серия дней: +1 при занятии в новый день, сброс при пропуске. */
@@ -209,46 +159,17 @@ function mergeStreak(
 }
 
 /**
- * Сердца: приводим обе стороны к моменту `now` и берём большее значение.
- *
- * «Сырое» число сердец без учёта времени сравнивать нельзя: 3 сердца с давней
- * меткой могут означать полный запас. Поэтому сначала материализуем обе пары.
- *
- * Правило намеренно «прощающее»: если на одном устройстве сердца потратили,
- * а на другом запас полный, синхронизация вернёт полный запас. Так играть
- * не наказывается, и совпадает с логикой `fn_push_progress` на сервере.
- */
-function mergeHearts(
-  local: Pick<ProgressSnapshot, 'hearts' | 'heartsUpdatedAt'>,
-  remote: Pick<ProgressSnapshot, 'hearts' | 'heartsUpdatedAt'>,
-  now: number,
-): Pick<ProgressSnapshot, 'hearts' | 'heartsUpdatedAt'> {
-  const l = materializeHearts(local.hearts, local.heartsUpdatedAt, now)
-  const r = materializeHearts(remote.hearts, remote.heartsUpdatedAt, now)
-
-  if (l.hearts > r.hearts) return { hearts: l.hearts, heartsUpdatedAt: l.at }
-  if (r.hearts > l.hearts) return { hearts: r.hearts, heartsUpdatedAt: r.at }
-  // Равенство: идём по более ранней метке — таймер восстановления не откладывается.
-  return { hearts: l.hearts, heartsUpdatedAt: Math.min(l.at, r.at) }
-}
-
-/**
  * Сливает локальное состояние с облачным.
  *
  * Правила: XP, результаты уроков, XP по дням и статистика слов берутся
  * по максимуму (прогресс не «откатывается» и не удваивается); серия — по
- * последней дате занятия; сердца — по текущему (с учётом восстановления) числу.
+ * последней дате занятия.
  *
  * Функция чистая: одинаковый вход даёт одинаковый выход.
  */
-export function mergeProgress(
-  local: ProgressSnapshot,
-  remote: ProgressSnapshot,
-  now: number = Date.now(),
-): ProgressSnapshot {
+export function mergeProgress(local: ProgressSnapshot, remote: ProgressSnapshot): ProgressSnapshot {
   return {
     xp: Math.max(local.xp, remote.xp),
-    ...mergeHearts(local, remote, now),
     ...mergeStreak(local, remote),
     lessons: mergeLessons(local.lessons, remote.lessons),
     dailyXp: mergeDailyXp(local.dailyXp, remote.dailyXp),
@@ -260,8 +181,6 @@ export function mergeProgress(
 export function emptySnapshot(): ProgressSnapshot {
   return {
     xp: 0,
-    hearts: MAX_HEARTS,
-    heartsUpdatedAt: Date.now(),
     streak: 0,
     lastActiveDay: null,
     lessons: {},
@@ -273,15 +192,10 @@ export function emptySnapshot(): ProgressSnapshot {
 /**
  * Короткая подпись состояния: по ней авто-синхронизация понимает,
  * изменилось ли что-то, что стоит отправлять в облако.
- *
- * Метку времени восстановления сердец сознательно не включаем: сервер
- * пересчитывает восстановление сам, поэтому «дозревшее» сердце не требует
- * отправки. А вот потерянное сердце (изменившееся число) — требует.
  */
 export function stateSignature(snapshot: ProgressSnapshot): string {
   const seenTotal = Object.values(snapshot.wordStats).reduce((a, w) => a + w.seen, 0)
   return [
-    heartsNow(snapshot),
     snapshot.streak,
     snapshot.lastActiveDay ?? '',
     Object.keys(snapshot.wordStats).length,

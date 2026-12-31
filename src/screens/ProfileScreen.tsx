@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight, Flame, Zap, BookOpen, Target, Cloud, CloudOff, RotateCcw, Loader } from 'lucide-react'
 import { TopBar, XpBar } from '../components/TopBar'
-import { Hearts } from '../components/Hearts'
 import { useProgress, levelFromXp } from '../store/progressStore'
 import { useSettings } from '../store/settingsStore'
 import { course } from '../data/course'
@@ -162,10 +161,6 @@ export function ProfileScreen() {
             ))}
           </div>
         </section>
-
-        <div className="mb-5">
-          <Hearts />
-        </div>
 
         {/* Настройки */}
         <section className="mb-5 rounded-2xl border-2 border-tg-secondary-bg p-4">

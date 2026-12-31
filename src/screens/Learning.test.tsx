@@ -75,7 +75,7 @@ it('закрывает обновление после обратного пер
 
 it('показывает отметку до последнего задания и сохраняет прежние результаты даже при ошибке', () => {
   const intro1 = { lessonId: 'intro1', score: 90, accuracy: 85, xp: 18, completedAt: 42 }
-  useProgress.setState({ lessons: { intro1 }, xp: 18, hearts: 12, streak: 4, dailyGoal: 20 })
+  useProgress.setState({ lessons: { intro1 }, xp: 18, streak: 4, dailyGoal: 20 })
   render(
     <MemoryRouter>
       <App />
@@ -106,7 +106,6 @@ it('показывает отметку до последнего задания
   expect(useProgress.getState()).toMatchObject({
     lessons: { intro1: { ...intro1, material: { exerciseVersion: 2 } } },
     xp: 18,
-    hearts: 12,
     streak: 4,
     pendingLessons: [],
     pendingReviews: [],

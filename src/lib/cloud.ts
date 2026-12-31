@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import type { ProgressSnapshot, WordStat } from './progress'
 import { currentWordId, storedWordId, grandpaId, oldGrandpaId } from '../data/wordIds'
 import type { LessonMaterial } from '../data/courseUpdates'
-import { MAX_HEARTS, emptySnapshot, currentWordStats } from './progress'
+import { emptySnapshot, currentWordStats } from './progress'
 
 function storedMaterial(material: LessonMaterial) {
   return { ...material, words: [...new Set(material.words.map(storedWordId))].sort() }
@@ -208,7 +208,7 @@ export async function resetRemoteProgress(): Promise<boolean> {
  * jsonb_array_elements.
  *
  * Отправляем только то, что сервер действительно обрабатывает:
- * сердца, факты прохождения уроков и статистику слов. XP, серию
+ * результаты уроков и статистику слов. XP, серию
  * и `dailyXp` сервер считает сам — если их прислать, они будут
  * проигнорированы (проверено тестами в scripts/check-migrations.sh).
  * Без этого достаточно было бы прислать `{"xp": 50000000}` и накрутить
@@ -216,8 +216,6 @@ export async function resetRemoteProgress(): Promise<boolean> {
  */
 function serializeSnapshot(snapshot: ProgressSnapshot) {
   return {
-    hearts: snapshot.hearts,
-    heartsUpdatedAt: snapshot.heartsUpdatedAt,
     lessons: Object.values(snapshot.lessons).map((l) => ({
       lessonId: l.lessonId,
       ...(l.material ? { material: storedMaterial(l.material) } : {}),
@@ -292,8 +290,6 @@ function parseSnapshot(data: unknown): ProgressSnapshot | null {
 
   return {
     xp: num(raw.xp, base.xp),
-    hearts: Math.min(MAX_HEARTS, Math.max(0, num(raw.hearts, base.hearts))),
-    heartsUpdatedAt: num(raw.heartsUpdatedAt, base.heartsUpdatedAt),
     streak: num(raw.streak, base.streak),
     lastActiveDay: (raw.lastActiveDay as string | null) ?? null,
     lessons,

@@ -47,7 +47,7 @@ function Catalog() {
   return (
     <div className="grid gap-3 pb-8">
       <p className="mb-1 text-sm">
-        Выберите любую тему. Результаты сохраняются на этом устройстве. Сердца и XP не меняются.
+        Выберите любую тему. Результаты сохраняются на этом устройстве. XP не начисляются.
       </p>
       {course.units.map((unit) => {
         const item = workshops.find((w) => w.unitId === unit.id)

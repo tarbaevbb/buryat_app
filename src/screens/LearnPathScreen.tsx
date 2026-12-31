@@ -14,7 +14,6 @@ import { course, original } from '../data/course'
 import { useProgress } from '../store/progressStore'
 import { TopBar } from '../components/TopBar'
 import { SkillNode } from '../components/SkillNode'
-import { Hearts } from '../components/Hearts'
 import type { Lesson } from '../data/types'
 
 /**
@@ -53,10 +52,6 @@ export function LearnPathScreen() {
       <TopBar showXp />
 
       <main ref={path} className="relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-8">
-        <div className="mb-5">
-          <Hearts />
-        </div>
-
         <ResumeLesson />
         <DailyGoal />
 
@@ -64,7 +59,7 @@ export function LearnPathScreen() {
           <section className="mb-5 rounded-2xl border-2 border-sky/30 bg-sky/10 p-4">
             <h2 className="font-black">Обновлено уроков · {updates.length}</h2>
             <p className="mt-2 text-sm">
-              Тренировка по новым материалам. Ваш прогресс сохранён. Сердца не расходуются, XP не начисляются.
+              Тренировка по новым материалам. Ваш прогресс сохранён. XP не начисляются.
             </p>
             <button
               type="button"

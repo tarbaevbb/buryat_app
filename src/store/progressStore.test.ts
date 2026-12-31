@@ -1,11 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  HEART_REFILL_MS,
-  MAX_HEARTS,
-  levelFromXp,
-  useProgress,
-  weekXp,
-} from './progressStore'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { levelFromXp, useProgress, weekXp } from './progressStore'
+import { account } from '../lib/accountStorage'
 import { dayKey } from '../lib/dates'
 
 function reset() {
@@ -64,57 +59,43 @@ describe('progressStore', () => {
     expect(useProgress.getState().streak).toBe(1)
   })
 
-  it.each(['regenHearts', 'loseHeart'] as const)('учитывает каждый интервал один раз при %s', (action) => {
-    const start = Date.UTC(2026, 0, 1)
-    const clock = vi.spyOn(Date, 'now')
-    try {
-      useProgress.setState({ hearts: 10, heartsUpdatedAt: start })
-      clock.mockReturnValue(start + HEART_REFILL_MS + 5000)
-      useProgress.getState()[action]()
-      const expected = action === 'loseHeart' ? 10 : 11
-      for (const elapsed of [6000, 7000, HEART_REFILL_MS - 1]) {
-        clock.mockReturnValue(start + HEART_REFILL_MS + elapsed)
-        useProgress.getState().regenHearts()
-        expect(useProgress.getState().hearts).toBe(expected)
-        expect(useProgress.getState().heartsNow()).toBe(expected)
-        expect(useProgress.getState().heartsUpdatedAt).toBe(start + HEART_REFILL_MS)
-      }
-      clock.mockReturnValue(start + 2 * HEART_REFILL_MS)
-      useProgress.getState().regenHearts()
-      expect(useProgress.getState().hearts).toBe(expected + 1)
-    } finally {
-      clock.mockRestore()
+  it('при обновлении с v3 сохраняет перенумерацию уроков и не запускает сброс облака', async () => {
+    const lesson = { lessonId: 'u1l1', score: 90, accuracy: 90, xp: 18, completedAt: 1 }
+    const state = { xp: 18, lessons: { u1l1: lesson }, hearts: 1, resetPending: true }
+    localStorage.setItem(account.progress, JSON.stringify({ version: 3, state }))
+
+    await useProgress.persist.rehydrate()
+
+    const migrated = useProgress.getState()
+    expect(migrated.lessons).toEqual({ u3l1: { ...lesson, lessonId: 'u3l1' } })
+    expect(migrated.resetPending).toBe(false)
+    expect(migrated).not.toHaveProperty('hearts')
+  })
+
+  it('переносит прогресс v4 с нулём жизней и сохраняет очередь синхронизации', async () => {
+    const saved = {
+      xp: 138,
+      streak: 5,
+      lessons: { u1l1: { lessonId: 'u1l1', score: 90, accuracy: 90, xp: 18, completedAt: 1 } },
+      wordStats: { ger: { errors: 1, seen: 2, lastErrorAt: 5 } },
+      pendingLessons: [{ lessonId: 'u1l1', score: 90, id: 'attempt' }],
+      resetPending: true,
     }
-  })
+    const state = { ...saved, hearts: 0, heartsUpdatedAt: Date.now(), syncedSignature: 'old' }
+    localStorage.setItem(account.progress, JSON.stringify({ version: 4, state }))
 
-  it('запускает таймер восстановления только при потере из полного запаса', () => {
-    const store = useProgress.getState()
-    expect(store.heartsNow()).toBe(MAX_HEARTS)
+    await useProgress.persist.rehydrate()
 
-    const before = useProgress.getState().heartsUpdatedAt
-    store.loseHeart()
-    const after = useProgress.getState().heartsUpdatedAt
-    expect(useProgress.getState().hearts).toBe(MAX_HEARTS - 1)
-    expect(after).toBeGreaterThanOrEqual(before)
-
-    // Пока таймер идёт — не сбрасываем его повторной потерей.
-    store.loseHeart()
-    expect(useProgress.getState().heartsUpdatedAt).toBe(after)
-  })
-
-  it('восстанавливает сердца по прошествии времени', () => {
-    useProgress.getState().loseHeart()
-    useProgress.getState().loseHeart()
-    expect(useProgress.getState().hearts).toBe(MAX_HEARTS - 2)
-
-    // Сдвигаем таймер на 2 интервала назад.
-    useProgress.setState({ heartsUpdatedAt: Date.now() - HEART_REFILL_MS * 2 - 1000 })
-    expect(useProgress.getState().heartsNow()).toBe(MAX_HEARTS)
-  })
-
-  it('не восстанавливает больше максимума', () => {
-    useProgress.setState({ heartsUpdatedAt: Date.now() - HEART_REFILL_MS * 999 })
-    expect(useProgress.getState().heartsNow()).toBe(MAX_HEARTS)
+    const migrated = useProgress.getState()
+    expect(migrated).toMatchObject(saved)
+    expect(migrated.syncedSignature).toBeNull()
+    expect(migrated).not.toHaveProperty('hearts')
+    expect(migrated).not.toHaveProperty('heartsUpdatedAt')
+    const stored = JSON.parse(localStorage.getItem(account.progress)!)
+    expect(stored.version).toBe(5)
+    expect(stored.state).toMatchObject(saved)
+    expect(stored.state).not.toHaveProperty('hearts')
+    expect(stored.state).not.toHaveProperty('heartsUpdatedAt')
   })
 
   it('накапливает статистику по словам', () => {
@@ -187,7 +168,6 @@ describe('progressStore', () => {
     const s = useProgress.getState()
     expect(s.xp).toBe(0)
     expect(s.streak).toBe(0)
-    expect(s.hearts).toBe(MAX_HEARTS)
     expect(s.totalExercises).toBe(0)
     expect(s.totalMistakes).toBe(0)
   })
@@ -195,8 +175,6 @@ describe('progressStore', () => {
   it('применяет снимок из облака', () => {
     useProgress.getState().applySnapshot({
       xp: 500,
-      hearts: 3,
-      heartsUpdatedAt: Date.now(),
       streak: 7,
       lastActiveDay: '2026-01-01',
       lessons: { u1l1: { lessonId: 'u1l1', score: 90, accuracy: 90, xp: 20, completedAt: 1 } },

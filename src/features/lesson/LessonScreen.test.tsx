@@ -60,21 +60,26 @@ it('итог урока заменяет оценку XP подтверждён�
   expect(screen.queryByText('Оценка XP')).toBeNull()
 })
 
-it.each(['bxr', 'ru'] as const)('ошибка в паре с первой плиткой %s затрагивает только это слово', (side) => {
+it.each(['bxr', 'ru'] as const)('ошибки в паре с первой плиткой %s затрагивают только это слово и не прерывают урок', (side) => {
   render(<LessonScreen lessonId="intro5" onExit={vi.fn()} />)
   const session = useSession.getState()
   const match = session.exercises.find((e) => e.kind === 'match')
   if (!match) throw Error('Нужны пары')
   act(() => session.start('intro5', [match]))
   const [first, second] = match.pairs
-  fireEvent.click(screen.getByText(first[side]))
-  fireEvent.click(screen.getByText(second[side === 'ru' ? 'bxr' : 'ru']))
+  for (let i = 0; i < 21; i++) {
+    fireEvent.click(screen.getByText(first[side]))
+    fireEvent.click(screen.getByText(second[side === 'ru' ? 'bxr' : 'ru']))
+  }
+  expect(useSession.getState().mistakes).toBe(21)
   for (const pair of match.pairs) {
     fireEvent.click(screen.getByText(pair.bxr))
     fireEvent.click(screen.getByText(pair.ru))
   }
   const stats = useProgress.getState().wordStats
   expect(Object.keys(stats).filter((id) => stats[id].errors > 0)).toEqual([first.vocabId])
+  expect(useProgress.getState()).toMatchObject({ totalExercises: 1, totalMistakes: 1 })
+  expect(useProgress.getState().pendingLessons).toHaveLength(1)
   fireEvent.click(screen.getByText('Завершить'))
   expect(screen.getByText('Работа над ошибками · 1 из 1')).toBeTruthy()
   const before = useProgress.getState()
@@ -97,14 +102,14 @@ it('после перезапуска сохраняет неверный вар
   fireEvent.click(screen.getByText('Запомнил'))
   const wrong = first.options.find((x) => x !== first.answer)!
   fireEvent.click(screen.getByText(wrong))
-  const hearts = useProgress.getState().hearts
+  const stats = useProgress.getState().wordStats
   cleanup()
   open()
   fireEvent.click(screen.getByText('Продолжить'))
   expect(useSession.getState()).toMatchObject({ hadError: true, mistakes: 1, attemptId, exercises })
   expect(screen.getByText(wrong).closest('button')?.disabled).toBe(true)
   expect(screen.getByRole('status').textContent).toContain(first.answer)
-  expect(useProgress.getState().hearts).toBe(hearts)
+  expect(useProgress.getState().wordStats).toEqual(stats)
   fireEvent.click(screen.getByText(first.answer))
   cleanup()
   open()
@@ -247,7 +252,6 @@ it.each(['Баярлаа', 'Һайн даа'])('засчитывает «%s» з
   const tasks = session.exercises.filter((task) =>
     task.kind === 'select' && task.promptLang === 'ru' && task.vocabId === 'bayarla')
   expect(tasks).toHaveLength(2)
-  const hearts = useProgress.getState().hearts
   for (const [index, task] of tasks.entries()) {
     act(() => {
       for (const previous of session.exercises.slice(useSession.getState().index, session.exercises.indexOf(task))) {
@@ -267,7 +271,7 @@ it.each(['Баярлаа', 'Һайн даа'])('засчитывает «%s» з
     expect(screen.getByText(/может означать «Хорошо!»/)).toBeTruthy()
     if (!index) fireEvent.click(screen.getByText('Продолжить'))
   }
-  expect(useProgress.getState().hearts).toBe(hearts)
+  expect(useProgress.getState().totalMistakes).toBe(0)
 })
 
 it('кнопка Telegram не переносит «багша» в поле для «ногоон»', () => {

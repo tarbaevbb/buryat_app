@@ -18,12 +18,11 @@ import { generateExercises, exerciseVocabIds } from '../../data/exercises'
 import { WordCard } from './WordCard'
 import { introductions } from './introductions'
 import { course, getLesson } from '../../data/course'
-import { HEART_REFILL_MS, useProgress } from '../../store/progressStore'
+import { useProgress } from '../../store/progressStore'
 import { sessionSummary, useSession } from '../../store/sessionStore'
 import { feedback, primeFeedback } from '../../lib/feedback'
 import { isTelegram, lockSwipes, unlockSwipes } from '../../telegram/init'
 import { useBackButton, useMainButton } from '../../telegram/hooks'
-import { Hearts } from '../../components/Hearts'
 import { syncLessons, useAwardLesson } from '../../hooks/useAwardLesson'
 import { SelectExerciseView } from './exercises/SelectExercise'
 import { BuildExerciseView } from './exercises/BuildExercise'
@@ -38,7 +37,6 @@ interface Props {
 
 /**
  * Экран урока: прогресс сверху, задание по центру, «Проверить/Продолжить» снизу.
- * Сердца уменьшаются за каждую ошибку; при нуле урок прерывается.
  *
  * Внутри Telegram кнопка снизу — нативная MainButton, поэтому своя кнопка
  * не показывается (иначе их было бы две). В браузере — обычная кнопка.
@@ -107,9 +105,7 @@ function ResumeChoice({
       >
         Начать заново
       </button>
-      <p className="mt-2 text-sm text-tg-hint">
-        При новом старте статистика ответов сохранится. Потраченные сердца не вернутся.
-      </p>
+      <p className="mt-2 text-sm text-tg-hint">Если начать заново, статистика ответов сохранится.</p>
       <button className="mt-4 w-full p-3 font-bold text-sky" onClick={onExit}>
         К урокам
       </button>
@@ -150,14 +146,10 @@ function ActiveLesson({ lessonId, onExit, onCompletedExit = onExit, saved }: Pro
   useLessonAnalytics(session)
   const card = cards[session.index]?.[cardIndex]
   const { start, submitCorrect, submitWrong, next, clear } = session
-  const loseHeart = useProgress((s) => s.loseHeart)
-  const hearts = useProgress((s) => s.hearts)
-  const heartsNow = useProgress((s) => s.heartsNow)
   const recordWord = useProgress((s) => s.recordWord)
   const recordAttempt = useProgress((s) => s.recordAttempt)
   const awardLesson = useAwardLesson()
 
-  const [outOfHearts, setOutOfHearts] = useState(hearts <= 0)
   const [confirmedExit, setConfirmedExit] = useState(false)
   const mistakes = useRef<Mistakes>(new Map())
   const [reviewed, setReviewed] = useState(false)
@@ -224,15 +216,10 @@ function ActiveLesson({ lessonId, onExit, onCompletedExit = onExit, saved }: Pro
       if (!current || useSession.getState().phase !== 'answering') return
       missed.current.push({ index: useSession.getState().index, pairId })
       submitWrong()
-      loseHeart()
-      if (heartsNow() <= 0) {
-        feedback('heartLost')
-        setOutOfHearts(true)
-      }
       const wordId = rememberMistake(mistakes.current, current, course, pairId)
       if (wordId) recordWord(wordId, false)
     },
-    [submitWrong, loseHeart, heartsNow, current, recordWord],
+    [submitWrong, current, recordWord],
   )
 
   const handleCorrect = useCallback(() => {
@@ -280,25 +267,17 @@ function ActiveLesson({ lessonId, onExit, onCompletedExit = onExit, saved }: Pro
 
   useMainButton({
     text: card ? 'Запомнил' : isLast ? 'Завершить' : 'Продолжить',
-    visible:
-      !confirmedExit &&
-      !(outOfHearts && hearts <= 0) &&
-      !finished &&
-      (Boolean(card) || session.phase === 'checked'),
+    visible: !confirmedExit && !finished && (Boolean(card) || session.phase === 'checked'),
     enabled: true,
     onClick: mainAction,
   })
 
   const backAction = useCallback(() => {
     if (solved) return onCompletedExit()
-    if (outOfHearts && hearts <= 0) {
-      onExit()
-      return
-    }
     primeFeedback()
     feedback('tap')
     setConfirmedExit(true)
-  }, [solved, outOfHearts, hearts, onExit, onCompletedExit])
+  }, [solved, onCompletedExit])
   useBackButton(true, backAction)
 
   if (!lesson) {
@@ -307,34 +286,6 @@ function ActiveLesson({ lessonId, onExit, onCompletedExit = onExit, saved }: Pro
         <p className="font-bold">Урок не найден.</p>
         <button type="button" onClick={onExit} className="mt-4 font-bold text-sky">
           Вернуться
-        </button>
-      </div>
-    )
-  }
-
-  // Гемов нет, поэтому «выкупить» сердца нельзя: ждём, пока одно
-  // восстановится само. `Hearts` тикает раз в секунду и обновляет стор,
-  // поэтому экран сам вернётся к уроку.
-  if (outOfHearts && hearts <= 0) {
-    const refillMinutes = Math.round(HEART_REFILL_MS / 60000)
-    return (
-      <div className="flex min-h-full flex-col items-center justify-center gap-4 p-6 text-center">
-        <span className="text-5xl">💔</span>
-        <h2 className="text-xl font-black">Сердца закончились</h2>
-        <p className="text-sm text-tg-hint">
-          Сердца восстанавливаются сами — по одному каждые {refillMinutes} минут. Можно вернуться позже и
-          продолжить урок.
-        </p>
-        <div className="w-full">
-          <Hearts />
-        </div>
-        <button
-          type="button"
-          onClick={onExit}
-          style={{ ['--btn-shadow' as string]: 'rgba(0,0,0,0.15)' }}
-          className="btn-3d no-select w-full bg-tg-secondary-bg py-3 text-tg-text"
-        >
-          Выйти
         </button>
       </div>
     )
@@ -381,7 +332,6 @@ function ActiveLesson({ lessonId, onExit, onCompletedExit = onExit, saved }: Pro
               transition={{ type: 'spring', stiffness: 120, damping: 18 }}
             />
           </div>
-          <Hearts compact />
         </div>
       </header>
 

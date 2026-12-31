@@ -152,8 +152,8 @@ describe('вибрация и звук вместе (feedback)', () => {
     useSettings.setState({ sound: true, haptics: true })
   })
 
-  it('отклик включает и вибрацию, и звук', () => {
-    feedback('correct')
+  it.each(['correct', 'wrong'] as const)('отклик %s включает и вибрацию, и звук', (kind) => {
+    feedback(kind)
     expect(vibrateCalls.length).toBeGreaterThan(0)
     expect(oscillators.length).toBeGreaterThan(0)
   })
@@ -191,19 +191,6 @@ describe('вибрация и звук вместе (feedback)', () => {
   it('«complete» играет аккорд из трёх нот', () => {
     feedback('complete')
     expect(oscillators.length).toBe(3)
-  })
-
-  it('«heartLost» отличается от обычной ошибки', () => {
-    feedback('wrong')
-    const wrongVibrations = [...vibrateCalls]
-    oscillators.length = 0
-    vibrateCalls = []
-
-    feedback('heartLost')
-    const heartVibrations = [...vibrateCalls]
-
-    expect(heartVibrations).not.toEqual(wrongVibrations)
-    expect(oscillators.length).toBeGreaterThan(0)
   })
 
   it('не падает без navigator.vibrate', () => {

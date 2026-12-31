@@ -18,27 +18,18 @@ begin
   end loop;
 end $$;
 
--- Гемов больше нет, а запас сердец вырос до 20.
+-- Удалённые механики не должны оставаться в схеме.
 do $$
-declare
-  has_gems boolean;
-  hearts_default text;
 begin
-  select exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public' and table_name = 'profiles' and column_name = 'gems'
-  ) into has_gems;
-
-  if has_gems then
-    raise exception 'колонка profiles.gems должна быть удалена';
+  if exists (
+    select from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles'
+      and column_name in ('gems', 'hearts', 'hearts_updated_at')
+  ) then
+    raise exception 'в профиле остались гемы или жизни';
   end if;
-
-  select column_default into hearts_default
-  from information_schema.columns
-  where table_schema = 'public' and table_name = 'profiles' and column_name = 'hearts';
-
-  if hearts_default is null or position('20' in hearts_default) = 0 then
-    raise exception 'default у profiles.hearts должен быть 20, сейчас %', hearts_default;
+  if to_regprocedure('public.fn_hearts_now(int,timestamptz,timestamptz)') is not null then
+    raise exception 'осталась функция восстановления жизней';
   end if;
 end $$;
 
@@ -64,7 +55,7 @@ do $$
 declare f text;
 begin
   foreach f in array array[
-    'fn_register_activity', 'fn_hearts_now', 'fn_leaderboard_week',
+    'fn_register_activity', 'fn_leaderboard_week',
     'fn_award_lesson', 'fn_award_review', 'fn_fetch_progress',
     'fn_push_progress', 'fn_reset_progress'
   ] loop

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { MAX_HEARTS, useProgress } from './progressStore'
+import { useProgress } from './progressStore'
 import { generateExercises, exerciseVocabIds } from '../data/exercises'
 import { sessionSummary, useSession } from './sessionStore'
 import type { Exercise } from '../data/types'
 
 /**
- * Повторяет логику LessonScreen: каждая ошибка бьёт по сердцам и статистике слов,
+ * Повторяет логику LessonScreen: каждая ошибка попадает в статистику слов,
  * а точность считается по заданиям (одна попытка на задание).
  * Проверяем, что счётчики не «разъезжаются».
  */
@@ -25,7 +25,6 @@ function playLesson(
 
     if (decideWrong(ex, i)) {
       useSession.getState().submitWrong()
-      progress.loseHeart()
       ids.forEach((id) => progress.recordWord(id, false))
     }
     ids.forEach((id) => progress.recordWord(id, true))
@@ -48,7 +47,6 @@ describe('точность урока', () => {
     const s = useProgress.getState()
     expect(s.totalMistakes).toBe(0)
     expect(s.totalExercises).toBeGreaterThan(0)
-    expect(s.hearts).toBe(MAX_HEARTS)
   })
 
   it('одна ошибка портит ровно одно задание', () => {
@@ -56,16 +54,15 @@ describe('точность урока', () => {
     const s = useProgress.getState()
     expect(s.totalMistakes).toBe(1)
     expect(s.totalExercises).toBe(summary.total)
-    expect(s.hearts).toBe(MAX_HEARTS - 1)
     // Точность = (задания - ошибки) / задания.
     expect(s.totalExercises - s.totalMistakes).toBe(summary.total - 1)
   })
 
-  it('сердца не уходят в минус при множестве ошибок', () => {
+  it('учитывает все задания даже при ошибке в каждом из них', () => {
     const { summary } = playLesson('u2l1', () => true)
-    // Каждое задание закрыто с ошибкой — минус одно сердце за задание.
-    expect(useProgress.getState().hearts).toBe(Math.max(0, MAX_HEARTS - summary.total))
-    expect(useProgress.getState().hearts).toBeGreaterThanOrEqual(0)
+    const progress = useProgress.getState()
+    expect(progress.totalExercises).toBe(summary.total)
+    expect(progress.totalMistakes).toBe(summary.total)
   })
 
   it('слова задания попадают в статистику', () => {

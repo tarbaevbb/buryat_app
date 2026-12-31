@@ -15,17 +15,19 @@
 -- =====================================================================
 
 -- ---------- 1. Сердца: новый максимум ----------
-alter table public.profiles alter column hearts set default 20;
-
--- Имя ограничения при inline-CHECK в init-миграции — profiles_hearts_check.
-alter table public.profiles drop constraint if exists profiles_hearts_check;
-alter table public.profiles
-  add constraint profiles_hearts_check check (hearts between 0 and 20);
-
--- Разовая выдача полного запаса: у старых игроков было максимум 5,
--- и после смены экономики они не должны остаться с «пятью из двадцати».
--- UPDATE идемпотентен, поэтому повторный прогон миграции безопасен.
-update public.profiles set hearts = 20 where hearts < 20;
+-- При повторном прогоне всей истории колонку уже удалила миграция 20261231120000.
+do $$
+begin
+  if not exists (select from information_schema.columns
+                 where table_schema='public' and table_name='profiles' and column_name='hearts') then
+    return;
+  end if;
+  alter table public.profiles alter column hearts set default 20;
+  alter table public.profiles drop constraint if exists profiles_hearts_check;
+  alter table public.profiles
+    add constraint profiles_hearts_check check (hearts between 0 and 20);
+  update public.profiles set hearts = 20 where hearts < 20;
+end $$;
 
 -- ---------- 2. Материализация сердец: потолок 20 ----------
 create or replace function public.fn_hearts_now(

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { HEART_REFILL_MS, MAX_HEARTS, reviewXp } from './progress'
+import { reviewXp } from './progress'
 
 /**
  * Схема читается из миграций — это единственный источник правды
@@ -16,28 +16,14 @@ const files = readdirSync(migrationsDir)
   .filter((f) => f.endsWith('.sql'))
   .sort()
 const schema = files.map((f) => readFileSync(resolve(migrationsDir, f), 'utf8')).join('\n')
-const heartMigration = readFileSync(
+const gemsMigration = readFileSync(
   resolve(migrationsDir, '20261103120000_remove_gems_20_hearts.sql'),
   'utf8',
 )
 
-/**
- * Формулы награды и восстановления сердец продублированы на клиенте
- * (быстрый отклик) и на сервере (источник истины). Если они разъедутся,
- * игрок увидит одну награду, а получит другую. Эти тесты ловят расхождение
- * при изменении одной из сторон.
- */
+const removeHearts = readFileSync(resolve(migrationsDir, '20261231120000_remove_hearts.sql'), 'utf8')
+
 describe('согласованность клиента и схемы Supabase', () => {
-  it('интервал восстановления сердец — 1800 секунд (30 минут)', () => {
-    expect(HEART_REFILL_MS).toBe(30 * 60 * 1000)
-    expect(schema).toContain('/ 1800')
-  })
-
-  it('формат метки времени сердец — миллисекунды', () => {
-    // Клиент шлёт миллисекунды, сервер делит на 1000 перед to_timestamp.
-    expect(schema).toContain('/ 1000.0')
-  })
-
   it('формула XP за повторение совпадает с fn_award_review', () => {
     expect(schema).toContain('least(20, 2 + v_correct')
     expect(schema).toMatch(/case when v_total_n > 0 and v_correct >= v_total_n then 3 else 0 end/)
@@ -54,14 +40,13 @@ describe('согласованность клиента и схемы Supabase',
 
   it('механика гемов удалена из схемы', () => {
     // Колонка, начисления и выдача в снимке — всё должно исчезнуть.
-    expect(heartMigration).toContain('drop column if exists gems')
-    expect(heartMigration).not.toContain('gems = p.gems')
-    expect(heartMigration).not.toContain("'gems'")
+    expect(gemsMigration).toContain('drop column if exists gems')
+    expect(gemsMigration).not.toContain('gems = p.gems')
+    expect(gemsMigration).not.toContain("'gems'")
   })
 
-  it('сброс прогресса обнуляет XP и серию, оставляя полный запас сердец', () => {
-    expect(schema).toContain('fn_reset_progress')
-    expect(heartMigration).toMatch(/set xp = 0,\s+hearts = 20/)
+  it('сброс прогресса по-прежнему обнуляет XP и серию', () => {
+    expect(removeHearts).toMatch(/fn_reset_progress[\s\S]*xp=0,\s+streak=0/)
   })
 
   it('все RPC, которые вызывает клиент, объявлены в схеме', () => {
@@ -77,11 +62,6 @@ describe('согласованность клиента и схемы Supabase',
       expect(schema, `нет функции ${fn}`).toContain(`create or replace function public.${fn}`)
       expect(schema, `нет прав на ${fn}`).toContain(`grant execute on function public.${fn}`)
     }
-  })
-
-  it('сердца на сервере ограничены двадцатью', () => {
-    expect(MAX_HEARTS).toBe(20)
-    expect(heartMigration).toContain('least(20, greatest(0, coalesce(p_hearts, 20))')
   })
 
   it('сервер не суммирует XP при отправке снимка (идемпотентность)', () => {
