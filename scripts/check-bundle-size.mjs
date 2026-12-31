@@ -9,7 +9,7 @@
  * Запуск:  node scripts/check-bundle-size.mjs
  * Лимиты:  scripts/bundle-budgets.json
  */
-import { appendFileSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { appendFileSync, closeSync, constants, fstatSync, openSync, readFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 
@@ -18,34 +18,48 @@ const BUDGETS = new URL('./bundle-budgets.json', import.meta.url)
 
 const budgets = JSON.parse(readFileSync(BUDGETS, 'utf8'))
 
-/** Собирает размеры всех файлов сборки. */
-function collect(dir) {
-  const out = []
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry)
-    const st = statSync(full)
-    if (st.isDirectory()) {
-      out.push(...collect(full))
-    } else {
-      const buf = readFileSync(full)
-      out.push({
-        path: full.replace(`${DIST}/`, ''),
-        raw: buf.length,
-        gzip: gzipSync(buf).length,
-      })
-    }
+/** Проверяем и читаем один и тот же открытый файл, даже если путь изменился. */
+function measure(file, path) {
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+  try {
+    if (!fstatSync(fd).isFile()) throw Error(`Ожидался обычный файл сборки: ${path}`)
+    const buf = readFileSync(fd)
+    return { path, raw: buf.length, gzip: gzipSync(buf).length }
+  } finally {
+    closeSync(fd)
   }
-  return out
+}
+
+function collect(dir, prefix = '') {
+  // В Linux (включая CI) обходим каталог относительно его открытого дескриптора.
+  const fd = process.platform === 'linux'
+    ? openSync(dir, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW)
+    : null
+  try {
+    const root = fd === null ? dir : `/proc/self/fd/${fd}`
+    const out = []
+    for (const entry of readdirSync(root, { withFileTypes: true })) {
+      const full = join(root, entry.name)
+      const path = prefix + entry.name
+      if (entry.isDirectory()) out.push(...collect(full, path + '/'))
+      else if (entry.isFile()) out.push(measure(full, path))
+      else throw Error(`В сборке найден недопустимый тип файла: ${path}`)
+    }
+    return out
+  } finally {
+    if (fd !== null) closeSync(fd)
+  }
 }
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`
 
 let failed = false
 const rows = []
+const all = collect(DIST)
 
 // --- Проверка по типам файлов ---
 for (const [ext, limit] of Object.entries(budgets.extensions)) {
-  const files = collect(DIST).filter((f) => f.path.endsWith(ext))
+  const files = all.filter((f) => f.path.endsWith(ext))
   if (files.length === 0) continue
 
   const rawTotal = files.reduce((a, f) => a + f.raw, 0)
@@ -74,7 +88,6 @@ for (const [ext, limit] of Object.entries(budgets.extensions)) {
 }
 
 // --- Проверка отдельных крупных файлов ---
-const all = collect(DIST)
 for (const [pattern, limit] of Object.entries(budgets.files ?? {})) {
   const re = new RegExp(pattern)
   for (const file of all.filter((f) => re.test(f.path))) {

@@ -15,7 +15,7 @@ export default defineConfig({
     environment: 'jsdom',
     // Тесты edge-функции лежат рядом с кодом (supabase/functions/**),
     // чтобы их можно было запускать и через vitest, и через deno test.
-    include: ['scripts/course-parts.test.mjs', 'src/**/*.test.{ts,tsx}', 'supabase/functions/**/*.test.ts'],
+    include: ['scripts/*.test.mjs', 'src/**/*.test.{ts,tsx}', 'supabase/functions/**/*.test.ts'],
     setupFiles: ['./src/test/setup.ts'],
     environmentOptions: {
       jsdom: { url: 'https://example.test/' },

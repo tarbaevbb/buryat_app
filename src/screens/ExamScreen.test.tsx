@@ -13,9 +13,9 @@ afterEach(() => {
   clearExamResults()
   useProgress.getState().clearLocal()
 })
-function renderExam() {
+function renderExam(unitId = 'intro') {
   render(
-    <MemoryRouter initialEntries={['/exam/intro']}>
+    <MemoryRouter initialEntries={['/exam/' + unitId]}>
       <Routes>
         <Route path="/" element={<div>Карта</div>} />
         <Route path="/exam/:unitId" element={<ExamScreen />} />
@@ -25,6 +25,10 @@ function renderExam() {
 }
 it('не открывает экзамен по прямой ссылке до завершения раздела', () => {
   renderExam()
+  expect(screen.getByText('Карта')).toBeTruthy()
+})
+it('возвращает на карту по ссылке на неизвестный раздел', () => {
+  renderExam('constructor')
   expect(screen.getByText('Карта')).toBeTruthy()
 })
 it('даёт пересдачу, показывает рекомендации и сохраняет лучший результат отдельно от XP', () => {

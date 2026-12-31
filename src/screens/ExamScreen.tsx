@@ -46,8 +46,8 @@ export function ExamScreen() {
   if (!unit || !unit.lessonIds.every((id) => lessons[id])) return <Navigate to="/" replace />
   return (
     <Quiz
-      key={unitId}
-      unitId={unitId}
+      key={unit.id}
+      unitId={unit.id}
       title={'Экзамен · ' + unit.title}
       makeQuestions={() => examQuestions(unit, Date.now())}
       back={back}
