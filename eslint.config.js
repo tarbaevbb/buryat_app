@@ -19,6 +19,9 @@ export default tseslint.config(
       'dist/**',
       'node_modules/**',
       'coverage/**',
+      // Локальная среда синтеза и отдельные эксперименты с голосами.
+      '.local-buryat-tts/**',
+      'Уроки/Buryat-TTS/**',
       'supabase/functions/**', // Deno — проверяется отдельно через deno lint
       'eslint.config.js', // конфиг линтера проверять не нужно
     ],

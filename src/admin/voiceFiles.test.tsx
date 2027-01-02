@@ -46,6 +46,7 @@ it('не принимает посторонние ссылки, смену те
 it('читает пример, пояснение и запись из черновика, останавливает звук при выходе', () => {
   const material = buildCourse(structuredClone(original))
   const word = material.vocab.get('ger')!
+  delete word.recording
   word.explanation = 'Подсказка преподавателя'
   const play = vi.fn().mockResolvedValue(undefined)
   const pause = vi.fn()

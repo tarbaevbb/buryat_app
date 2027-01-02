@@ -15,6 +15,14 @@ afterEach(() => {
 })
 
 describe('Слабые слова', () => {
+  it('даёт прослушать слово и пример в раскрытой карточке', () => {
+    useProgress.getState().recordWord('ger', false)
+    openList()
+    fireEvent.click(screen.getByText('Гэр'))
+    expect(screen.getByRole('button', { name: 'Послушать «Гэр»' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Послушать «Энэ гэр.»' })).toBeTruthy()
+  })
+
   it('показывает все слова с ошибками в порядке повторения и ищет переводы', () => {
     const { recordWord } = useProgress.getState()
     recordWord('ger', false)

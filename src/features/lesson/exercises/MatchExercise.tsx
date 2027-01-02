@@ -1,6 +1,7 @@
 import type { AnswerProps } from '../checkpoint'
 import { Material } from '../material'
 import { AnswerHint } from '../AnswerHint'
+import { Pronunciation } from '../../../components/Pronunciation'
 import { useContext, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { MatchExercise } from '../../../data/types'
@@ -139,6 +140,10 @@ export function MatchExerciseView({ exercise, checked, onWrong, onCorrect, draft
         ))}
       </div>
 
+      {selected?.side === 'bxr' && (
+        <Pronunciation kind="word" id={exercise.pairs[selected.pairIndex].vocabId} text={selected.text} />
+      )}
+
       {done && (
         <motion.div
           initial={{ opacity: 0, y: 6 }}
@@ -146,12 +151,16 @@ export function MatchExerciseView({ exercise, checked, onWrong, onCorrect, draft
           className="mt-5 rounded-xl bg-brand/10 p-3 text-center text-sm font-bold text-brand"
         >
           Все пары найдены 🎉
-          {exercise.pairs.some((pair) => material.vocab.get(pair.vocabId)?.explanation) && (
+          {exercise.pairs.some(({ vocabId }) => {
+            const word = material.vocab.get(vocabId)
+            return word?.explanation || word?.recording
+          }) && (
             <details className="mt-2 text-left font-normal text-tg-text">
               <summary className="cursor-pointer font-bold">Ответы и пояснения</summary>
               {exercise.pairs.map((pair) => (
                 <p className="mt-2" key={pair.vocabId}>
                   <strong>{pair.bxr} — {pair.ru}</strong>{' '}
+                  <Pronunciation kind="word" id={pair.vocabId} text={pair.bxr} />{' '}
                   {material.vocab.get(pair.vocabId)?.explanation}
                 </p>
               ))}
