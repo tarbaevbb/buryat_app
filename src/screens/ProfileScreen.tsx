@@ -226,8 +226,6 @@ export function ProfileScreen() {
 
         <p className="mt-6 text-center text-[11px] leading-relaxed text-tg-hint">
           Буряад хэлэн · Mini App для изучения бурятского языка.
-          <br />
-          Учебный материал помечен для проверки носителем (см. docs/content-review.md).
         </p>
       </main>
 
