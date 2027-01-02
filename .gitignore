@@ -28,3 +28,9 @@ out/
 
 ### Локальный журнал версий заданий ###
 /changelog.md
+
+### Локальный синтез речи и архив экспериментов ###
+/tools/buryat-tts/
+/tools/buryat-tts-archive/
+/scripts/tts.test.mjs
+/Уроки/Buryat-TTS

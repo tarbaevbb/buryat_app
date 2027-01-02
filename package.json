@@ -19,7 +19,11 @@
     "course:split": "node scripts/course-parts.mjs split",
     "course:join": "node scripts/course-parts.mjs join",
     "admin": "node scripts/admin.mjs",
-    "pilot": "node scripts/pilot.mjs"
+    "pilot": "node scripts/pilot.mjs",
+    "tts:generate": "node scripts/tts.mjs generate",
+    "tts:status": "node scripts/tts.mjs status",
+    "tts:review": "node scripts/tts.mjs review",
+    "tts:check": "node scripts/tts.mjs check"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

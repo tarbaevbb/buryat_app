@@ -22,6 +22,9 @@ export default tseslint.config(
       // Локальная среда синтеза и отдельные эксперименты с голосами.
       '.local-buryat-tts/**',
       'Уроки/Buryat-TTS/**',
+      'tools/buryat-tts-archive/**',
+      'tools/buryat-tts/.venv/**',
+      'tools/buryat-tts/.cache/**',
       'supabase/functions/**', // Deno — проверяется отдельно через deno lint
       'eslint.config.js', // конфиг линтера проверять не нужно
     ],
@@ -101,7 +104,7 @@ export default tseslint.config(
 
   // Служебные скрипты сборки: окружение Node, а не браузер.
   {
-    files: ['scripts/**/*.{js,mjs}', '*.config.js'],
+    files: ['scripts/**/*.{js,mjs}', 'tools/buryat-tts/*.mjs', '*.config.js'],
     languageOptions: {
       globals: { ...globals.node },
     },
