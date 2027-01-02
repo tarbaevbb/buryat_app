@@ -1,8 +1,12 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 const [command, ...args] = process.argv.slice(2)
-const home = 'tools/buryat-tts'
+const home = existsSync('tts.local') && JSON.parse(readFileSync('tts.local', 'utf8')).home
+if (!home || typeof home !== 'string') {
+  console.error('Укажите каталог Buryat-TTS в поле home файла tts.local.')
+  process.exit(1)
+}
 const check = command === 'check'
 const script = home + (check ? '/check.py' : '/course.mjs')
 const runtime = check ? home + '/.venv/bin/python' : process.execPath

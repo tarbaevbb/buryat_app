@@ -1,9 +1,13 @@
+import { existsSync, readFileSync } from 'node:fs'
 import js from '@eslint/js'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
+
+const local = new URL('./tts.local', import.meta.url)
+const { home, ignore = [] } = existsSync(local) ? JSON.parse(readFileSync(local, 'utf8')) : {}
 
 /**
  * Плоский конфиг ESLint (flat config).
@@ -20,11 +24,8 @@ export default tseslint.config(
       'node_modules/**',
       'coverage/**',
       // Локальная среда синтеза и отдельные эксперименты с голосами.
-      '.local-buryat-tts/**',
-      'Уроки/Buryat-TTS/**',
-      'tools/buryat-tts-archive/**',
-      'tools/buryat-tts/.venv/**',
-      'tools/buryat-tts/.cache/**',
+      ...ignore.map((dir) => dir + '/**'),
+      ...(home ? [home + '/.venv/**', home + '/.cache/**'] : []),
       'supabase/functions/**', // Deno — проверяется отдельно через deno lint
       'eslint.config.js', // конфиг линтера проверять не нужно
     ],
@@ -104,7 +105,7 @@ export default tseslint.config(
 
   // Служебные скрипты сборки: окружение Node, а не браузер.
   {
-    files: ['scripts/**/*.{js,mjs}', 'tools/buryat-tts/*.mjs', '*.config.js'],
+    files: ['scripts/**/*.{js,mjs}', ...(home ? [home + '/*.mjs'] : []), '*.config.js'],
     languageOptions: {
       globals: { ...globals.node },
     },
